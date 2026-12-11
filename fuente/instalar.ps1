@@ -1,0 +1,93 @@
+# Instala WIP Folders en las aplicaciones de este usuario (sin permisos de administrador):
+#   - el programa, en %LOCALAPPDATA%\Programs\WipFolders
+#   - acceso directo en el menu Inicio y entrada en Configuracion > Aplicaciones
+#   - abre los .wip, con su icono (si el usuario no eligio antes otro programa para ellos)
+#   - "Nuevo > Tareas (.wip)" en el Explorador
+# Uso:  pwsh -File fuente\instalar.ps1            instala o actualiza (antes, fuente\construir.ps1)
+#       pwsh -File fuente\instalar.ps1 -Quitar    desinstala; no toca ningun .wip
+# Solo ASCII: tambien lo ejecuta Windows PowerShell 5.1 al desinstalar.
+param([switch]$Quitar)
+$ErrorActionPreference = 'Stop'
+$fija = Join-Path $env:LOCALAPPDATA 'Programs\WipFolders'
+$exe = Join-Path $fija 'WipFolders.exe'
+$icono = Join-Path $fija 'wip.ico'
+$acceso = Join-Path ([Environment]::GetFolderPath('Programs')) 'WIP Folders.lnk'
+$clases = 'HKCU:\Software\Classes'
+$tipo = 'Tareas (.wip)'
+$prog = 'WipFolders.wip'
+$apl = "$clases\Applications\WipFolders.exe"
+$desinst = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\WipFolders'
+
+function Set-Clave([string]$clave, [hashtable]$valores) {
+    if (-not (Test-Path $clave)) { New-Item $clave -Force | Out-Null }
+    foreach ($n in $valores.Keys) {
+        $v = $valores[$n]
+        $t = if ($v -is [int]) { 'DWord' } else { 'String' }
+        if ($n -eq '') { Set-Item $clave $v } else { New-ItemProperty $clave -Name $n -Value $v -PropertyType $t -Force | Out-Null }
+    }
+}
+function Remove-Clave([string]$clave) { if (Test-Path $clave) { Remove-Item $clave -Recurse -Force } }
+
+$abierto = Get-Process WipFolders -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $exe }
+if ($abierto) {
+    Write-Host 'WIP Folders esta abierto: cierralo y repite.'
+    if ($Quitar) { Start-Sleep 5 }
+    exit 1
+}
+
+if ($Quitar) {
+    Remove-Clave "$clases\.wip\ShellNew"
+    Remove-Clave "$clases\$prog"
+    Remove-Clave $apl
+    Remove-Clave 'HKCU:\Software\WipFolders'
+    Remove-ItemProperty 'HKCU:\Software\RegisteredApplications' -Name 'WIP Folders' -ErrorAction SilentlyContinue
+    Remove-ItemProperty "$clases\.wip\OpenWithProgids" -Name $prog -ErrorAction SilentlyContinue
+    if ((Test-Path "$clases\.wip") -and (Get-Item "$clases\.wip").GetValue('') -eq $prog) { Remove-Clave "$clases\.wip" }
+    Remove-Clave $desinst
+    if (Test-Path $acceso) { Remove-Item $acceso }
+    # Lo que instala y sus datos internos (tema, ultima carpeta); los .wip no estan aqui.
+    foreach ($d in $fija, (Join-Path $env:LOCALAPPDATA 'WipFolders')) { if (Test-Path $d) { Remove-Item $d -Recurse -Force } }
+    'WIP Folders se desinstalo.'
+} else {
+    $origen = Join-Path (Split-Path $PSScriptRoot -Parent) 'WipFolders.exe'
+    if (-not (Test-Path $origen)) { throw "No esta $origen (ejecuta antes fuente\construir.ps1)." }
+    New-Item -ItemType Directory -Force $fija | Out-Null
+    Copy-Item $origen $exe -Force
+    Copy-Item (Join-Path $PSScriptRoot 'WipFolders\wip.ico') $icono -Force
+    Copy-Item $PSCommandPath (Join-Path $fija 'instalar.ps1') -Force
+
+    $abrir = "`"$exe`" `"%1`""
+    # El tipo de archivo de este programa y el programa en "Abrir con".
+    Set-Clave "$clases\$prog" @{ '' = $tipo }
+    Set-Clave "$clases\$prog\DefaultIcon" @{ '' = $icono }
+    Set-Clave "$clases\$prog\shell\open\command" @{ '' = $abrir }
+    Set-Clave $apl @{ FriendlyAppName = 'WIP Folders' }
+    Set-Clave "$apl\DefaultIcon" @{ '' = $icono }
+    Set-Clave "$apl\SupportedTypes" @{ '.wip' = '' }
+    Set-Clave "$apl\shell\open\command" @{ '' = $abrir }
+    Set-Clave "$clases\.wip\OpenWithProgids" @{ $prog = '' }
+    # En Configuracion > Aplicaciones predeterminadas.
+    Set-Clave 'HKCU:\Software\WipFolders\Capabilities' @{ ApplicationName = 'WIP Folders'; ApplicationDescription = 'Listas de tareas en archivos .wip'; ApplicationIcon = "$exe,0" }
+    Set-Clave 'HKCU:\Software\WipFolders\Capabilities\FileAssociations' @{ '.wip' = $prog }
+    Set-Clave 'HKCU:\Software\RegisteredApplications' @{ 'WIP Folders' = 'Software\WipFolders\Capabilities' }
+    # "Nuevo > Tareas (.wip)": el nombre del menu sale del tipo predeterminado de la extension.
+    $actual = (Get-Item "$clases\.wip").GetValue('')
+    if (-not $actual) { $actual = $prog; Set-Item "$clases\.wip" $actual }
+    if (-not (Test-Path "$clases\$actual")) { New-Item "$clases\$actual" -Force | Out-Null }
+    if (-not (Get-Item "$clases\$actual").GetValue('')) { Set-Item "$clases\$actual" $tipo }
+    Set-Clave "$clases\.wip\ShellNew" @{ Command = "`"$exe`" --nuevo `"%1`""; IconPath = $icono }
+    # Menu Inicio.
+    $l = (New-Object -ComObject WScript.Shell).CreateShortcut($acceso)
+    $l.TargetPath = $exe; $l.WorkingDirectory = $fija; $l.IconLocation = "$exe,0"; $l.Description = 'Listas de tareas en archivos .wip'
+    $l.Save()
+    # Configuracion > Aplicaciones.
+    Set-Clave $desinst @{
+        DisplayName = 'WIP Folders'; DisplayVersion = (Get-Item $exe).VersionInfo.ProductVersion.Split('+')[0]; DisplayIcon = "$exe,0"
+        InstallLocation = $fija; NoModify = 1; NoRepair = 1; EstimatedSize = [int]((Get-Item $exe).Length / 1KB)
+        UninstallString = "powershell.exe -NoProfile -ExecutionPolicy Bypass -File `"$fija\instalar.ps1`" -Quitar"
+    }
+    "Instalado en $fija"
+}
+# Avisa al Explorador de que cambiaron los tipos de archivo.
+Add-Type -Namespace Win -Name Shell -MemberDefinition '[DllImport("shell32.dll")] public static extern void SHChangeNotify(int e, uint f, System.IntPtr a, System.IntPtr b);'
+[Win.Shell]::SHChangeNotify(0x08000000, 0, [IntPtr]::Zero, [IntPtr]::Zero)

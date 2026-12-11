@@ -1,0 +1,10 @@
+# Proyecto Alfa #alfa
+
+- [ ] Cerrar el diseño de la API @sofia !alta dd:2026-12-12
+  - [x] Definir los recursos
+  - [ ] Revisar la autenticación
+    - [ ] Tokens de refresco
+    - [x] Expiración de sesiones
+- [ ] Escribir las pruebas de integración @diego
+- [x] Configurar la integración continua 2026-12-01
+- [ ] Documentar el despliegue https://example.com/docs/despliegue

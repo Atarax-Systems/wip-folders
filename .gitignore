@@ -1,0 +1,17 @@
+# Claves de Google: nunca se suben
+client_secret*.json
+google.dat
+
+# Documentos privados de los ejemplos
+*.pdf
+/ejemplo_wip/tareas.wip
+
+# Compilación y copias
+bin/
+obj/
+/WipFolders.exe
+/respaldos/
+.wip-folders/
+
+# La página web tiene su propio repositorio
+/sitio-atarax/

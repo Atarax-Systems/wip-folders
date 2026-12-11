@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- WIP Folders de escritorio: una ventana con WebView2 que muestra el wip-folders.html de su
+       misma carpeta y le da acceso directo a los .wip (sin permisos del navegador), al Explorador
+       y a los avisos de cambios de Windows. Un solo .exe: la DLL de WebView2 y su cargador nativo
+       van incrustados. -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <PlatformTarget>x64</PlatformTarget>
+    <AssemblyName>WipFolders</AssemblyName>
+    <RootNamespace>WipFolders</RootNamespace>
+    <LangVersion>latest</LangVersion>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>WipFolders.ico</ApplicationIcon>
+    <Product>WIP Folders</Product>
+    <AssemblyTitle>WIP Folders</AssemblyTitle>
+    <Version>1.8.4</Version>
+    <Copyright>Uso personal</Copyright>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4258.31" />
+    <Reference Include="System.Web.Extensions" />
+    <Reference Include="System.Net.Http" />
+    <Reference Include="System.Security" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="..\..\wip-folders.html" LogicalName="pagina.html" />
+    <EmbeddedResource Include="$(NuGetPackageRoot)microsoft.web.webview2\1.0.4258.31\lib\net462\Microsoft.Web.WebView2.Core.dll" LogicalName="wv2-core.dll" />
+    <EmbeddedResource Include="$(NuGetPackageRoot)microsoft.web.webview2\1.0.4258.31\runtimes\win-x64\native\WebView2Loader.dll" LogicalName="wv2-loader.dll" />
+  </ItemGroup>
+
+</Project>

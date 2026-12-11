@@ -1,0 +1,2855 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WIP Folders</title>
+<script>
+/* Tema guardado, aplicado antes de pintar la página. */
+/* Dentro de WipFolders.exe las preferencias las guarda el programa: en WebView2, el primer acceso a localStorage
+   detiene el arranque casi un segundo. */
+window.wipAlmacen = window.chrome && window.chrome.webview ? (() => {
+  const p = new Map(Object.entries(window.wipPreferencias || {}));
+  return {
+    getItem: k => p.has(k) ? p.get(k) : null,
+    setItem(k, v) {
+      v = String(v);
+      if (p.get(k) === v) return;
+      p.set(k, v);
+      window.chrome.webview.postMessage(JSON.stringify({ id: 0, op: 'preferencia', clave: k, valor: v }));
+    }
+  };
+})() : null;
+try { const t = (wipAlmacen || localStorage).getItem('wip-folders:tema'); if (t === 'claro' || t === 'oscuro') document.documentElement.dataset.tema = t; } catch (_) {}
+</script>
+<style>
+:root {
+  /* Tema: automático (el del sistema), claro u oscuro. Cada color es light-dark(claro, oscuro). */
+  color-scheme: light dark;
+  --bg: light-dark(#fafaf9, #15171b);
+  --panel: light-dark(#ffffff, #1c1f24);
+  --fg: light-dark(#1c1e22, #e2e4e8);
+  --muted: light-dark(#6a707a, #8f96a1);
+  --line: light-dark(#e3e4e7, #2b2f36);
+  --hover: light-dark(#f1f2f4, #23272e);
+  --accent: light-dark(#2f6fde, #6b9cf4);
+  --accent-bg: light-dark(#e6eefc, #1d2b45);
+  --ok: light-dark(#1f8a4c, #4cc27f);
+  --ok-bg: light-dark(#e5f4ea, #173323);
+  --warn: light-dark(#a96400, #e3a447);
+  --warn-bg: light-dark(#fdf1dc, #3a2c14);
+  --err: light-dark(#c53030, #f07070);
+  --err-bg: light-dark(#fde8e8, #3d1d1d);
+  --done: light-dark(#9a9fa7, #6a717c);
+  --at: light-dark(#7b3fd0, #b593f2);
+  --at-bg: light-dark(#f0e9fc, #2d2342);
+  --hash: light-dark(#0e7a88, #4fc4d3);
+  --hash-bg: light-dark(#e1f3f5, #15343a);
+  --date: light-dark(#565f6d, #aab2bf);
+  --date-bg: light-dark(#edeff2, #2a2f37);
+  --folder: light-dark(#c28a2c, #d9a54a);
+  --cielo: light-dark(#0369a1, #7dd3fc);
+  --cielo-bg: light-dark(#e0f2fe, #0c2d42);
+  --cielo-borde: light-dark(#a5d8f5, #1a5577);
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --mono: ui-monospace, "Cascadia Code", "SF Mono", Consolas, monospace;
+}
+:root[data-tema="claro"] { color-scheme: light; }
+:root[data-tema="oscuro"] { color-scheme: dark; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; background: var(--bg); color: var(--fg); font: 13px/1.45 var(--font); }
+button { font: inherit; color: inherit; background: var(--panel); border: 1px solid var(--line);
+  border-radius: 6px; padding: 3px 9px; cursor: pointer; white-space: nowrap; }
+button:hover { background: var(--hover); }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+button.primario { background: var(--accent); color: #fff; border-color: transparent; }
+button.primario:hover { filter: brightness(1.08); }
+button[disabled] { opacity: .5; cursor: not-allowed; }
+
+/* ---------- barra superior ---------- */
+header { position: sticky; top: 0; z-index: 10; background: var(--panel); border-bottom: 1px solid var(--line); }
+.fila1 { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 12px; }
+.marca { font-weight: 700; letter-spacing: .2px; margin-right: 2px; }
+.marca span { color: var(--accent); }
+.stats { display: flex; gap: 5px; }
+.pill { display: inline-flex; align-items: center; gap: 4px; border-radius: 999px; padding: 0 8px;
+  font-size: 12px; line-height: 20px; background: var(--hover); color: var(--muted); white-space: nowrap; }
+.pill b { color: var(--fg); font-weight: 600; }
+.pill.pend b { color: var(--accent); }
+.pill.hechas b { color: var(--ok); }
+#dlgTags { border: 1px solid var(--line); border-radius: 12px; padding: 0; width: min(720px, 92vw); max-height: 80vh;
+  background: var(--panel); color: var(--fg); box-shadow: 0 24px 70px #00000048; }
+#dlgTags::backdrop { background: #0000004d; backdrop-filter: blur(2px); }
+#dlgTags[open] { animation: entra .12s ease-out; }
+.dlg { display: flex; flex-direction: column; max-height: 80vh; margin: 0; }
+.dlg-cab { display: flex; gap: 10px; align-items: center; padding: 12px 14px; border-bottom: 1px solid var(--line); }
+.dlg-cab h2 { margin: 0; font-size: 15px; }
+#tagsBuscar { flex: 1; font: inherit; color: inherit; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 4px 9px; }
+.dlg-cerrar { border: 0; background: transparent; font-size: 20px; line-height: 1; width: 28px; height: 28px; padding: 0; color: var(--muted); border-radius: 6px; }
+.dlg-cuerpo { overflow: auto; padding: 2px 14px 16px; min-height: 120px; }
+.dlg-pie { display: flex; gap: 8px; align-items: center; padding: 10px 14px; border-top: 1px solid var(--line); }
+#tagsResumen { margin-right: auto; color: var(--muted); font-size: 12px; }
+.tags-grupo h3 { display: flex; gap: 8px; align-items: center; margin: 16px 0 8px; font-size: 11.5px; font-weight: 650;
+  text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.tags-grupo h3 small { text-transform: none; letter-spacing: 0; font-weight: 400; }
+.tags-grupo h3 .sigilo { font-family: var(--mono); font-size: 12px; border-radius: 4px; padding: 0 5px; text-transform: none; }
+.tags-rejilla { display: flex; flex-wrap: wrap; gap: 6px; }
+.tag-item { display: inline-flex; align-items: center; gap: 8px; border-radius: 7px; padding: 3px 5px 3px 9px;
+  border: 1px solid var(--line); background: var(--bg); }
+.tag-item:hover { border-color: var(--muted); background: var(--bg); }
+.tag-num { font-size: 11px; color: var(--muted); background: var(--hover); border-radius: 999px; padding: 0 7px; min-width: 22px; text-align: center; }
+.tag-num b { color: var(--fg); font-weight: 600; }
+.g-hash .tag-nombre, .g-hash .sigilo { color: var(--hash); } .g-hash .sigilo { background: var(--hash-bg); }
+.g-at .tag-nombre, .g-at .sigilo { color: var(--at); } .g-at .sigilo { background: var(--at-bg); }
+.g-prio .tag-nombre, .g-prio .sigilo { color: var(--warn); } .g-prio .sigilo { background: var(--warn-bg); }
+.g-vence .tag-nombre { color: var(--err); }
+.g-vence .hoy .tag-nombre, .g-vence .semana .tag-nombre { color: var(--warn); } .g-vence .sigilo { color: var(--err); background: var(--err-bg); }
+.tag-item.activa { background: var(--accent); border-color: transparent; }
+.tag-item.activa .tag-nombre, .tag-item.activa .tag-num, .tag-item.activa .tag-num b { color: #fff; }
+.tag-item.activa .tag-num { background: #ffffff33; }
+.tags-vacio { color: var(--muted); margin: 24px 0; text-align: center; }
+.insignia { background: var(--accent); color: #fff; border-radius: 999px; font-size: 10.5px; line-height: 16px; min-width: 16px; padding: 0 5px; text-align: center; }
+#buscar { flex: 1 1 240px; min-width: 170px; font: inherit; color: inherit; background: var(--bg);
+  border: 1px solid var(--line); border-radius: 6px; padding: 4px 9px; }
+.toggle { display: inline-flex; gap: 5px; align-items: center; color: var(--muted); user-select: none; cursor: pointer; white-space: nowrap; }
+.toggle input { accent-color: var(--accent); margin: 0; }
+.estado { margin-left: auto; font-size: 12px; border-radius: 6px; padding: 2px 8px; white-space: nowrap; color: var(--muted); }
+.estado.ok, .estado.leido { color: var(--ok); background: var(--ok-bg); }
+.estado.guardando, .estado.leyendo { color: var(--warn); background: var(--warn-bg); }
+.estado.sinpermiso, .estado.error { color: var(--err); background: var(--err-bg); cursor: pointer; font-weight: 600; }
+.tema { display: inline-flex; padding: 2px; gap: 2px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
+.tema button { border: 0; background: transparent; padding: 0; width: 24px; height: 22px; border-radius: 6px;
+  display: inline-grid; place-items: center; color: var(--muted); }
+.tema button:hover { color: var(--fg); background: var(--hover); }
+.tema button[aria-checked="true"] { background: var(--panel); color: var(--accent); box-shadow: 0 1px 2px #0000002a, 0 0 0 1px var(--line); }
+.tema svg { width: 14px; height: 14px; }
+.fila2 { display: flex; flex-wrap: wrap; gap: 4px; padding: 0 12px 7px; }
+.fila2[hidden] { display: none; }
+.chip { border-radius: 999px; padding: 0 8px; line-height: 20px; font-size: 12px; border: 1px solid var(--line);
+  background: var(--bg); cursor: pointer; user-select: none; }
+.chip small { color: var(--muted); margin-left: 3px; }
+.chip.activa { background: var(--accent); color: #fff; border-color: transparent; }
+.chip.activa small { color: #ffffffbb; }
+.chip.limpiar { border-style: dashed; color: var(--muted); }
+
+/* ---------- árbol ---------- */
+html { scroll-padding-top: 120px; }      /* al llevar una fila a la vista, que no quede bajo la barra fija */
+main { padding: 4px 0 80px; }
+.trozo { display: flow-root; }
+.fila { display: flex; align-items: center; gap: 6px; min-height: 24px;
+  padding: 1px 12px 1px calc(var(--p, 0) * 18px + 8px); }
+.fila:hover { background: var(--hover); }
+.caret { width: 18px; height: 18px; flex: none; padding: 0; border: 0; background: transparent;
+  color: var(--muted); border-radius: 4px; display: inline-grid; place-items: center; }
+.caret svg { width: 13px; height: 13px; transition: transform .15s ease; }
+.caret:hover { background: var(--line); color: var(--fg); }
+.caret.abierto svg { transform: rotate(90deg); }
+.caret.vacio { visibility: hidden; }
+.ico { width: 16px; height: 16px; flex: none; color: var(--muted); }
+.ico .relleno { fill: currentColor; fill-opacity: .14; }
+.f-carpeta .nombre { font-weight: 600; }
+.ico-carpeta { color: var(--folder); }
+.f-archivo .nombre { font-family: var(--mono); font-size: 12.5px; font-weight: 600; }
+.f-archivo .nombre.alias { font-family: var(--font); font-size: 13.5px; }
+.ico-fluent { width: 18px; height: 18px; margin: 0 -1px; }
+.tipo-wip { color: var(--accent); }
+.tipo-word { color: light-dark(#185abd, #6ea8f7); }
+.tipo-hoja, .tipo-csv { color: light-dark(#107c41, #4fc27f); }
+.tipo-diapositivas { color: light-dark(#c43e1c, #f0875f); }
+.tipo-pdf { color: light-dark(#c8201f, #f27672); }
+.tipo-imagen, .tipo-video, .tipo-audio { color: light-dark(#7b3fd0, #b593f2); }
+.tipo-correo, .tipo-vinculo { color: light-dark(#0369a1, #7dd3fc); }
+.tipo-zip { color: light-dark(#a96400, #e3a447); }
+.tipo-codigo, .tipo-plano, .tipo-modelo { color: light-dark(#0e7a88, #4fc4d3); }
+.boton-ico { display: inline-flex; align-items: center; gap: 5px; }
+.ico-boton { width: 14px; height: 14px; flex: none; }
+.f-raiz { border-bottom: 1px solid var(--line); margin-bottom: 2px; }
+.meta { color: var(--muted); font-size: 12px; white-space: nowrap; }
+.progreso { width: 46px; height: 4px; border-radius: 2px; background: var(--line); overflow: hidden; flex: none; }
+.progreso > i { display: block; height: 100%; background: var(--ok); }
+.acciones { display: inline-flex; gap: 2px; opacity: 0; transition: opacity .12s; }
+.fila:hover .acciones, .acciones:focus-within { opacity: 1; }
+.acciones button { padding: 0 6px; height: 20px; font-size: 12px; border: 0; background: transparent;
+  color: var(--muted); border-radius: 5px; gap: 4px; }
+.acciones button:hover { background: var(--line); color: var(--fg); }
+.acciones .ico-boton { width: 13px; height: 13px; }
+@media (hover: none) { .acciones { opacity: .6; } }
+.f-tarea input[type=checkbox] { margin: 0; flex: none; accent-color: var(--accent); width: 14px; height: 14px; cursor: pointer; }
+.texto { min-width: 0; overflow-wrap: anywhere; cursor: text; }
+.hecha .texto { color: var(--done); text-decoration: line-through; }
+.contexto { opacity: .55; }
+.f-tarea.sel { background: var(--accent-bg); box-shadow: inset 2px 0 var(--accent); }
+.f-tarea.sel:hover { background: var(--accent-bg); }
+.f-titulo { font-weight: 650; color: var(--muted); padding-top: 6px; }
+.f-titulo.n1 { font-size: 13.5px; color: var(--fg); }
+.f-titulo .pill { font-weight: 500; }
+.f-comentario { font-size: 12.5px; color: var(--muted); }
+.f-comentario .texto { border-left: 2px solid var(--line); padding-left: 8px; }
+.f-comentario .autor { color: var(--fg); font-weight: 600; }
+.f-comentario .cuando { font-size: 11.5px; }
+.f-comentario .cuando::after { content: " ·"; }
+/* Carpeta con logos: una caja de dos líneas, con la carpeta a la izquierda y los logos al centro de la hoja (no de la caja). */
+.con-logos { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); column-gap: 10px; height: 48px;
+  padding: 0; position: relative; isolation: isolate; border: 0; margin: 0; }
+.con-logos::before { content: ""; position: absolute; z-index: -1; inset: 2px 8px 2px calc(var(--p, 0) * 18px + 4px);
+  background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+.con-logos:hover { background: none; }
+.con-logos:hover::before { background: var(--hover); }
+.con-logos > .lado { display: flex; align-items: center; gap: 6px; min-width: 0; overflow: hidden;
+  padding-left: calc(var(--p, 0) * 18px + 10px); }
+.con-logos .lado > :is(.nombre, .meta) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.con-logos .nombre { flex: 0 1 auto; }
+.con-logos .meta { flex: 0 100 auto; }
+.con-logos .acciones { flex: none; }
+.logos { display: flex; align-items: center; justify-content: center; gap: 10px; min-width: 0; max-width: 50vw; overflow: hidden; }
+.logos img { height: 36px; min-width: 0; max-width: min(240px, 30vw); object-fit: contain; }
+.logos .f-error { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* En el tema oscuro, sobre blanco: casi todos los logos se dibujan para fondo claro. */
+:root[data-tema="oscuro"] .logos img { background: #fff; padding: 2px 6px; border-radius: 6px; }
+@media (prefers-color-scheme: dark) { :root:not([data-tema="claro"]) .logos img { background: #fff; padding: 2px 6px; border-radius: 6px; } }
+.f-aviso { color: var(--muted); font-style: italic; }
+.f-error { color: var(--err); }
+.vacio-txt { color: var(--muted); font-style: italic; }
+.entrada { flex: 1; min-width: 160px; font: inherit; color: inherit; background: var(--panel);
+  border: 1px solid var(--accent); border-radius: 4px; padding: 1px 6px; }
+
+/* ---------- resaltado inline ---------- */
+.tag, .fecha { border-radius: 4px; padding: 0 4px; font-size: 12px; white-space: nowrap; }
+.tag { cursor: pointer; }
+.tag:hover { filter: brightness(.95); text-decoration: underline; }
+.tag-at { color: var(--at); background: var(--at-bg); }
+.tag-hash { color: var(--hash); background: var(--hash-bg); }
+.tag-prio { color: var(--warn); background: var(--warn-bg); font-weight: 600; }
+.tag-prio.prio-alta { color: var(--err); background: var(--err-bg); }
+.tag-prio.prio-baja { color: var(--muted); background: var(--hover); font-weight: 400; }
+.tag.activa { outline: 1.5px solid currentColor; }
+.fecha { color: var(--date); background: var(--date-bg); font-family: var(--mono); font-size: 11.5px; }
+.vence { display: inline-flex; align-items: center; gap: 3px; border-radius: 4px; padding: 0 5px 0 4px;
+  font-family: var(--mono); font-size: 11.5px; white-space: nowrap;
+  color: var(--cielo); background: var(--cielo-bg); box-shadow: inset 0 0 0 1px var(--cielo-borde); }
+.ico-vence { width: 12px; height: 12px; }
+.vence.hoy { font-weight: 600; }
+.vence.vencida { color: var(--err); background: var(--err-bg); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--err) 35%, transparent); font-weight: 600; }
+.vence.invalida { color: var(--muted); background: var(--hover); text-decoration: wavy underline var(--err); }
+.hecha .vence { color: var(--done); background: var(--hover); box-shadow: none; }
+.chip-vence { display: inline-flex; align-items: center; gap: 4px; }
+.chip-vence.vencidas { color: var(--err); border-color: color-mix(in srgb, var(--err) 35%, var(--line)); }
+.chip-vence.hoy, .chip-vence.semana { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 35%, var(--line)); }
+.chip-vence.activa { color: #fff; }
+.chip-vence.vencidas.activa { background: var(--err); }
+.chip-vence.hoy.activa, .chip-vence.semana.activa { background: var(--warn); }
+.ico-chip { width: 12px; height: 12px; }
+.hecha .tag, .hecha .fecha, .hecha .vence { opacity: .7; }
+a.enlace { color: var(--accent); }
+a.enlace.archivo { cursor: pointer; text-decoration: underline; }
+.ico-enlace { width: 13px; height: 13px; margin-right: 3px; vertical-align: -2px; }
+
+/* ---------- portada y avisos ---------- */
+.portada { max-width: 720px; margin: 40px auto; padding: 0 20px; color: var(--muted); }
+.portada h1 { color: var(--fg); font-size: 20px; margin: 0 0 8px; }
+.portada pre { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px;
+  font: 12.5px/1.5 var(--mono); color: var(--fg); overflow-x: auto; }
+.portada .botones { display: flex; gap: 8px; margin: 16px 0; flex-wrap: wrap; }
+.portada .nota { font-size: 12px; }
+.portada .alerta { color: var(--err); background: var(--err-bg); border-radius: 8px; padding: 8px 12px; }
+#avisos { position: fixed; right: 14px; bottom: 14px; display: flex; flex-direction: column; gap: 6px; z-index: 20; max-width: min(420px, 90vw); }
+.menu { position: fixed; z-index: 30; min-width: 230px; max-width: 340px; background: var(--panel);
+  border: 1px solid var(--line); border-radius: 9px; box-shadow: 0 10px 30px #00000030, 0 2px 6px #0000001a;
+  padding: 4px; font-size: 12.5px; animation: entra .1s ease-out; }
+.menu-titulo { padding: 4px 9px 5px; color: var(--muted); font-size: 11px; font-family: var(--mono);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.menu-item { display: flex; width: 100%; align-items: center; gap: 9px; border: 0; background: transparent;
+  padding: 5px 9px; border-radius: 6px; text-align: left; white-space: nowrap; }
+.menu-item:hover, .menu-item:focus-visible { background: var(--accent-bg); outline: none; }
+.menu-item:focus { outline: none; }
+.menu-item:disabled { opacity: .42; cursor: default; background: transparent; }
+.ico-menu { width: 15px; height: 15px; flex: none; color: var(--muted); }
+.menu-item:hover .ico-menu { color: var(--accent); }
+.menu-nota { padding: 4px 9px 5px; color: var(--muted); font-size: 11.5px; white-space: normal; line-height: 1.35; }
+.calendario { min-width: 0; width: 276px; padding-bottom: 8px; outline: none; }
+.cal-cab { display: flex; align-items: center; padding: 0 6px 4px; }
+.cal-mes { flex: 1; text-align: center; font-weight: 600; }
+.cal-nav { border: 0; background: transparent; width: 28px; height: 26px; padding: 0; font-size: 17px; line-height: 1; border-radius: 6px; color: var(--muted); }
+.cal-nav:hover { background: var(--hover); color: var(--fg); }
+.cal-rejilla { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; padding: 0 8px; }
+.cal-dia-sem { text-align: center; font-size: 10.5px; color: var(--muted); padding: 2px 0 4px; }
+.cal-dia { border: 0; background: transparent; height: 28px; padding: 0; border-radius: 6px; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.cal-dia:hover { background: var(--hover); }
+.cal-dia.fuera { color: var(--muted); opacity: .55; }
+.cal-dia.hoy { box-shadow: inset 0 0 0 1px var(--cielo-borde); color: var(--cielo); font-weight: 600; }
+.cal-dia.foco { background: var(--hover); }
+.cal-dia.elegido { background: var(--accent); color: #fff; font-weight: 600; box-shadow: none; }
+.cal-atajos { display: flex; gap: 4px; padding: 8px 8px 0; margin-top: 6px; border-top: 1px solid var(--line); flex-wrap: wrap; }
+.cal-hora { display: flex; gap: 6px; align-items: center; padding: 8px 8px 0; font-size: 12px; color: var(--muted); }
+.cal-hora input { font: inherit; padding: 1px 4px; color: var(--fg); background: transparent; border: 1px solid var(--line); border-radius: 6px; }
+#btnGoogle.error { color: var(--err); }
+.cal-atajo { font-size: 11.5px; padding: 2px 8px; border-radius: 6px; }
+.cal-atajo.quitar { margin-left: auto; color: var(--err); }
+.vence, .fecha { cursor: context-menu; }
+.menu-sep { height: 1px; background: var(--line); margin: 4px 6px; }
+.aviso { background: var(--panel); border: 1px solid var(--line); border-left: 3px solid var(--accent);
+  border-radius: 6px; padding: 7px 11px; box-shadow: 0 4px 14px #0002; font-size: 12.5px; animation: entra .15s ease-out; }
+.aviso.error { border-left-color: var(--err); }
+.aviso.ok { border-left-color: var(--ok); }
+.aviso-accion { margin-left: 12px; padding: 1px 9px; font-size: 12px; color: var(--accent); font-weight: 600; }
+.f-archivo.recien { animation: recien 2.5s ease-out; }
+@keyframes recien { from { background: color-mix(in srgb, var(--accent) 30%, transparent); } }
+@keyframes entra { from { transform: translateY(6px); opacity: 0; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="fila1">
+    <span class="marca">WIP <span>Folders</span></span>
+    <button id="btnAbrir" class="primario" title="Abrir la carpeta donde está este HTML">Abrir su carpeta</button>
+    <button id="btnReleer" hidden title="Volver a escanear la carpeta (archivos .wip nuevos o borrados)">Releer</button>
+    <button id="btnTags" hidden title="Ver todos los tags agrupados por tipo">Tags</button>
+    <button id="btnGoogle" hidden title="Google Calendar">Google</button>
+    <div class="stats" id="stats"></div>
+    <input id="buscar" type="search" placeholder="Buscar texto, @etiqueta, #proyecto o archivo…   ( / )" autocomplete="off">
+    <label class="toggle"><input type="checkbox" id="ocultarHechas"> Ocultar completadas</label>
+    <label class="toggle" title="Mostrar también las carpetas que no contienen archivos .wip"><input type="checkbox" id="verVacias"> Carpetas sin .wip</label>
+    <span id="estado" class="estado">Sin carpeta</span>
+    <div class="tema" id="tema" role="radiogroup" aria-label="Tema">
+      <button type="button" data-tema="claro" role="radio" title="Tema claro"></button>
+      <button type="button" data-tema="auto" role="radio" title="Tema del sistema"></button>
+      <button type="button" data-tema="oscuro" role="radio" title="Tema oscuro"></button>
+    </div>
+  </div>
+  <div class="fila2" id="chips" hidden></div>
+</header>
+<main id="arbol"></main>
+<dialog id="dlgTags" aria-labelledby="tagsTitulo">
+  <form method="dialog" class="dlg">
+    <div class="dlg-cab">
+      <h2 id="tagsTitulo">Tags</h2>
+      <input id="tagsBuscar" type="search" placeholder="Buscar un tag…" autocomplete="off">
+      <button value="cerrar" class="dlg-cerrar" title="Cerrar (Esc)" aria-label="Cerrar">×</button>
+    </div>
+    <div id="tagsCuerpo" class="dlg-cuerpo"></div>
+    <div class="dlg-pie">
+      <span id="tagsResumen"></span>
+      <button type="button" id="tagsLimpiar">Limpiar filtros</button>
+      <button value="cerrar" class="primario">Listo</button>
+    </div>
+  </form>
+</dialog>
+<div id="avisos" aria-live="polite"></div>
+
+<script>
+(() => {
+'use strict';
+const almacen = window.wipAlmacen || localStorage;
+
+/* =====================================================================
+   Utilidades
+   ===================================================================== */
+const $ = s => document.querySelector(s);
+function el(tag, clase, texto) {
+  const e = document.createElement(tag);
+  if (clase) e.className = clase;
+  if (texto != null) e.textContent = texto;
+  return e;
+}
+const norm = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+const hora = d => d.toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+const comparar = (a, b) => a.localeCompare(b, 'es', { numeric: true, sensitivity: 'base' });
+function plural(n, uno, varios) { return n + ' ' + (n === 1 ? uno : varios); }
+
+/* Iconos de línea (24×24, trazo redondeado), dibujados aquí mismo: sin dependencias. */
+const ICONOS = {
+  chevron: '<path d="m9 5.5 6.5 6.5L9 18.5"/>',
+  carpeta: '<path class="relleno" d="M3 7.2A2.2 2.2 0 0 1 5.2 5h3.6a2 2 0 0 1 1.5.7l1.2 1.4a2 2 0 0 0 1.5.7h5.8A2.2 2.2 0 0 1 21 10v7.8a2.2 2.2 0 0 1-2.2 2.2H5.2A2.2 2.2 0 0 1 3 17.8z"/>',
+  carpetaAbierta: '<path d="M3 17.8V7.2A2.2 2.2 0 0 1 5.2 5h3.6a2 2 0 0 1 1.5.7l1.2 1.4a2 2 0 0 0 1.5.7h4.8A2.2 2.2 0 0 1 20 10v.8"/><path class="relleno" d="M5.4 11.5A1.6 1.6 0 0 1 6.9 10.5h13.4a1.2 1.2 0 0 1 1.1 1.6l-2.3 6.4a2.2 2.2 0 0 1-2.1 1.5H5.2A2.2 2.2 0 0 1 3 17.8z"/>',
+  mas: '<path d="M12 5.5v13M5.5 12h13"/>',
+  comentario: '<path d="M5 5h14a1.5 1.5 0 0 1 1.5 1.5v8A1.5 1.5 0 0 1 19 16h-7l-4.5 3.5V16H5a1.5 1.5 0 0 1-1.5-1.5v-8A1.5 1.5 0 0 1 5 5Z"/>',
+  subtarea: '<path d="M6 5v6.5A3.5 3.5 0 0 0 9.5 15H18"/><path d="m14.5 11.5 3.5 3.5-3.5 3.5"/>',
+  lapiz: '<path d="M16.6 4.4a2.1 2.1 0 0 1 3 3L8.4 18.6 4 20l1.4-4.4z"/><path d="m14.5 6.5 3 3"/>',
+  archivoMas: '<path d="M14 3H7.2A2.2 2.2 0 0 0 5 5.2v13.6A2.2 2.2 0 0 0 7.2 21h9.6a2.2 2.2 0 0 0 2.2-2.2V8z"/><path d="M14 3v3.8A1.2 1.2 0 0 0 15.2 8H19"/><path d="M12 11.5v6M9 14.5h6"/>',
+  calendario: '<rect class="relleno" x="3.5" y="5" width="17" height="15.5" rx="2.2"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
+  copiar: '<rect class="relleno" x="8.5" y="8.5" width="12" height="12" rx="2.2"/><path d="M15.5 8.5V5.7a2.2 2.2 0 0 0-2.2-2.2H5.7a2.2 2.2 0 0 0-2.2 2.2v7.6a2.2 2.2 0 0 0 2.2 2.2h2.8"/>',
+  enlace: '<path d="M10 13.5a4.2 4.2 0 0 0 6 .4l3.2-3.2a4.2 4.2 0 0 0-6-6L11.6 6.3"/><path d="M14 10.5a4.2 4.2 0 0 0-6-.4l-3.2 3.2a4.2 4.2 0 0 0 6 6l1.6-1.6"/>',
+  externo: '<path d="M13.5 3.5h7v7"/><path d="m20.5 3.5-9 9"/><path d="M18.5 14v4.3a2.2 2.2 0 0 1-2.2 2.2H5.7a2.2 2.2 0 0 1-2.2-2.2V7.7a2.2 2.2 0 0 1 2.2-2.2H10"/>',
+  check: '<rect class="relleno" x="3.5" y="3.5" width="17" height="17" rx="3"/><path d="m8 12.3 2.8 2.8L16.5 9"/>',
+  papelera: '<path d="M4 6.5h16M9.5 6.5V4.8A1.3 1.3 0 0 1 10.8 3.5h2.4a1.3 1.3 0 0 1 1.3 1.3v1.7"/><path class="relleno" d="M6 6.5l.9 12.1A2.2 2.2 0 0 0 9.1 20.5h5.8a2.2 2.2 0 0 0 2.2-1.9L18 6.5"/><path d="M10 11v5.5M14 11v5.5"/>',
+  etiqueta: '<path class="relleno" d="M3.5 12.6V5.2a1.7 1.7 0 0 1 1.7-1.7h7.4l8 8a1.7 1.7 0 0 1 0 2.4l-6.9 6.9a1.7 1.7 0 0 1-2.4 0z"/><circle cx="8" cy="8" r="1.3"/>',
+  sol: '<circle cx="12" cy="12" r="3.8"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/>',
+  luna: '<path class="relleno" d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>',
+  pantalla: '<rect class="relleno" x="3" y="4" width="18" height="12.5" rx="2"/><path d="M8.5 20.5h7M12 16.5v4"/>',
+  releer: '<path d="M20 11.5A8 8 0 0 0 6.1 6.6L4 8.7"/><path d="M4 4v4.7h4.7"/><path d="M4 12.5a8 8 0 0 0 13.9 4.9l2.1-2.1"/><path d="M20 20v-4.7h-4.7"/>'
+};
+const iconosHechos = new Map();
+function icono(nombre, clase = 'ico ico-' + nombre) {
+  const k = nombre + ' ' + clase;
+  if (!iconosHechos.has(k)) {
+    const t = document.createElement('template');
+    t.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" class="' + clase + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
+      'stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICONOS[nombre] + '</svg>';
+    iconosHechos.set(k, t.content.firstChild);
+  }
+  return iconosHechos.get(k).cloneNode(true);
+}
+
+/* Iconos de archivo: Fluent UI System Icons 1.1.348 (16 px), https://github.com/microsoft/fluentui-system-icons
+   Copyright (c) 2020 Microsoft Corporation. Licencia MIT: https://github.com/microsoft/fluentui-system-icons/blob/main/LICENSE */
+const FLUENT = {
+  wip: 'M6 1a2 2 0 0 0-2 2v2.2q.49-.13 1-.18V3a1 1 0 0 1 1-1h3v2.5c0 .83.67 1.5 1.5 1.5H13v7a1 1 0 0 1-1 1H9.74q-.47.58-1.08 1H12a2 2 0 0 0 2-2V5.41c0-.4-.16-.78-.44-1.06l-2.91-2.91A1.5 1.5 0 0 0 9.59 1zm6.8 4h-2.3a.5.5 0 0 1-.5-.5V2.2zM10 10.5a4.5 4.5 0 1 1-9 0 4.5 4.5 0 0 1 9 0M7.85 8.65a.5.5 0 0 0-.7 0L4.5 11.29l-.65-.64a.5.5 0 0 0-.7.7l1 1c.2.2.5.2.7 0l3-3a.5.5 0 0 0 0-.7',
+  otro: 'M5 1a2 2 0 0 0-2 2v10c0 1.1.9 2 2 2h6a2 2 0 0 0 2-2V5.41c0-.4-.16-.78-.44-1.06L9.65 1.44A1.5 1.5 0 0 0 8.59 1zM4 3a1 1 0 0 1 1-1h3v2.5C8 5.33 8.67 6 9.5 6H12v7a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1zm7.8 2H9.5a.5.5 0 0 1-.5-.5V2.2z',
+  word: 'M7.57 7C8.36 7 9 7.64 9 8.43v5.14C9 14.36 8.36 15 7.57 15H2.43C1.64 15 1 14.36 1 13.57V8.43C1 7.64 1.64 7 2.43 7zM9.6 1q.62.01 1.06.44l2.91 2.91c.28.28.44.67.44 1.06V13a2 2 0 0 1-2 2H9.5q.34-.45.45-1H12a1 1 0 0 0 1-1V6h-2.5A1.5 1.5 0 0 1 9 4.5V2H6a1 1 0 0 0-1 1v3H4V3c0-1.1.9-2 2-2zM6.92 8.5l-.62 3.3-.66-3.3h-1.3l-.64 3.3-.64-3.3H2l1.04 5h1.3l.66-3 .64 3h1.28L8 8.5zm3.08-4c0 .28.22.5.5.5h2.3L10 2.2z',
+  hoja: 'M5 9.25v2.5c0 .69.56 1.25 1.25 1.25h3.5c.69 0 1.25-.56 1.25-1.25v-2.5C11 8.56 10.44 8 9.75 8h-3.5C5.56 8 5 8.56 5 9.25m1 0c0-.14.11-.25.25-.25H7v1H6zm4 .75H8V9h1.75q.23.02.25.25zm-2 1h2v.75q-.02.23-.25.25H8zm-1 0v1h-.75a.25.25 0 0 1-.25-.25V11zM3 3c0-1.1.9-2 2-2h3.59c.4 0 .78.16 1.06.44l2.91 2.91c.28.28.44.67.44 1.06V13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zm2-1a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V6H9.5A1.5 1.5 0 0 1 8 4.5V2zm4.5 3h2.3L9 2.2v2.3c0 .28.22.5.5.5',
+  csv: 'M2.5 10A1.5 1.5 0 0 1 4 11.5a.5.5 0 0 1-.99.1l-.02-.2a.5.5 0 0 0-.84-.25.5.5 0 0 0-.15.35v2a.5.5 0 0 0 .99.1l.02-.2a.5.5 0 0 1 .84-.25q.15.14.15.35a1.5 1.5 0 0 1-3 0v-2A1.5 1.5 0 0 1 2.5 10m4.06 0c.41 0 .81.16 1.1.46l.2.19a.5.5 0 0 1-.71.7l-.2-.19a.6.6 0 0 0-.39-.16h-.13a.43.43 0 0 0-.2.8l.98.5a1.43 1.43 0 0 1-.64 2.7H6.3l-.03-.01-.1-.02h-.04q-.14-.03-.27-.09l-.04-.01a2 2 0 0 1-.47-.33l-.2-.19a.5.5 0 0 1 .71-.7l.2.19q.16.15.39.16h.13a.43.43 0 0 0 .2-.8l-.98-.5a1.43 1.43 0 0 1 .64-2.7zm2.54.02a.5.5 0 0 1 .63.33l.77 2.47.77-2.47a.5.5 0 1 1 .96.3L11 14.58l-.02.07a.5.5 0 0 1-.96 0l-1.25-4a.5.5 0 0 1 .33-.63M9.6 1q.62.01 1.06.44l2.91 2.91c.28.28.44.67.44 1.06V13a2 2 0 0 1-2 2h-.09l.02-.05.3-.98A1 1 0 0 0 13 13V6h-2.5A1.5 1.5 0 0 1 9 4.5V2H6a1 1 0 0 0-1 1v6.47q-.3.22-.52.51l-.05-.06-.16-.19L4 9.5V3c0-1.1.9-2 2-2zM10 4.5c0 .28.22.5.5.5h2.3L10 2.2z',
+  diapositivas: 'M4.5 5a.5.5 0 0 0 0 1h3a.5.5 0 0 0 0-1zM4 7.5c0-.28.22-.5.5-.5h6a.5.5 0 0 1 0 1h-6a.5.5 0 0 1-.5-.5M4.5 9a.5.5 0 0 0 0 1h4a.5.5 0 0 0 0-1zM3 3a2 2 0 0 0-2 2v6c0 1.1.9 2 2 2h10a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2zM2 5a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1z',
+  pdf: 'M2.5 10a1.5 1.5 0 0 1 0 3H2v1.5a.5.5 0 0 1-1 0v-4c0-.28.22-.5.5-.5zM2 12h.5a.5.5 0 0 0 0-1H2zm4-2c.83 0 1.5.67 1.5 1.5v2c0 .83-.67 1.5-1.5 1.5H5a.5.5 0 0 1-.5-.5v-4c0-.28.22-.5.5-.5zm-.5 4H6a.5.5 0 0 0 .5-.5v-2A.5.5 0 0 0 6 11h-.5zm5.5-4a.5.5 0 0 1 0 1H9.5v1h1a.5.5 0 0 1 0 1h-1v1.5a.5.5 0 0 1-1 0v-4c0-.28.22-.5.5-.5zM9.59 1c.39 0 .78.16 1.06.44l2.91 2.91c.28.28.44.67.44 1.06V13a2 2 0 0 1-2 2h-1.59q.09-.24.09-.5V14H12a1 1 0 0 0 1-1V6h-2.5A1.5 1.5 0 0 1 9 4.5V2H6a1 1 0 0 0-1 1v6q-.58.02-1 .38V3c0-1.1.9-2 2-2zM10 4.5c0 .28.22.5.5.5h2.29L10 2.21z',
+  texto: 'M3 3c0-1.1.9-2 2-2h3.59c.4 0 .78.16 1.06.44l2.91 2.91c.28.28.44.67.44 1.06V13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zm2-1a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V6H9.5A1.5 1.5 0 0 1 8 4.5V2zm4.5 3h2.3L9 2.2v2.3c0 .28.22.5.5.5m-4 3a.5.5 0 0 0 0 1h5a.5.5 0 0 0 0-1zM5 10.5c0-.28.22-.5.5-.5h5a.5.5 0 0 1 0 1h-5a.5.5 0 0 1-.5-.5m.5 1.5a.5.5 0 0 0 0 1h5a.5.5 0 0 0 0-1z',
+  markdown: 'M5.62 10.01a.5.5 0 0 1 .38.49v4a.5.5 0 0 1-1 0v-1.88l-1.02 2.04-.02.04-.01.02a.5.5 0 0 1-.9 0L2 12.62v1.88a.5.5 0 0 1-1 0v-4a.5.5 0 0 1 .95-.22l1.55 3.1 1.55-3.1a.5.5 0 0 1 .57-.27M9 10c.28 0 .5.22.5.5v2.8l.65-.65a.5.5 0 1 1 .7.7l-1.5 1.5-.11.09a.5.5 0 0 1-.34.05l-.14-.05-.11-.09-1.5-1.5a.5.5 0 1 1 .7-.7l.65.64V10.5c0-.28.22-.5.5-.5m-.41-9q.62.01 1.06.44l2.91 2.91c.28.28.44.67.44 1.06V13a2 2 0 0 1-2 2h-.38l.94-.94c.28-.28.43-.65.44-1.02V6H9.5A1.5 1.5 0 0 1 8 4.5V2H5a1 1 0 0 0-1 1v7.15l-.5 1-.5-1V3c0-1.1.9-2 2-2zM9 4.5c0 .28.22.5.5.5h2.3L9 2.2z',
+  imagen: 'M11.5 5.5a1 1 0 1 1-2 0 1 1 0 0 1 2 0M2 4.5A2.5 2.5 0 0 1 4.5 2h7A2.5 2.5 0 0 1 14 4.5v7a2.5 2.5 0 0 1-2.5 2.5h-7A2.5 2.5 0 0 1 2 11.5zM4.5 3C3.67 3 3 3.67 3 4.5v7q0 .35.15.65L6.8 8.49a1.7 1.7 0 0 1 2.4 0l3.65 3.66q.15-.3.15-.65v-7c0-.83-.67-1.5-1.5-1.5zm7.65 9.85L8.5 9.2a.7.7 0 0 0-1 0l-3.65 3.65q.3.15.65.15h7q.35 0 .65-.15',
+  video: 'M3.5 3A2.5 2.5 0 0 0 1 5.5v5A2.5 2.5 0 0 0 3.5 13h5a2.5 2.5 0 0 0 2.5-2.5v-.13l2.04 1.4c.82.58 1.96-.01 1.96-1.02v-5.5c0-1-1.14-1.6-1.96-1.03L11 5.62V5.5A2.5 2.5 0 0 0 8.5 3zM11 6.84l2.6-1.8c.17-.1.4.01.4.21v5.5c0 .2-.23.32-.4.2L11 9.16zM2 5.5C2 4.67 2.67 4 3.5 4h5c.83 0 1.5.67 1.5 1.5v5c0 .83-.67 1.5-1.5 1.5h-5A1.5 1.5 0 0 1 2 10.5z',
+  audio: 'M12 5.21v5.06A2 2 0 1 0 13 12V1.93a.8.8 0 0 0-1.07-.76l-6.4 2.29A.8.8 0 0 0 5 4.2v7.06A2 2 0 1 0 6 13V7.35zm0-1.06L6 6.29V4.35l6-2.14zM11 11a1 1 0 1 1 0 2 1 1 0 0 1 0-2m-7 1a1 1 0 1 1 0 2 1 1 0 0 1 0-2',
+  correo: 'M2 6.04V11c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2zM4 4h8a1 1 0 0 1 1 1v.74l-5 2.7-5-2.7V5a1 1 0 0 1 1-1M3 6.88l4.76 2.56a.5.5 0 0 0 .48 0L13 6.88V11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z',
+  zip: 'M5.59 2q.62.01 1.06.44L8.2 4h4.29A2.5 2.5 0 0 1 15 6.5v5a2.5 2.5 0 0 1-2 2.45v.67c0 .18-.13.34-.3.37l-.08.01H9.3a.4.4 0 0 1-.31-.38V14H3.5A2.5 2.5 0 0 1 1 11.5v-7A2.5 2.5 0 0 1 3.5 2zM11 11a1 1 0 0 0-1 .9V14h2v-2a1 1 0 0 0-1-1M6.65 6.56A1.5 1.5 0 0 1 5.59 7H2v4.5c0 .83.67 1.5 1.5 1.5H9v-1a2 2 0 1 1 4 0v.91c.58-.2 1-.76 1-1.41v-5c0-.83-.67-1.5-1.5-1.5H8.2zM12.5 9a.5.5 0 0 1 0 1H11V9zM11 9H9.5a.5.5 0 0 1 0-1H11zm1.5-2a.5.5 0 0 1 0 1H11V7zM11 7H9.5a.5.5 0 0 1 0-1H11zM3.5 3C2.67 3 2 3.67 2 4.5V6h3.59a.5.5 0 0 0 .35-.15L7.29 4.5 5.94 3.15A.5.5 0 0 0 5.59 3z',
+  codigo: 'M7.14 7.02a.5.5 0 0 1 .35.62l-2 7a.5.5 0 0 1-.94.07.5.5 0 0 1-.03-.35l2-7a.5.5 0 0 1 .62-.34M9.6 1c.4 0 .78.16 1.06.44l2.91 2.91c.28.28.44.67.44 1.06V13a2 2 0 0 1-2 2H6.42l.03-.09.26-.91H12a1 1 0 0 0 1-1V6h-2.5A1.5 1.5 0 0 1 9 4.5V2H6a1 1 0 0 0-1 1v5.4a3 3 0 0 0-1-.66V3c0-1.1.9-2 2-2zM10 4.5c0 .28.22.5.5.5h2.3L10 2.2zM2.62 8.67a.5.5 0 0 1 .76.65l-1.22 1.43 1.22 1.42a.5.5 0 0 1-.76.65l-1.5-1.75a.5.5 0 0 1 0-.65zm6.05-.05a.5.5 0 0 1 .71.05l1.5 1.75a.5.5 0 0 1 0 .65l-1.5 1.75a.5.5 0 0 1-.76-.65l1.22-1.42-1.22-1.43a.5.5 0 0 1 .05-.7',
+  plano: 'M10.5 1c.83 0 1.5.67 1.5 1.5v11c0 .83-.67 1.5-1.5 1.5h-5A1.5 1.5 0 0 1 4 13.5v-11C4 1.67 4.67 1 5.5 1zm-5 1a.5.5 0 0 0-.5.5V4h2.5a.5.5 0 0 1 0 1H5v1.5h3.5a.5.5 0 0 1 0 1H5V9h2.5a.5.5 0 0 1 0 1H5v1.5h3.5a.5.5 0 0 1 0 1H5v1c0 .28.22.5.5.5h5a.5.5 0 0 0 .5-.5v-11a.5.5 0 0 0-.5-.5z',
+  modelo: 'M4.7 5.04a.5.5 0 0 0-.4.92l3.2 1.37v3.17a.5.5 0 0 0 1 0V7.33l3.2-1.37a.5.5 0 1 0-.4-.92L8 6.46zm4.38-3.66a3 3 0 0 0-2.16 0l-4.96 1.9A1.5 1.5 0 0 0 1 4.69v6.63c0 .62.38 1.18.96 1.4l4.96 1.91a3 3 0 0 0 2.16 0l4.96-1.9c.58-.23.96-.79.96-1.4V4.68a1.5 1.5 0 0 0-.96-1.4zm-1.8.93a2 2 0 0 1 1.44 0l4.96 1.9c.2.08.32.27.32.48v6.62c0 .2-.13.4-.32.47l-4.96 1.9a2 2 0 0 1-1.44 0l-4.96-1.9A.5.5 0 0 1 2 11.3V4.7c0-.21.13-.4.32-.47z',
+  vinculo: 'M9.5 4h1a3.5 3.5 0 0 1 .2 7H9.5a.5.5 0 0 1-.1-.99h.1l1-.01a2.5 2.5 0 0 0 .16-5H9.5a.5.5 0 0 1-.09-1zh1zm-4 0h1a.5.5 0 0 1 .09 1H5.5a2.5 2.5 0 0 0-.16 5H6.5a.5.5 0 0 1 .09 1H5.5a3.5 3.5 0 0 1-.2-7zh1zm0 3h5a.5.5 0 0 1 .09 1H5.5a.5.5 0 0 1-.09-1z'
+};
+const TIPO_ARCHIVO = new Map(Object.entries({
+  word: 'doc docx docm dot dotx rtf odt', hoja: 'xls xlsx xlsm xlsb xlt xltx ods', csv: 'csv tsv', diapositivas: 'ppt pptx pptm pps ppsx potx odp',
+  pdf: 'pdf', texto: 'txt log ini', markdown: 'md markdown', imagen: 'png jpg jpeg gif bmp tif tiff webp heic svg ai psd ico',
+  video: 'mp4 mov avi mkv wmv webm m4v', audio: 'mp3 wav m4a ogg flac wma', correo: 'eml msg', zip: 'zip rar 7z tar gz',
+  codigo: 'html htm js mjs ts css json xml yml yaml py lua cs c cpp h java ps1 bat sh sql vb tcl ipynb', plano: 'dwg dxf dgn plt',
+  modelo: 'ifc rvt skp stl step stp obj 3dm', vinculo: 'url lnk'
+}).flatMap(([tipo, exts]) => exts.split(' ').map(x => [x, tipo])));
+/* «Informe (wip).docx» → word; también si la marca va al final: «Informe.docx (wip)». */
+function tipoArchivo(nombre) {
+  const m = /\.([^.]+)$/.exec(nombre.replace(/\s*\(wip\)\s*/gi, ''));
+  return (m && TIPO_ARCHIVO.get(m[1].toLowerCase())) || 'otro';
+}
+function iconoArchivo(tipo) {
+  const k = 'fluent ' + tipo;
+  if (!iconosHechos.has(k)) {
+    const t = document.createElement('template');
+    t.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" class="ico ico-fluent tipo-' + tipo + '" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="' + FLUENT[tipo] + '"/></svg>';
+    iconosHechos.set(k, t.content.firstChild);
+  }
+  return iconosHechos.get(k).cloneNode(true);
+}
+
+/* Carpetas que no se recorren: ocultas (.git, .dropbox.cache, .venv…) y pesadas. Lectura.cs tiene la misma lista. */
+const CARPETAS_IGNORADAS = new Set(['node_modules', '__pycache__', 'venv', 'bower_components',
+  'System Volume Information', '$RECYCLE.BIN']);
+function ignorarCarpeta(n) { return n.startsWith('.') || n.startsWith('$') || CARPETAS_IGNORADAS.has(n); }
+
+/* =====================================================================
+   Formato .wip: clasificación, normalización y análisis
+   ===================================================================== */
+const RE_TAREA = /^(\s*)([-*+])\s+\[([ xX])\][ \t]*(.*)$/;
+const RE_TITULO = /^(\s*)(#{1,6})(?:[ \t]+(.*?))?[ \t]*$/;
+const RE_SEPARADOR = /^\s*([-*_])(?:\s*\1){2,}\s*$/;
+const RE_COMENTARIO = /^\s*<!--.*-->\s*$/;
+/* Comentario de la tarea de arriba: «> texto», o «> autor AAAA-MM-DD: texto». */
+const RE_NOTA = /^(\s*)>[ \t]?(.*)$/;
+const RE_NOTA_FIRMADA = /^(?:(.{1,40}?)\s+)?(\d{4}-\d{2}-\d{2}):\s*(.*)$/;
+const RE_NOTA_AUTOR = /^([\p{L}\p{N}_.-]{1,30}):\s+(.*)$/u;
+const RE_MARCA = /^(\s*[-*+]\s+\[)([ xX])(\])/;
+const RE_PREFIJO = /^(\s*[-*+]\s+\[[ xX]\])[ \t]*.*$/;
+
+function clasificar(l) {
+  if (!l.trim()) return { tipo: 'blanco' };
+  let m = RE_TAREA.exec(l);
+  if (m) return { tipo: 'tarea', ind: m[1], hecho: m[3] !== ' ', texto: m[4] };
+  m = RE_TITULO.exec(l);
+  if (m) return { tipo: 'titulo', nivel: m[2].length, texto: m[3] || '' };
+  m = RE_NOTA.exec(l);
+  if (m) return { tipo: 'comentario', ind: m[1], texto: m[2].trim() };
+  if (RE_SEPARADOR.test(l) || RE_COMENTARIO.test(l)) return { tipo: 'otro' };
+  return { tipo: 'texto' };
+}
+
+/* Una línea de contenido sin casilla pasa a "- [ ] texto", con su sangría
+   original y sin la viñeta simple ("- ", "* ", "+ ", "1. ") que tuviera. */
+function normalizarLinea(l) {
+  if (clasificar(l).tipo !== 'texto') return l;
+  const ind = l.match(/^\s*/)[0];
+  let resto = l.slice(ind.length).trimEnd();
+  const cb = /^(?:[-*+•]\s*)?\[([ xX])\]\s*(.*)$/.exec(resto);
+  if (cb) return ind + '- [' + (cb[1] === ' ' ? ' ' : 'x') + '] ' + cb[2];
+  resto = resto.replace(/^(?:[-*+•]|\d{1,3}[.)])(?:\s+|$)/, '');
+  return ind + '- [ ] ' + resto;
+}
+
+function anchoSangria(ind) { let w = 0; for (const c of ind) w += c === '\t' ? 4 : 1; return w; }
+function sangriaDe(l) { return l.match(/^\s*/)[0]; }
+
+/* Unidad de sangría del archivo, para las subtareas nuevas. */
+function unidadSangria(lineas) {
+  let min = Infinity;
+  for (const l of lineas) {
+    const c = clasificar(l);
+    if (c.tipo !== 'tarea' || !c.ind) continue;
+    if (c.ind.includes('\t')) return '\t';
+    min = Math.min(min, c.ind.length);
+  }
+  return ' '.repeat(Number.isFinite(min) ? Math.max(2, min) : 2);
+}
+
+/* Etiquetas, fechas y enlaces dentro del texto de una tarea. El último es «[texto](destino)» o «[texto](<destino con espacios>)»:
+   el destino es una dirección web o un archivo o carpeta (ruta absoluta, o relativa a la carpeta del .wip). */
+const RE_TOKEN = /(https?:\/\/[^\s<>"'`]*[^\s<>"'`.,;:!?)\]])|(?<![\p{L}\p{N}])(\d{4}-\d{2}-\d{2})(?![\p{N}])|(?<![\p{L}\p{N}_&\/])([@#!])([\p{L}\p{N}_](?:[\p{L}\p{N}_\-\/.]*[\p{L}\p{N}_])?)|(?<![\p{L}\p{N}_])dd:(\d{4}-\d{2}-\d{2})(?:T(?:[01]\d|2[0-3]):[0-5]\d)?(?![\p{N}])|\[([^\[\]]+)\]\((?:<([^<>]+)>|([^\s()<>]+(?:\([^\s()<>]*\)[^\s()<>]*)*))\)/gu;
+/* Fecha de vencimiento: «dd:AAAA-MM-DD», con hora opcional: «dd:AAAA-MM-DDTHH:MM». Una fecha suelta es solo una mención y no vence. */
+const RE_VENCE = /(?<![\p{L}\p{N}_])dd:(\d{4}-\d{2}-\d{2})(?:T((?:[01]\d|2[0-3]):[0-5]\d))?(?![\p{N}])/u;
+const horaDe = token => (/^dd:.{10}T(.{5})$/.exec(token) || [])[1] || null;      // la de «dd:…», o null
+/* Identidad de una tarea que está en Google Calendar: «id:» y 8 cifras hexadecimales, en su línea. No se muestra ni se edita. */
+const RE_ID = /(?:^|\s)id:([0-9a-f]{8})(?![\p{L}\p{N}_\-])/u;
+/* Filtros por vencimiento (chips especiales; no son etiquetas del texto). */
+const FILTROS_VENCE = { 'vence:vencidas': 'Vencidas', 'vence:hoy': 'Vencen hoy', 'vence:semana': 'Próximos 7 días' };
+
+function fechaLocal(iso) {
+  const [a, m, d] = iso.split('-').map(Number);
+  const f = new Date(a, m - 1, d);
+  return f.getFullYear() === a && f.getMonth() === m - 1 && f.getDate() === d ? f : null;
+}
+/* Días desde hoy hasta la fecha (negativo: ya pasó); null si la fecha no existe. */
+function diasHasta(iso) {
+  const f = fechaLocal(iso);
+  if (!f) return null;
+  const h = new Date(); h.setHours(0, 0, 0, 0);
+  return Math.round((f - h) / 86400000);
+}
+function estadoVence(iso) {
+  const n = diasHasta(iso);
+  if (n == null) return null;
+  return n < 0 ? 'vence:vencidas' : n === 0 ? 'vence:hoy' : n <= 7 ? 'vence:semana' : null;
+}
+function textoVence(iso) {
+  const n = diasHasta(iso);
+  if (n == null) return 'Fecha no válida';
+  if (n === 0) return 'Vence hoy';
+  if (n === 1) return 'Vence mañana';
+  if (n === -1) return 'Venció ayer';
+  return n < 0 ? 'Venció hace ' + (-n) + ' días' : 'Vence en ' + n + ' días';
+}
+const PRIORIDAD = { '!alta': 'alta', '!high': 'alta', '!urgente': 'alta', '!urgent': 'alta',
+  '!media': 'media', '!medium': 'media', '!baja': 'baja', '!low': 'baja' };
+
+/* Tags que cuentan para una tarea: los suyos y los de los encabezados de su sección. */
+function etiquetasDe(t) {
+  if (!t.etiquetasSeccion.size) return t.etiquetas;
+  return new Set([...t.etiquetas, ...t.etiquetasSeccion]);
+}
+
+function extraerEtiquetas(texto) {
+  const s = new Set();
+  for (const m of texto.matchAll(RE_TOKEN)) if (m[3]) s.add((m[3] + m[4]).toLowerCase());
+  return s;
+}
+
+/* Construye el árbol de tareas de un archivo a partir de sus líneas. */
+function analizar(a) {
+  const { items, tareas } = construirArbol(a.lineas);
+  a.items = items;
+  /* Alias: si el archivo empieza con un encabezado de nivel 1, su texto lo nombra en el árbol
+     (en lugar de «archivo.wip») y ese encabezado no se repite debajo. */
+  a.alias = items[0] && items[0].tipo === 'titulo' && items[0].nivel === 1 && items[0].texto.trim() ? items[0].texto.trim() : null;
+  a.tareas = tareas;
+}
+
+/* Encabezados y tareas (con su jerarquía) de unas líneas .wip. */
+function construirArbol(lineas) {
+  const items = [], tareas = [];
+  let pila = [];
+  /* Encabezados abiertos y la unión de sus tags: valen para todas las tareas de su sección. */
+  const titulos = [];
+  let tagsSeccion = new Set();
+  lineas.forEach((l, i) => {
+    const c = clasificar(l);
+    if (c.tipo === 'titulo') {
+      const etiquetas = extraerEtiquetas(c.texto);
+      items.push({ tipo: 'titulo', linea: i, nivel: c.nivel, texto: c.texto, etiquetas });
+      while (titulos.length && titulos[titulos.length - 1].nivel >= c.nivel) titulos.pop();
+      titulos.push({ nivel: c.nivel, etiquetas });
+      tagsSeccion = new Set(titulos.flatMap(x => [...x.etiquetas]));
+      pila = [];
+      return;
+    }
+    if (c.tipo === 'comentario') {
+      /* Es de la tarea más honda que tenga menos sangría que él; sin sangría, de la tarea de primer nivel que lo precede. */
+      const n = { tipo: 'comentario', linea: i, texto: c.texto };
+      const ancho = anchoSangria(c.ind);
+      const t = pila.slice().reverse().find(x => x.ancho < ancho) || pila[0];
+      if (t) { t.comentarios.push(n); t.textoNorm += ' ' + norm(n.texto); } else items.push(n);
+      return;
+    }
+    if (c.tipo !== 'tarea') return;
+    const t = { tipo: 'tarea', linea: i, ancho: anchoSangria(c.ind), hecho: c.hecho, texto: c.texto.replace(RE_ID, '').trimEnd(),
+      id: (RE_ID.exec(c.texto) || [])[1] || null,
+      hijos: [], comentarios: [], padre: null, etiquetas: extraerEtiquetas(c.texto), etiquetasSeccion: tagsSeccion };
+    const dd = RE_VENCE.exec(c.texto);
+    t.vence = dd ? dd[1] : null;                                  // la primera, si hay varias
+    t.hora = dd && dd[2] || null;
+    t.estadoVence = t.vence && !t.hecho ? estadoVence(t.vence) : null;
+    t.textoNorm = norm(t.texto);
+    while (pila.length && pila[pila.length - 1].ancho >= t.ancho) pila.pop();
+    if (pila.length) { t.padre = pila[pila.length - 1]; t.padre.hijos.push(t); } else items.push(t);
+    pila.push(t);
+    tareas.push(t);
+  });
+  return { items, tareas };
+}
+
+/* =====================================================================
+   Estado
+   ===================================================================== */
+const LS = 'wip-folders:';
+/* Este HTML: su nombre (para reconocer su carpeta), su ruta en disco si se abrió como archivo,
+   y la clave con que se recuerda su carpeta (una por cada copia del HTML). */
+const NOMBRE_HTML = decodeURIComponent(location.pathname.split('/').pop() || '');
+const RUTA_LOCAL = location.protocol === 'file:'
+  ? decodeURIComponent(location.pathname).replace(/\/[^/]*$/, '').replace(/^\/(?=[A-Za-z]:)/, '').replace(/\//g, '\\')
+  : null;
+const CLAVE_RAIZ = 'raiz:' + location.href.split(/[?#]/)[0];
+
+/* =====================================================================
+   Modo ejecutable: dentro de WipFolders.exe (WebView2) los archivos no pasan por la
+   File System Access API sino por el programa, que conoce su carpeta y no pide permisos.
+   CarpetaHost y ArchivoHost imitan los handles del navegador, así el resto no cambia.
+   ===================================================================== */
+const HOST = !!(window.chrome && window.chrome.webview);
+const anfitrion = (() => {
+  if (!HOST) return null;
+  let siguiente = 0;
+  const pendientes = new Map();
+  window.chrome.webview.addEventListener('message', e => {
+    const m = e.data;
+    if (m && m.id != null && pendientes.has(m.id)) {
+      const { resolver, rechazar } = pendientes.get(m.id);
+      pendientes.delete(m.id);
+      if (m.ok) resolver(m.datos);
+      else { const er = new Error(m.error.mensaje); er.name = m.error.nombre; rechazar(er); }
+    } else if (m && m.evento) alEventoAnfitrion(m);
+  });
+  return (op, args = {}) => new Promise((resolver, rechazar) => {
+    const id = ++siguiente;
+    pendientes.set(id, { resolver, rechazar });
+    window.chrome.webview.postMessage(JSON.stringify({ id, op, ...args }));
+  });
+})();
+
+const unirRuta = (base, nombre) => base ? base + '/' + nombre : nombre;
+class CarpetaHost {
+  constructor(nombre, ruta) { this.kind = 'directory'; this.name = nombre; this.ruta = ruta; }
+  async getFileHandle(nombre, op = {}) {
+    const r = unirRuta(this.ruta, nombre);
+    await anfitrion(op.create ? 'crear' : 'existe', { ruta: r });
+    return new ArchivoHost(nombre, r);
+  }
+  async queryPermission() { return 'granted'; }
+  async requestPermission() { return 'granted'; }
+}
+class ArchivoHost {
+  constructor(nombre, ruta) { this.kind = 'file'; this.name = nombre; this.ruta = ruta; }
+  async getFile() {
+    const d = await anfitrion('leer', { ruta: this.ruta });
+    const bin = atob(d.base64);
+    const u = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+    return new File([u], this.name, { lastModified: d.modificado });
+  }
+  async createWritable() {
+    const ruta = this.ruta;
+    let partes = [];
+    return {
+      async write(x) { partes.push(String(x)); },
+      async close() { await anfitrion('escribir', { ruta, texto: partes.join('') }); },
+      async abort() { partes = []; }
+    };
+  }
+}
+
+/* Avisos del programa: .wip cambiados (se recargan) o nuevos (se vuelve a escanear). */
+function alEventoAnfitrion(m) {
+  if (m.evento !== 'cambios') return;
+  if (!S.arbol || S.cargando) { S.avisosEnEspera.push(m); return; }      // se atienden al terminar de cargar
+  const hayNuevos = (m.nuevos || []).some(r => r === '*' || !S.archivos.some(a => a.ruta === r));
+  if (hayNuevos) cargarRaiz(S.raiz, { conservarEntrada: true, silencioso: true });
+  else revisarCambios();
+}
+
+/* Ruta completa en disco (para copiarla), si se conoce. */
+function rutaCompleta(rel) {
+  const base = S.rutaRaiz || RUTA_LOCAL;
+  if (!base) return null;
+  return rel ? base.replace(/[\\/]+$/, '') + '\\' + rel.replace(/\//g, '\\') : base;
+}
+const S = {
+  raiz: null, arbol: null, archivos: [], filas: [],
+  guardado: null,               // handle recordado en IndexedDB
+  ocultarHechas: almacen.getItem(LS + 'ocultarHechas') !== '0',
+  verVacias: almacen.getItem(LS + 'verVacias') === '1',
+  consulta: '', etiquetas: new Set(),
+  plegados: new Set(JSON.parse(almacen.getItem(LS + 'plegados') || '[]')),
+  entrada: null,                // { tipo: 'tarea'|'sub'|'editar', ruta, linea, esperada, valor, original }
+  enfocar: false,
+  ultimoGuardado: null,
+  cargando: false,
+  avisosEnEspera: []
+};
+function clave(tipo, ruta) { return tipo + ':' + (S.raiz ? S.raiz.name : '') + '/' + ruta; }
+function guardarPlegados() { almacen.setItem(LS + 'plegados', JSON.stringify([...S.plegados].slice(-2000))); }
+
+/* =====================================================================
+   IndexedDB: recordar la carpeta raíz
+   ===================================================================== */
+function abrirBD() {
+  return new Promise((res, rej) => {
+    const r = indexedDB.open('wip-folders', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('kv');
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => rej(r.error);
+  });
+}
+async function bdLeer(k) {
+  const db = await abrirBD();
+  return new Promise((res, rej) => {
+    const q = db.transaction('kv').objectStore('kv').get(k);
+    q.onsuccess = () => res(q.result);
+    q.onerror = () => rej(q.error);
+  });
+}
+async function bdGuardar(k, v) {
+  const db = await abrirBD();
+  return new Promise((res, rej) => {
+    const tx = db.transaction('kv', 'readwrite');
+    tx.objectStore('kv').put(v, k);
+    tx.oncomplete = () => res();
+    tx.onerror = () => rej(tx.error);
+  });
+}
+
+/* =====================================================================
+   Disco
+   ===================================================================== */
+async function leerDisco(handle) {
+  const f = await handle.getFile();
+  const buf = new Uint8Array(await f.arrayBuffer());
+  const bom = buf.length >= 3 && buf[0] === 0xEF && buf[1] === 0xBB && buf[2] === 0xBF;
+  const texto = new TextDecoder('utf-8').decode(buf);   // quita el BOM; se repone al escribir
+  return { texto, bom, modificado: f.lastModified };
+}
+
+/* Carga el contenido leído en el modelo; devuelve true si hubo que normalizar. */
+function prepararModelo(a, d) {
+  a.eol = d.texto.includes('\r\n') ? '\r\n' : '\n';
+  const originales = d.texto.split(/\r?\n/);
+  a.lineas = originales.map(normalizarLinea);
+  a.bom = d.bom;
+  a.textoDisco = d.texto;
+  a.modificado = d.modificado;
+  a.error = null;
+  analizar(a);
+  return a.lineas.join(a.eol) !== d.texto;
+}
+
+async function escribirArchivo(a) {
+  estado('guardando');
+  const texto = a.lineas.join(a.eol);
+  const w = await a.handle.createWritable();
+  try {
+    await w.write((a.bom ? '﻿' : '') + texto);
+    await w.close();
+  } catch (e) {
+    try { await w.abort(); } catch (_) { /* nada */ }
+    throw e;
+  }
+  const f = await a.handle.getFile();
+  a.textoDisco = texto;
+  a.modificado = f.lastModified;
+  S.ultimoGuardado = new Date();
+  estado('ok');
+}
+
+async function permisoEscritura(pedir) {
+  const h = S.raiz;
+  if (!h) return false;
+  let p = 'prompt';
+  try { p = await h.queryPermission({ mode: 'readwrite' }); } catch (_) { /* nada */ }
+  if (p !== 'granted' && pedir) {
+    try { p = await h.requestPermission({ mode: 'readwrite' }); } catch (_) { /* nada */ }
+  }
+  return p === 'granted';
+}
+
+function nuevoArchivo(handle, carpeta, nombre) {
+  return { nombre, ruta: carpeta.ruta ? carpeta.ruta + '/' + nombre : nombre, carpeta, handle,
+    lineas: [], eol: '\n', bom: false, textoDisco: '', modificado: 0, items: [], tareas: [],
+    error: null, cola: Promise.resolve() };
+}
+
+/* Archivos de cualquier tipo con «(wip)» en el nombre: se listan (sin tareas) y un clic los abre. Los «~$…» son los
+   temporales que deja Office mientras el archivo está abierto. */
+const esMarcado = nombre => /\(wip\)/i.test(nombre) && !/\.wip$/i.test(nombre) && !nombre.startsWith('~$');
+
+/* Un «.svg.wip» no tiene tareas: es un logo (un SVG) que se muestra en la fila de su carpeta. Se dibuja como imagen,
+   así que lo que traiga dentro no se ejecuta, y nunca se escribe. */
+const esLogo = nombre => /\.svg\.wip$/i.test(nombre);
+const nuevoLogo = (carpeta, nombre, src, error) => ({ nombre, ruta: carpeta.ruta ? carpeta.ruta + '/' + nombre : nombre, src, error });
+async function leerLogo(h) {
+  const blob = new Blob([await h.getFile()], { type: 'image/svg+xml' });
+  return new Promise((res, rej) => {
+    const r = new FileReader();
+    r.onload = () => res(r.result);
+    r.onerror = () => rej(r.error);
+    r.readAsDataURL(blob);
+  });
+}
+
+async function escanear(carpeta, lista, prof, progreso) {
+  const entradas = [];
+  try {
+    for await (const [nombre, h] of carpeta.handle.entries()) entradas.push([nombre, h]);
+  } catch (e) { carpeta.error = e.message; return; }
+  entradas.sort((x, y) => comparar(x[0], y[0]));
+  progreso.carpetas++;
+  const subs = [];
+  for (const [nombre, h] of entradas) {
+    if (h.kind === 'directory') {
+      if (ignorarCarpeta(nombre) || prof >= 40) continue;
+      const sub = { nombre, ruta: carpeta.ruta ? carpeta.ruta + '/' + nombre : nombre, handle: h,
+        carpetas: [], archivos: [], marcados: [], logos: [], padre: carpeta, total: 0, totalMarcados: 0 };
+      carpeta.carpetas.push(sub);
+      subs.push(sub);
+    } else if (h.kind === 'file' && esLogo(nombre)) {
+      try { carpeta.logos.push(nuevoLogo(carpeta, nombre, await leerLogo(h), null)); }
+      catch (e) { carpeta.logos.push(nuevoLogo(carpeta, nombre, '', e.message)); }
+    } else if (h.kind === 'file' && /\.wip$/i.test(nombre)) {
+      const a = nuevoArchivo(h, carpeta, nombre);
+      carpeta.archivos.push(a);
+      lista.push(a);
+      progreso.archivos++;
+    } else if (h.kind === 'file' && esMarcado(nombre)) {
+      carpeta.marcados.push({ nombre, ruta: carpeta.ruta ? carpeta.ruta + '/' + nombre : nombre });
+    }
+  }
+  mostrarProgreso(progreso);
+  await Promise.all(subs.map(s => escanear(s, lista, prof + 1, progreso)));
+}
+
+/* En el ejecutable el programa lee todo de una vez y lo manda en un solo mensaje:
+   carpetas [nombre, índice de la madre, error], archivos [índice de su carpeta, nombre, texto, bom, modificado, error]
+   marcados [índice de su carpeta, nombre] y logos [índice de su carpeta, nombre, base64, error]. Devuelve lo leído de cada archivo. */
+async function leerTodo(raiz, lista) {
+  const r = await anfitrion('arbol');
+  const leidos = new Map();
+  const rutaEn = (c, nombre) => c.ruta ? c.ruta + '/' + nombre : nombre;
+  const carpetas = [raiz];
+  if (r.carpetas[0][2]) throw new Error(r.carpetas[0][2]);
+  for (let i = 1; i < r.carpetas.length; i++) {
+    const [nombre, madre, error] = r.carpetas[i];
+    const padre = carpetas[madre], ruta = rutaEn(padre, nombre);
+    const c = { nombre, ruta, handle: new CarpetaHost(nombre, ruta), carpetas: [], archivos: [], marcados: [], logos: [],
+      padre, total: 0, totalMarcados: 0, error };
+    padre.carpetas.push(c);
+    carpetas.push(c);
+  }
+  for (const [i, nombre, texto, bom, modificado, error] of r.archivos) {
+    const c = carpetas[i];
+    const a = nuevoArchivo(new ArchivoHost(nombre, rutaEn(c, nombre)), c, nombre);
+    c.archivos.push(a);
+    lista.push(a);
+    leidos.set(a, { texto, bom, modificado, error });
+  }
+  for (const [i, nombre] of r.marcados) carpetas[i].marcados.push({ nombre, ruta: rutaEn(carpetas[i], nombre) });
+  for (const [i, nombre, base64, error] of r.logos)
+    carpetas[i].logos.push(nuevoLogo(carpetas[i], nombre, 'data:image/svg+xml;base64,' + base64, error));
+  const porNombre = (x, y) => comparar(x.nombre, y.nombre);
+  for (const c of carpetas) { c.carpetas.sort(porNombre); c.archivos.sort(porNombre); c.marcados.sort(porNombre); c.logos.sort(porNombre); }
+  return leidos;
+}
+
+function recalcularTotales(c) {
+  c.total = c.archivos.length;
+  c.totalMarcados = c.marcados.length;
+  c.totalLogos = c.logos.length;
+  for (const s of c.carpetas) { c.total += recalcularTotales(s); c.totalMarcados += s.totalMarcados; c.totalLogos += s.totalLogos; }
+  return c.total;
+}
+
+async function enParalelo(items, n, fn) {
+  let i = 0;
+  const trabajadores = Array.from({ length: Math.min(n, items.length) }, async () => {
+    while (i < items.length) { const k = i++; await fn(items[k]); }
+  });
+  await Promise.all(trabajadores);
+}
+
+/* Escanea la carpeta raíz, lee todos los .wip y normaliza en disco los que lo necesiten. */
+async function cargarRaiz(h, op = {}) {
+  if (S.cargando) return;
+  S.cargando = true;
+  S.raiz = h;
+  if (!op.conservarEntrada) S.entrada = null;
+  estado('leyendo');
+  try {
+    const raiz = { nombre: h.name, ruta: '', handle: h, carpetas: [], archivos: [], marcados: [], logos: [], padre: null, total: 0, totalMarcados: 0 };
+    const archivos = [];
+    const progreso = { carpetas: 0, archivos: 0, silencioso: !!op.silencioso };
+    let leidos = null;
+    if (HOST) leidos = await leerTodo(raiz, archivos);
+    else {
+      mostrarProgreso(progreso);
+      await escanear(raiz, archivos, 0, progreso);
+    }
+    recalcularTotales(raiz);
+    const puede = await permisoEscritura(false);
+    const normalizar = !S.soloAlEditar;      // abierto desde un .wip: los archivos no se tocan hasta editarlos
+    let normalizados = 0, sinEscribir = 0;
+    await enParalelo(archivos, 16, async a => {
+      try {
+        const d = leidos ? leidos.get(a) : await leerDisco(a.handle);
+        if (d.error) throw new Error(d.error);
+        if (prepararModelo(a, d) && normalizar) {
+          if (!puede) { sinEscribir++; return; }
+          try { await escribirArchivo(a); normalizados++; }
+          catch (e) { sinEscribir++; console.error(a.ruta, e); }
+        }
+      } catch (e) { a.error = 'No se pudo leer: ' + e.message; a.lineas = []; analizar(a); }
+    });
+    S.arbol = raiz;
+    S.archivos = archivos;
+    $('#btnReleer').hidden = false;
+    actualizarBotonAbrir();
+    document.title = 'WIP Folders — ' + h.name;
+    render();
+    if (puede) estado(normalizados ? 'ok' : 'leido'); else estado('sinpermiso');
+    if (normalizados) aviso(plural(normalizados, 'archivo .wip normalizado', 'archivos .wip normalizados') + ' a formato [ ]', 'ok');
+    if (sinEscribir) aviso(plural(sinEscribir, 'archivo necesita', 'archivos necesitan') +
+      ' normalizarse pero falta permiso de escritura; se guardarán al conceder el permiso.', 'error');
+    if (!archivos.length && !raiz.totalMarcados && !raiz.totalLogos && !op.silencioso) aviso('No se encontraron archivos .wip en «' + h.name + '».');
+  } catch (e) {
+    console.error(e);
+    estado('error', e.message);
+    aviso('No se pudo leer la carpeta: ' + e.message, 'error');
+  } finally {
+    S.cargando = false;
+  }
+  const avisos = S.avisosEnEspera.splice(0);
+  if (S.arbol && avisos.length) alEventoAnfitrion({ evento: 'cambios', nuevos: avisos.flatMap(m => m.nuevos || []) });
+}
+
+/* Escribe los archivos que quedaron normalizados solo en memoria (sin permiso al abrir). */
+async function escribirPendientes() {
+  let n = 0;
+  for (const a of S.archivos) {
+    if (a.error || a.lineas.join(a.eol) === a.textoDisco) continue;
+    await (a.cola = a.cola.then(async () => {
+      const d = await leerDisco(a.handle);
+      if (d.texto !== a.textoDisco) prepararModelo(a, d);
+      if (a.lineas.join(a.eol) !== a.textoDisco) { await escribirArchivo(a); n++; }
+    }).catch(e => aviso('No se pudo normalizar «' + a.ruta + '»: ' + e.message, 'error')));
+  }
+  if (n) { aviso(plural(n, 'archivo .wip normalizado', 'archivos .wip normalizados') + ' a formato [ ]', 'ok'); render(); }
+}
+
+/* ---------- operaciones sobre un archivo, en cola y comprobando el disco ---------- */
+function buscarUnica(lineas, texto) {
+  const i = lineas.indexOf(texto);
+  return i >= 0 && lineas.indexOf(texto, i + 1) < 0 ? i : -1;
+}
+
+/* ref: { linea, esperada } identifica la línea afectada (null si no hay).
+   fn(copiaDeLineas, indice) la modifica; devolver false cancela. */
+function mutar(a, ref, fn) {
+  const p = a.cola.then(async () => {
+    if (!(await permisoEscritura(true))) {
+      estado('sinpermiso');
+      aviso('Falta permiso de escritura en la carpeta. Haz clic en el aviso rojo de la barra para concederlo.', 'error');
+      return false;
+    }
+    const d = await leerDisco(a.handle);
+    if (d.texto !== a.textoDisco) {
+      prepararModelo(a, d);
+      aviso('«' + a.nombre + '» cambió fuera de la aplicación; se recargó antes de guardar.');
+    }
+    let idx = ref ? ref.linea : -1;
+    if (ref && a.lineas[idx] !== ref.esperada) {
+      idx = buscarUnica(a.lineas, ref.esperada);
+      if (idx < 0) { aviso('La tarea ya no está igual en «' + a.nombre + '». Revisa y repite la acción.', 'error'); return false; }
+    }
+    const copia = a.lineas.slice();
+    if (fn(copia, idx) === false) return false;
+    const anteriores = a.lineas;
+    a.lineas = copia;
+    try { await escribirArchivo(a); }
+    catch (e) { a.lineas = anteriores; throw e; }
+    analizar(a);
+    return true;
+  }).catch(e => {
+    console.error(e);
+    estado('error', e.message);
+    aviso('No se pudo guardar «' + a.nombre + '»: ' + e.message, 'error');
+    return false;
+  });
+  a.cola = p;
+  return p.then(r => { render(); return r; });
+}
+
+function alternar(a, t) {
+  return mutar(a, { linea: t.linea, esperada: a.lineas[t.linea] }, (L, i) => {
+    L[i] = L[i].replace(RE_MARCA, (_, p, m, s) => p + (m === ' ' ? 'x' : ' ') + s);
+  });
+}
+
+function editarTexto(a, linea, esperada, texto) {
+  return mutar(a, { linea, esperada }, (L, i) => {
+    const id = RE_ID.exec(L[i]);
+    L[i] = L[i].replace(RE_PREFIJO, (_, p) => p + ' ' + texto) + (id && !RE_ID.test(texto) ? ' id:' + id[1] : '');
+  });
+}
+
+/* ---------- eliminar una tarea (con sus subtareas) y deshacer ---------- */
+const DESHACER = [];                 // { ruta, indice, bloque, antes, despues }
+
+function eliminarTarea(a, t) {
+  /* La selección pasa a la siguiente tarea visible (o a la anterior). */
+  const filas = filasTarea();
+  const [ini0, fin0] = bloqueDe(t);
+  const i = filas.findIndex(f => f.ruta === a.ruta && f.linea === t.linea);
+  const fuera = f => f.ruta !== a.ruta || f.linea < ini0 || f.linea > fin0;
+  const sig = filas.slice(i + 1).find(fuera) || filas.slice(0, Math.max(i, 0)).reverse().find(fuera);
+  let n = 0;
+  return mutar(a, { linea: t.linea, esperada: a.lineas[t.linea] }, (L, idx) => {
+    const x = construirArbol(L).tareas.find(z => z.linea === idx);
+    if (!x) return false;
+    const [ini, fin] = bloqueDe(x);
+    n = contarDescendientes(x);
+    DESHACER.push({ ruta: a.ruta, indice: ini, bloque: L.slice(ini, fin + 1),
+      antes: ini > 0 ? L[ini - 1] : null, despues: fin + 1 < L.length ? L[fin + 1] : null });
+    if (DESHACER.length > 50) DESHACER.shift();
+    L.splice(ini, fin - ini + 1);
+    if (sig) {
+      const ls = sig.linea;
+      const linea = sig.ruta === a.ruta && ls > fin ? ls - (fin - ini + 1) : ls;
+      const b = S.archivos.find(z => z.ruta === sig.ruta);
+      S.seleccion = { ruta: b.ruta, linea, esperada: (b === a ? L : b.lineas)[linea] };
+    } else S.seleccion = null;
+  }).then(ok => {
+    if (ok) aviso('Tarea eliminada' + (n ? ' (con ' + plural(n, 'subtarea', 'subtareas') + ')' : '') + ' · Ctrl+Z la recupera',
+      'info', { texto: 'Deshacer', fn: deshacer });
+    return ok;
+  });
+}
+
+function deshacer() {
+  const u = DESHACER.pop();
+  if (!u) { aviso('No hay nada que deshacer.'); return; }
+  const a = S.archivos.find(x => x.ruta === u.ruta);
+  if (!a) { aviso('«' + u.ruta + '» ya no está: no se puede deshacer.', 'error'); return; }
+  return mutar(a, null, L => {
+    /* Vuelve a su sitio: entre las mismas líneas vecinas, aunque el archivo haya cambiado. */
+    const encaja = k => (k === 0 ? u.antes === null : L[k - 1] === u.antes) && (k === L.length ? u.despues === null : L[k] === u.despues);
+    let k = u.indice;
+    if (!encaja(k)) {
+      const ks = [];
+      for (let j = 0; j <= L.length; j++) if (encaja(j)) ks.push(j);
+      if (ks.length !== 1) { aviso('El archivo cambió y no se sabe dónde volver a poner la tarea.', 'error'); return false; }
+      k = ks[0];
+    }
+    L.splice(k, 0, ...u.bloque);
+    S.seleccion = { ruta: a.ruta, linea: k, esperada: u.bloque[0] };
+  }).then(ok => { if (ok) aviso('Tarea recuperada', 'ok'); return ok; });
+}
+
+function eliminarLinea(a, linea, esperada) {
+  return mutar(a, { linea, esperada }, (L, i) => { L.splice(i, 1); });
+}
+
+function agregarTarea(a, texto) {
+  return mutar(a, null, L => {
+    let k = L.length;
+    while (k > 0 && !L[k - 1].trim()) k--;
+    L.splice(k, 0, '- [ ] ' + texto);
+  });
+}
+
+/* La subtarea queda como último hijo de la tarea: debajo de ella y de sus subtareas. */
+function agregarSubtarea(a, linea, esperada, texto) {
+  return mutar(a, { linea, esperada }, (L, i) => {
+    const base = sangriaDe(L[i]);
+    const w = anchoSangria(base);
+    let fin = i, sangriaHijo = null;
+    for (let k = i + 1; k < L.length; k++) {
+      if (!L[k].trim()) continue;
+      if (clasificar(L[k]).tipo === 'titulo') break;
+      if (anchoSangria(sangriaDe(L[k])) > w) { fin = k; if (sangriaHijo == null) sangriaHijo = sangriaDe(L[k]); }
+      else break;
+    }
+    /* Con hermanas, la misma sangría que ellas; sin ellas, la del padre más una unidad. */
+    L.splice(fin + 1, 0, (sangriaHijo ?? base + unidadSangria(L)) + '- [ ] ' + texto);
+  });
+}
+
+/* ---------- comentarios ---------- */
+/* Con qué nombre se firman; se pregunta la primera vez. null: se canceló. Vacío: sin firma. */
+function pedirAutor(cambiar) {
+  const actual = almacen.getItem(LS + 'autor');
+  if (actual != null && !cambiar) return actual;
+  const v = prompt('¿Con qué nombre firmas tus comentarios?', actual ?? S.usuario ?? '');
+  if (v == null) return null;
+  const autor = v.replace(/[:>\r\n]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40);
+  almacen.setItem(LS + 'autor', autor);
+  return autor;
+}
+
+function comentar(a, t) {
+  if (pedirAutor(false) == null) return;
+  S.plegados.delete(clave('t', a.ruta + ':' + t.texto)); guardarPlegados();
+  abrirEntrada({ tipo: 'comentar', ruta: a.ruta, linea: t.linea, esperada: a.lineas[t.linea], valor: '' });
+}
+
+/* Queda justo debajo de la tarea, después de los comentarios que ya tenga y antes de sus subtareas. */
+function agregarComentario(a, linea, esperada, texto) {
+  const h = new Date(), dos = n => String(n).padStart(2, '0');
+  const autor = almacen.getItem(LS + 'autor') || '';
+  const firma = (autor ? autor + ' ' : '') + h.getFullYear() + '-' + dos(h.getMonth() + 1) + '-' + dos(h.getDate()) + ': ';
+  return mutar(a, { linea, esperada }, (L, i) => {
+    const x = construirArbol(L).tareas.find(z => z.linea === i);
+    if (!x) return false;
+    const sangria = x.hijos.length ? sangriaDe(L[x.hijos[0].linea]) : sangriaDe(L[i]) + unidadSangria(L);
+    let k = i + 1;
+    while (k < L.length && clasificar(L[k]).tipo === 'comentario') k++;
+    L.splice(k, 0, sangria + '> ' + firma + texto);
+  });
+}
+
+function editarComentario(a, linea, esperada, texto) {
+  return mutar(a, { linea, esperada }, (L, i) => {
+    L[i] = sangriaDe(L[i]) + '> ' + texto;
+  });
+}
+
+/* ---------- mover, indentar y desindentar una tarea (con sus subtareas) ---------- */
+function ultimaLinea(t) {
+  let n = t.linea;
+  if (t.comentarios.length) n = Math.max(n, t.comentarios[t.comentarios.length - 1].linea);
+  if (t.hijos.length) n = Math.max(n, ultimaLinea(t.hijos[t.hijos.length - 1]));
+  return n;
+}
+function bloqueDe(t) {               // [primera, última] línea de la tarea, sus comentarios y sus descendientes
+  return [t.linea, ultimaLinea(t)];
+}
+function hermanasDe(t, items) {      // tareas del mismo nivel (misma madre o misma sección)
+  if (t.padre) return t.padre.hijos;
+  const i = items.indexOf(t);
+  let ini = i, fin = i;
+  while (ini > 0 && items[ini - 1].tipo === 'tarea') ini--;
+  while (fin < items.length - 1 && items[fin + 1].tipo === 'tarea') fin++;
+  return items.slice(ini, fin + 1);
+}
+function cambiarSangria(L, desde, hasta, vieja, nueva) {
+  for (let k = desde; k <= hasta; k++) {
+    if (!L[k].trim()) continue;
+    const ind = sangriaDe(L[k]);
+    L[k] = nueva + (ind.startsWith(vieja) ? ind.slice(vieja.length) : '') + L[k].slice(ind.length);
+  }
+}
+
+/* accion: 'subir' | 'bajar' | 'indentar' | 'desindentar'. La selección sigue a la tarea. */
+function moverTarea(a, t, accion) {
+  return mutar(a, { linea: t.linea, esperada: a.lineas[t.linea] }, (L, idx) => {
+    const { items, tareas } = construirArbol(L);
+    const x = tareas.find(z => z.linea === idx);
+    if (!x) return false;
+    const [ini, fin] = bloqueDe(x);
+    const largo = fin - ini + 1;
+    const base = sangriaDe(L[ini]);
+    const hs = hermanasDe(x, items);
+    const pos = hs.indexOf(x);
+    let nueva;
+    if (accion === 'subir' || accion === 'bajar') {
+      /* Se salta a las hermanas ocultas (completadas con «Ocultar completadas»). */
+      let j = pos;
+      do j += accion === 'subir' ? -1 : 1; while (j >= 0 && j < hs.length && S.ocultarHechas && hs[j].hecho);
+      if (j < 0 || j >= hs.length) return false;
+      const [yi, yf] = bloqueDe(hs[j]);
+      const bloque = L.slice(ini, fin + 1);
+      if (accion === 'subir') { L.splice(ini, largo); L.splice(yi, 0, ...bloque); nueva = yi; }
+      else { L.splice(yf + 1, 0, ...bloque); L.splice(ini, largo); nueva = yf + 1 - largo; }
+    } else if (accion === 'indentar') {
+      if (pos <= 0) return false;                         // sin hermana anterior no hay madre posible
+      const madre = hs[pos - 1];
+      const nb = madre.hijos.length ? sangriaDe(L[madre.hijos[0].linea]) : sangriaDe(L[madre.linea]) + unidadSangria(L);
+      cambiarSangria(L, ini, fin, base, nb);
+      S.plegados.delete(clave('t', a.ruta + ':' + madre.texto));
+      guardarPlegados();
+      nueva = ini;
+    } else if (accion === 'desindentar') {
+      if (!x.padre) return false;
+      const [, pf] = bloqueDe(x.padre);
+      cambiarSangria(L, ini, fin, base, sangriaDe(L[x.padre.linea]));
+      /* Queda justo después de su antigua madre (y de las hermanas que la seguían). */
+      if (pf > fin) {
+        const bloque = L.slice(ini, fin + 1);
+        L.splice(pf + 1, 0, ...bloque);
+        L.splice(ini, largo);
+        nueva = pf + 1 - largo;
+      } else nueva = ini;
+    } else return false;
+    S.seleccion = { ruta: a.ruta, linea: nueva, esperada: L[nueva] };
+  });
+}
+
+/* ---------- selección con el teclado ---------- */
+/* f: una fila de S.filas (o { ruta, linea }); null quita la selección. */
+function seleccionarFila(f) {
+  document.querySelectorAll('.f-tarea.sel').forEach(x => x.classList.remove('sel'));
+  if (!f) { S.seleccion = null; return; }
+  const a = S.archivos.find(x => x.ruta === f.ruta);
+  S.seleccion = { ruta: a.ruta, linea: f.linea, esperada: a.lineas[f.linea] };
+  const nodo = traerFila(x => x.tipo === 'tarea' && x.ruta === f.ruta && x.linea === f.linea, 'nearest');
+  if (nodo) nodo.classList.add('sel');
+}
+function validarSeleccion() {
+  const sel = S.seleccion;
+  if (!sel) return;
+  const a = S.archivos.find(x => x.ruta === sel.ruta);
+  if (!a) { S.seleccion = null; return; }
+  const sinCasilla = l => l == null ? l : l.replace(/\[[ xX]\]/, '[ ]');
+  if (a.lineas[sel.linea] !== sel.esperada && sinCasilla(a.lineas[sel.linea]) === sinCasilla(sel.esperada)) {
+    sel.esperada = a.lineas[sel.linea];         // solo cambió la casilla (Espacio): sigue seleccionada
+  } else if (a.lineas[sel.linea] !== sel.esperada) {
+    const i = buscarUnica(a.lineas, sel.esperada);
+    if (i < 0) S.seleccion = null; else sel.linea = i;
+  }
+}
+function tareaSeleccionada() {
+  const sel = S.seleccion;
+  const a = sel && S.archivos.find(x => x.ruta === sel.ruta);
+  const t = a && a.tareas.find(x => x.linea === sel.linea);
+  return t ? { a, t } : null;
+}
+
+async function crearArchivo(c) {
+  let nombre = prompt('Nombre del nuevo archivo .wip en «' + (c.ruta || c.nombre) + '»:', 'tareas');
+  if (nombre == null) return;
+  nombre = nombre.trim();
+  if (!nombre) return;
+  if (!/\.wip$/i.test(nombre)) nombre += '.wip';
+  if (esLogo(nombre)) { aviso('Los «.svg.wip» son logos: copia ahí un SVG desde el Explorador.', 'error'); return; }
+  const base = nombre.replace(/\.wip$/i, '');
+  if (/[\\/:*?"<>|\x00-\x1f]/.test(nombre) || !base.trim() || /^\.+$/.test(base)) {
+    aviso('Nombre de archivo no válido: «' + nombre + '».', 'error');
+    return;
+  }
+  if (!(await permisoEscritura(true))) { estado('sinpermiso'); aviso('Falta permiso de escritura.', 'error'); return; }
+  try {
+    await c.handle.getFileHandle(nombre);
+    aviso('Ya existe «' + nombre + '» en esa carpeta.', 'error');
+    return;
+  } catch (e) {
+    if (e.name === 'TypeMismatchError') { aviso('Ya hay una carpeta llamada «' + nombre + '».', 'error'); return; }
+    if (e.name !== 'NotFoundError') { aviso('No se pudo crear: ' + e.message, 'error'); return; }
+  }
+  try {
+    const h = await c.handle.getFileHandle(nombre, { create: true });
+    const a = nuevoArchivo(h, c, nombre);
+    prepararModelo(a, await leerDisco(h));
+    c.archivos.push(a);
+    c.archivos.sort((x, y) => comparar(x.nombre, y.nombre));
+    S.archivos.push(a);
+    recalcularTotales(S.arbol);
+    for (let p = c; p; p = p.padre) S.plegados.delete(clave('d', p.ruta));
+    guardarPlegados();
+    S.ultimoGuardado = new Date();
+    estado('ok');
+    S.entrada = { tipo: 'tarea', ruta: a.ruta, valor: '' };
+    S.enfocar = true;
+    render();
+    aviso('Creado «' + a.ruta + '».', 'ok');
+  } catch (e) {
+    estado('error', e.message);
+    aviso('No se pudo crear «' + nombre + '»: ' + e.message, 'error');
+  }
+}
+
+/* Al volver a la pestaña: recarga los .wip que cambiaron fuera de la aplicación. */
+let revisando = false;
+async function revisarCambios() {
+  if (!S.arbol || revisando || S.cargando) return;
+  revisando = true;
+  let cambiados = 0, borrados = 0;
+  try {
+    for (const a of [...S.archivos]) {
+      try {
+        const f = await a.handle.getFile();
+        if (f.lastModified === a.modificado) continue;
+        await (a.cola = a.cola.then(async () => {
+          const d = await leerDisco(a.handle);
+          if (d.texto === a.textoDisco) { a.modificado = d.modificado; return; }
+          const normalizar = prepararModelo(a, d);
+          cambiados++;
+          if (normalizar && !S.soloAlEditar && await permisoEscritura(false)) await escribirArchivo(a);
+        }).catch(e => console.error(a.ruta, e)));
+      } catch (e) {
+        if (e.name === 'NotFoundError') {
+          a.carpeta.archivos = a.carpeta.archivos.filter(x => x !== a);
+          S.archivos = S.archivos.filter(x => x !== a);
+          borrados++;
+        }
+      }
+    }
+  } finally { revisando = false; }
+  if (borrados) recalcularTotales(S.arbol);
+  if (cambiados || borrados) {
+    render();
+    aviso([cambiados && plural(cambiados, 'archivo recargado', 'archivos recargados'),
+      borrados && plural(borrados, 'archivo ya no existe', 'archivos ya no existen')].filter(Boolean).join(' · ') + ' (cambios hechos fuera de la aplicación).');
+  }
+}
+
+/* =====================================================================
+   Interfaz
+   ===================================================================== */
+function estado(tipo, detalle) {
+  const e = $('#estado');
+  e.className = 'estado ' + tipo;
+  e.title = '';
+  switch (tipo) {
+    case 'leyendo': e.textContent = 'Leyendo carpeta…'; break;
+    case 'leido': e.textContent = (HOST ? '✓ Leído ' : '✓ Permiso de escritura · leído ') + hora(new Date()); break;
+    case 'guardando': e.textContent = 'Guardando…'; break;
+    case 'ok': e.textContent = '✓ Guardado en disco · ' + hora(S.ultimoGuardado || new Date()); break;
+    case 'sinpermiso': e.textContent = '⚠ Sin permiso de escritura (clic para conceder)'; e.title = 'Los cambios no se pueden guardar hasta conceder el permiso'; break;
+    case 'error': e.textContent = '⚠ Error al guardar'; e.title = detalle || ''; break;
+    default: e.textContent = 'Sin carpeta';
+  }
+}
+
+function aviso(texto, tipo = 'info', accion = null) {
+  const d = el('div', 'aviso ' + tipo, texto);
+  if (accion) {
+    const b = el('button', 'aviso-accion', accion.texto);
+    b.type = 'button';
+    b.addEventListener('click', () => { d.remove(); accion.fn(); });
+    d.append(b);
+  }
+  $('#avisos').append(d);
+  setTimeout(() => d.remove(), tipo === 'error' ? 7000 : accion ? 8000 : 4500);
+}
+
+function mostrarProgreso(p) {
+  if (p.silencioso) return;
+  const m = $('#arbol');
+  m.replaceChildren(el('div', 'portada', 'Escaneando… ' + plural(p.carpetas, 'carpeta', 'carpetas') +
+    ', ' + plural(p.archivos, 'archivo .wip', 'archivos .wip') + '.'));
+}
+
+function filtrosActivos() {
+  const terms = norm(S.consulta).split(/\s+/).filter(Boolean);
+  const tags = [...S.etiquetas];
+  return { terms, tags, activo: terms.length > 0 || tags.length > 0 };
+}
+
+/* Marca en cada tarea si coincide (t.coincide) y si se ve (t.vis: coincide o tiene hijos visibles). */
+function evaluar(a, f) {
+  const ruta = norm(a.ruta + (a.alias ? ' ' + a.alias : ''));   // la búsqueda también encuentra el alias
+  const visitar = (t, heredadas) => {
+    const tags = new Set(heredadas);
+    for (const x of t.etiquetas) tags.add(x);
+    let coincide = f.terms.every(x => t.textoNorm.includes(x) || ruta.includes(x)) && f.tags.every(x => x.startsWith('vence:') ? t.estadoVence === x : tags.has(x));
+    if (S.ocultarHechas && t.hecho) coincide = false;
+    let hijoVisible = false;
+    for (const h of t.hijos) if (visitar(h, tags)) hijoVisible = true;
+    t.coincide = coincide;
+    t.vis = coincide || hijoVisible;
+    return t.vis;
+  };
+  let alguno = false;
+  for (const it of a.items) if (it.tipo === 'tarea' && visitar(it, it.etiquetasSeccion)) alguno = true;
+  return alguno;
+}
+
+/* =====================================================================
+   Menú contextual (clic derecho sobre carpetas, archivos y tareas)
+   ===================================================================== */
+const SOLO_PROGRAMA = 'Solo en WipFolders.exe: el navegador no puede abrir el Explorador ni el editor';
+let menuAbierto = null;
+
+function cerrarMenu() {
+  if (!menuAbierto) return;
+  menuAbierto.remove();
+  menuAbierto = null;
+}
+
+function abrirMenu(e, titulo, items) {
+  if (e.target.closest('input, textarea, a[href]')) return;   // menú normal del navegador: pegar, copiar enlace…
+  e.preventDefault();
+  cerrarMenu();
+  const m = el('div', 'menu');
+  m.setAttribute('role', 'menu');
+  if (titulo) m.append(el('div', 'menu-titulo', titulo));
+  for (const it of items) {
+    if (!it) continue;
+    if (it === '-') { m.append(el('div', 'menu-sep')); continue; }
+    const b = el('button', 'menu-item');
+    b.type = 'button';
+    b.setAttribute('role', 'menuitem');
+    b.append(it.icono ? icono(it.icono, 'ico-menu') : el('span', 'ico-menu'), el('span', 'menu-texto', it.texto));
+    if (it.desactivado) { b.disabled = true; b.title = it.desactivado; }
+    b.addEventListener('click', () => { cerrarMenu(); it.accion(); });
+    m.append(b);
+  }
+  if (items.some(it => it && it.desactivado === SOLO_PROGRAMA)) {
+    m.append(el('div', 'menu-sep'));
+    m.append(el('div', 'menu-nota', 'El Explorador y el editor solo se abren desde WipFolders.exe: ' +
+      'el navegador no puede hacerlo. Abre el .exe que está junto a este HTML.'));
+  }
+  m.addEventListener('keydown', ev => {
+    const bs = [...m.querySelectorAll('.menu-item:not(:disabled)')];
+    const i = bs.indexOf(document.activeElement);
+    if (ev.key === 'ArrowDown') { ev.preventDefault(); bs[(i + 1) % bs.length]?.focus(); }
+    else if (ev.key === 'ArrowUp') { ev.preventDefault(); bs[(i - 1 + bs.length) % bs.length]?.focus(); }
+    else if (ev.key === 'Escape') { ev.preventDefault(); cerrarMenu(); }
+  });
+  document.body.append(m);
+  const r = m.getBoundingClientRect();
+  m.style.left = Math.max(4, Math.min(e.clientX, innerWidth - r.width - 4)) + 'px';
+  m.style.top = Math.max(4, Math.min(e.clientY, innerHeight - r.height - 4)) + 'px';
+  menuAbierto = m;
+  m.querySelector('.menu-item:not(:disabled)')?.focus({ preventScroll: true });
+}
+document.addEventListener('mousedown', e => { if (menuAbierto && !menuAbierto.contains(e.target)) cerrarMenu(); }, true);
+document.addEventListener('keydown', e => { if (e.key === 'Escape') cerrarMenu(); });
+window.addEventListener('blur', cerrarMenu);
+window.addEventListener('resize', cerrarMenu);
+document.addEventListener('scroll', cerrarMenu, true);
+
+/* ---------- calendario: cambiar la fecha de una tarea ----------
+   token: índice del token (de RE_TOKEN) en el texto de la tarea; null = su vencimiento dd:
+   (o uno nuevo al final si no tiene). */
+const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+const iso = f => f.getFullYear() + '-' + String(f.getMonth() + 1).padStart(2, '0') + '-' + String(f.getDate()).padStart(2, '0');
+
+function tokenFecha(texto, token) {          // { m, dd } del token pedido, si es una fecha
+  const ms = [...texto.matchAll(RE_TOKEN)];
+  const i = token == null ? ms.findIndex(m => m[5]) : token;
+  const m = ms[i];
+  return m && (m[2] || m[5]) ? { m, dd: !!m[5], valor: m[2] || m[5] } : null;
+}
+
+function cambiarFecha(a, t, token, nueva) {   // nueva: 'AAAA-MM-DD' (con 'THH:MM' si es un vencimiento con hora) o null (quitar)
+  return mutar(a, { linea: t.linea, esperada: a.lineas[t.linea] }, (L, i) => {
+    const r = RE_TAREA.exec(L[i]);
+    if (!r) return false;
+    const pre = L[i].slice(0, L[i].length - r[4].length), texto = r[4];
+    const x = tokenFecha(texto, token);
+    let nuevo;
+    if (!x) {
+      if (token != null || !nueva) return false;
+      nuevo = texto.replace(/\s*$/, '') + (texto.trim() ? ' ' : '') + 'dd:' + nueva;
+    } else {
+      const ini = x.m.index, fin = ini + x.m[0].length;
+      if (nueva) nuevo = texto.slice(0, ini) + (x.dd ? 'dd:' : '') + nueva + texto.slice(fin);
+      else nuevo = (texto.slice(0, ini).replace(/[ \t]+$/, '') + (texto.slice(fin).match(/^[ \t]*/)[0] && ini ? ' ' : '') +
+        texto.slice(fin).replace(/^[ \t]+/, '')).trimEnd();
+    }
+    if (nuevo === texto) return false;
+    L[i] = pre + nuevo;
+  });
+}
+
+function abrirCalendario(e, a, t, token) {
+  e.preventDefault();
+  cerrarMenu();
+  const x = tokenFecha(t.texto, token);
+  if (token != null && !x) return;
+  const dd = x ? x.dd : true;
+  const actual = x && fechaLocal(x.valor);
+  const hoy = new Date(); hoy.setHours(0, 0, 0, 0);
+  let foco = new Date(actual || hoy);
+  const m = el('div', 'menu calendario');
+  m.setAttribute('role', 'dialog');
+  m.tabIndex = -1;
+  m.append(el('div', 'menu-titulo', dd ? (x ? 'Vencimiento' : 'Agregar vencimiento') : 'Fecha'));
+  const cab = el('div', 'cal-cab');
+  const titulo = el('span', 'cal-mes');
+  const nav = (txt, d, tit) => { const b = el('button', 'cal-nav', txt); b.type = 'button'; b.title = tit;
+    b.addEventListener('click', () => { foco = new Date(foco.getFullYear(), foco.getMonth() + d, 1); pintar(); }); return b; };
+  cab.append(nav('‹', -1, 'Mes anterior (Re Pág)'), titulo, nav('›', 1, 'Mes siguiente (Av Pág)'));
+  const rejilla = el('div', 'cal-rejilla');
+  const horaAntes = x && dd ? horaDe(x.m[0]) : null;
+  const campoHora = el('input');
+  campoHora.type = 'time';
+  campoHora.value = horaAntes || '';
+  const elegir = f => {
+    cerrarMenu();
+    const h = dd && campoHora.value ? campoHora.value.slice(0, 5) : null;
+    if (!actual || iso(f) !== iso(actual) || h !== horaAntes) cambiarFecha(a, t, token, iso(f) + (h ? 'T' + h : ''));
+  };
+  function pintar() {
+    titulo.textContent = MESES[foco.getMonth()] + ' ' + foco.getFullYear();
+    rejilla.replaceChildren(...['lu', 'ma', 'mi', 'ju', 'vi', 'sá', 'do'].map(d => el('span', 'cal-dia-sem', d)));
+    const primero = new Date(foco.getFullYear(), foco.getMonth(), 1);
+    const desde = new Date(primero); desde.setDate(1 - (primero.getDay() + 6) % 7);
+    for (let k = 0; k < 42; k++) {
+      const f = new Date(desde); f.setDate(desde.getDate() + k);
+      const b = el('button', 'cal-dia', String(f.getDate()));
+      b.type = 'button';
+      b.title = iso(f);
+      if (f.getMonth() !== foco.getMonth()) b.classList.add('fuera');
+      if (+f === +hoy) b.classList.add('hoy');
+      if (actual && +f === +actual) b.classList.add('elegido');
+      if (+f === +foco) b.classList.add('foco');
+      b.addEventListener('click', () => elegir(f));
+      rejilla.append(b);
+    }
+  }
+  const atajos = el('div', 'cal-atajos');
+  const atajo = (txt, dias) => { const b = el('button', 'cal-atajo', txt); b.type = 'button';
+    b.addEventListener('click', () => { const f = new Date(hoy); f.setDate(f.getDate() + dias); elegir(f); }); return b; };
+  atajos.append(atajo('Hoy', 0), atajo('Mañana', 1), atajo('+1 semana', 7));
+  if (x) {
+    const q = el('button', 'cal-atajo quitar', 'Quitar');
+    q.type = 'button';
+    q.title = 'Quitar esta fecha de la tarea';
+    q.addEventListener('click', () => { cerrarMenu(); cambiarFecha(a, t, token, null); });
+    atajos.append(q);
+  }
+  m.append(cab, rejilla);
+  if (dd) {
+    const fila = el('label', 'cal-hora', 'Hora ');
+    const poner = el('button', 'cal-atajo', 'Aplicar');
+    poner.type = 'button';
+    poner.addEventListener('click', () => elegir(actual || foco));
+    campoHora.title = 'Opcional; vacía, vence en el día';
+    campoHora.addEventListener('keydown', ev => {
+      if (ev.key === 'Escape') return;
+      ev.stopPropagation();                       // las flechas cambian la hora, no el día
+      if (ev.key === 'Enter') { ev.preventDefault(); elegir(actual || foco); }
+    });
+    fila.append(campoHora, poner);
+    m.append(fila);
+  }
+  m.append(atajos);
+  m.addEventListener('keydown', ev => {
+    const pasos = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 };
+    if (pasos[ev.key]) { foco = new Date(foco.getFullYear(), foco.getMonth(), foco.getDate() + pasos[ev.key]); }
+    else if (ev.key === 'PageUp' || ev.key === 'PageDown') { foco = new Date(foco.getFullYear(), foco.getMonth() + (ev.key === 'PageUp' ? -1 : 1), foco.getDate()); }
+    else if (ev.key === 'Enter' && ev.target === m) { ev.preventDefault(); elegir(foco); return; }
+    else return;
+    ev.preventDefault();
+    pintar();
+  });
+  pintar();
+  document.body.append(m);
+  const r = m.getBoundingClientRect();
+  m.style.left = Math.max(4, Math.min(e.clientX, innerWidth - r.width - 4)) + 'px';
+  m.style.top = Math.max(4, Math.min(e.clientY, innerHeight - r.height - 4)) + 'px';
+  menuAbierto = m;
+  m.focus({ preventScroll: true });
+}
+
+async function copiar(texto, que) {
+  try { await navigator.clipboard.writeText(texto); }
+  catch (_) {
+    const ta = el('textarea');
+    ta.value = texto;
+    ta.style.cssText = 'position:fixed;opacity:0';
+    document.body.append(ta);
+    ta.select();
+    document.execCommand('copy');
+    ta.remove();
+  }
+  aviso(que + ': ' + texto, 'ok');
+}
+
+function copiarRuta(rel) {
+  const c = rutaCompleta(rel);
+  if (c) copiar(c, 'Ruta copiada');
+  else copiar(rel || S.raiz.name, 'Ruta relativa copiada');
+}
+
+function enExplorador(rel) {
+  anfitrion('explorador', { ruta: rel }).catch(e => aviso('No se pudo abrir el Explorador: ' + e.message, 'error'));
+}
+function enEditor(rel) {
+  anfitrion('editor', { ruta: rel }).catch(e => aviso('No se pudo abrir el editor: ' + e.message, 'error'));
+}
+
+/* Enlaces a archivos: «destino» es como está escrito en la tarea; «ruta» es la del .wip que lo contiene. */
+function rutaEnlace(ruta, destino) {
+  let d = destino;
+  if (/^file:/i.test(d)) {
+    d = d.replace(/^file:\/\/\/?(?=[A-Za-z]:)/i, '').replace(/^file:/i, '');
+    try { d = decodeURIComponent(d); } catch (_) { /* queda como está */ }
+  }
+  d = d.replace(/\//g, '\\');
+  if (/^([A-Za-z]:|\\\\)/.test(d)) return d;
+  const base = rutaCompleta(ruta.split('/').slice(0, -1).join('/'));
+  if (!base) return d;
+  const partes = base.replace(/\\+$/, '').split('\\');
+  for (const p of d.split('\\')) {
+    if (p === '..') { if (partes.length > 1) partes.pop(); }
+    else if (p && p !== '.') partes.push(p);
+  }
+  return partes.join('\\');
+}
+async function abrirEnlace(ruta, destino, mostrar) {
+  if (!HOST) { copiar(rutaEnlace(ruta, destino), 'El navegador no puede abrir archivos; ruta copiada'); return; }
+  try {
+    const r = await anfitrion('abrir', { ruta, destino, mostrar: mostrar ? 'si' : '' });
+    if (r === 'bloqueado') aviso('Por seguridad, los programas y scripts no se abren desde un enlace: se muestra en su carpeta.');
+  } catch (e) { aviso('No se pudo abrir «' + destino + '»: ' + e.message, 'error'); }
+}
+function enlaceArchivo(texto, ruta, destino) {
+  const a = el('a', 'enlace archivo', texto);       // sin href: no es una página, lo abre el programa
+  a.setAttribute('role', 'link');
+  a.tabIndex = 0;
+  a.title = rutaEnlace(ruta, destino) + (HOST ? '' : '\n(clic: copiar la ruta)');
+  a.prepend(icono('externo', 'ico-enlace'));
+  const abrir = e => { e.preventDefault(); e.stopPropagation(); abrirEnlace(ruta, destino); };
+  a.addEventListener('click', e => { if (e.detail <= 1) abrir(e); });
+  a.addEventListener('dblclick', e => { e.preventDefault(); e.stopPropagation(); });
+  a.addEventListener('keydown', e => { if (e.key === 'Enter') abrir(e); });
+  a.addEventListener('contextmenu', e => { e.stopPropagation(); menuEnlace(e, ruta, destino); });
+  return a;
+}
+/* marcado: es un archivo listado por llevar «(wip)» en el nombre, no un enlace de una tarea. */
+function menuEnlace(e, ruta, destino, marcado) {
+  abrirMenu(e, destino, [
+    { texto: 'Abrir', icono: 'externo', accion: () => abrirEnlace(ruta, destino), desactivado: HOST ? null : SOLO_PROGRAMA },
+    { texto: 'Mostrar en el Explorador', icono: 'carpetaAbierta', accion: () => abrirEnlace(ruta, destino, true), desactivado: HOST ? null : SOLO_PROGRAMA },
+    '-',
+    marcado && { texto: 'Quitar «(wip)» del nombre', icono: 'lapiz', accion: () => quitarMarca(ruta), desactivado: HOST ? null : SOLO_PROGRAMA },
+    { texto: 'Copiar ruta', icono: 'copiar', accion: () => copiar(rutaEnlace(ruta, destino), 'Ruta copiada') }
+  ]);
+}
+
+/* Cambia el nombre en disco; la lista se actualiza con el aviso de Windows. */
+async function quitarMarca(ruta) {
+  try { aviso('Ahora se llama «' + await anfitrion('quitarMarca', { ruta }) + '».', 'ok'); }
+  catch (e) { aviso('No se pudo cambiar el nombre: ' + e.message, 'error'); }
+}
+
+/* «Link a archivo…» y «Link a carpeta…»: el programa pide uno u otra (desde la carpeta del .wip) y el enlace se agrega al final de la tarea. */
+async function enlazarArchivo(a, linea, esperada, carpeta) {
+  let r;
+  try { r = await anfitrion('elegir', { ruta: a.ruta, carpeta: carpeta ? 'si' : '' }); }
+  catch (e) { aviso('No se pudo elegir ' + (carpeta ? 'la carpeta' : 'el archivo') + ': ' + e.message, 'error'); return; }
+  if (!r) return;                                                   // cancelado
+  const actual = S.archivos.find(x => x.ruta === a.ruta);           // pudo recargarse con el cuadro abierto
+  if (!actual) { aviso('«' + a.ruta + '» ya no está.', 'error'); return; }
+  const texto = r.nombre.replace(/\[/g, '(').replace(/\]/g, ')');
+  const destino = /[\s()]/.test(r.destino) ? '<' + r.destino + '>' : r.destino;
+  const ok = await mutar(actual, { linea, esperada }, (L, i) => {
+    L[i] = L[i].trimEnd() + ' [' + texto + '](' + destino + ')';
+  });
+  if (ok) aviso('Enlace agregado: ' + r.nombre, 'ok');
+}
+
+function menuCarpeta(e, c) {
+  abrirMenu(e, c.ruta || c.nombre, [
+    { texto: 'Abrir en el Explorador', icono: 'carpetaAbierta', accion: () => enExplorador(c.ruta), desactivado: HOST ? null : SOLO_PROGRAMA },
+    { texto: 'Nuevo archivo .wip…', icono: 'archivoMas', accion: () => crearArchivo(c) },
+    '-',
+    { texto: 'Copiar ruta', icono: 'copiar', accion: () => copiarRuta(c.ruta) }
+  ]);
+}
+
+function menuArchivo(e, a, k) {
+  abrirMenu(e, a.ruta, [
+    { texto: 'Mostrar en el Explorador', icono: 'carpetaAbierta', accion: () => enExplorador(a.ruta), desactivado: HOST ? null : SOLO_PROGRAMA },
+    { texto: 'Abrir en el editor', icono: 'externo', accion: () => enEditor(a.ruta), desactivado: HOST ? null : SOLO_PROGRAMA },
+    '-',
+    { texto: 'Agregar tarea', icono: 'mas', accion: () => {
+      S.plegados.delete(k); guardarPlegados();
+      abrirEntrada({ tipo: 'tarea', ruta: a.ruta, valor: '' });
+    } },
+    { texto: 'Copiar ruta', icono: 'copiar', accion: () => copiarRuta(a.ruta) }
+  ]);
+}
+
+function menuTarea(e, a, t) {
+  const esperada = a.lineas[t.linea];
+  abrirMenu(e, a.nombre, [
+    { texto: t.hecho ? 'Marcar como pendiente' : 'Marcar como completada', icono: 'check', accion: () => alternar(a, t) },
+    { texto: 'Editar', icono: 'lapiz', accion: () => abrirEntrada({ tipo: 'editar', ruta: a.ruta, linea: t.linea, esperada, valor: t.texto, original: t.texto }) },
+    { texto: t.vence ? 'Cambiar el vencimiento…' : 'Agregar vencimiento…', icono: 'calendario', accion: () => abrirCalendario(e, a, t, null) },
+    { texto: 'Agregar subtarea', icono: 'subtarea', accion: () => {
+      S.plegados.delete(clave('t', a.ruta + ':' + t.texto)); guardarPlegados();
+      abrirEntrada({ tipo: 'sub', ruta: a.ruta, linea: t.linea, esperada, valor: '' });
+    } },
+    { texto: 'Agregar comentario…', icono: 'comentario', accion: () => comentar(a, t) },
+    { texto: 'Link a archivo…', icono: 'enlace', accion: () => enlazarArchivo(a, t.linea, esperada), desactivado: HOST ? null : SOLO_PROGRAMA },
+    { texto: 'Link a carpeta…', icono: 'carpetaAbierta', accion: () => enlazarArchivo(a, t.linea, esperada, true), desactivado: HOST ? null : SOLO_PROGRAMA },
+    { texto: 'Copiar texto', icono: 'copiar', accion: () => copiar(t.texto, 'Texto copiado') },
+    '-',
+    { texto: 'Mostrar archivo en el Explorador', icono: 'carpetaAbierta', accion: () => enExplorador(a.ruta), desactivado: HOST ? null : SOLO_PROGRAMA },
+    { texto: 'Abrir archivo en el editor', icono: 'externo', accion: () => enEditor(a.ruta), desactivado: HOST ? null : SOLO_PROGRAMA },
+    '-',
+    { texto: 'Eliminar tarea' + (t.hijos.length ? ' y sus subtareas' : '') + '   (Supr)', icono: 'papelera', accion: () => eliminarTarea(a, t) }
+  ]);
+}
+
+function menuComentario(e, a, n) {
+  const esperada = a.lineas[n.linea];
+  abrirMenu(e, 'Comentario', [
+    { texto: 'Editar', icono: 'lapiz', accion: () => abrirEntrada({ tipo: 'editarComentario', ruta: a.ruta, linea: n.linea, esperada, valor: n.texto, original: n.texto }) },
+    { texto: 'Copiar texto', icono: 'copiar', accion: () => copiar(n.texto, 'Texto copiado') },
+    { texto: 'Cambiar mi nombre…', icono: 'comentario', accion: () => pedirAutor(true) },
+    '-',
+    { texto: 'Eliminar comentario', icono: 'papelera', accion: () => { if (confirm('¿Eliminar este comentario?\n\n' + n.texto)) eliminarLinea(a, n.linea, esperada); } }
+  ]);
+}
+
+function crearFila(clase, prof) {
+  const d = el('div', 'fila ' + clase);
+  d.style.setProperty('--p', prof);
+  return d;
+}
+
+function caret(k, plegado) {
+  const b = el('button', 'caret' + (plegado ? '' : ' abierto'));
+  b.append(icono('chevron'));
+  b.title = (plegado ? 'Expandir' : 'Colapsar') + ' · clic derecho: colapsar a este nivel';
+  b.dataset.k = k;
+  b.addEventListener('contextmenu', e => {
+    e.stopPropagation();
+    const prof = profDe(b);
+    abrirMenu(e, 'Nivel ' + (prof + 1), [
+      { texto: 'Colapsar a este nivel', icono: 'chevron', accion: () => colapsarANivel(prof, k) },
+      { texto: 'Expandir todo', icono: 'chevron', accion: () => colapsarANivel(Infinity, k) }
+    ]);
+  });
+  b.addEventListener('click', e => {
+    e.stopPropagation();
+    if (S.plegados.has(k)) S.plegados.delete(k); else S.plegados.add(k);
+    guardarPlegados();
+    render();
+  });
+  return b;
+}
+
+const profDe = nodo => Number(nodo.closest('.fila').style.getPropertyValue('--p')) || 0;
+
+/* Colapsa en todo el árbol los nodos de esta profundidad (y los más hondos) y abre los de arriba;
+   con Infinity, lo abre todo. Para ver también los nodos que hoy están dentro de uno plegado,
+   el árbol se dibuja una vez con todo abierto. */
+function colapsarANivel(prof, k) {
+  const antes = new Set(S.plegados);
+  S.plegados.clear();
+  render();
+  const nodos = S.filas.filter(x => x.k);
+  const vistos = new Set(nodos.map(n => n.k));
+  S.plegados = new Set([...antes].filter(x => !vistos.has(x)));      // los que no se ven (filtros, ocultas) quedan como estaban
+  for (const n of nodos) if (n.prof >= prof) S.plegados.add(n.k);
+  guardarPlegados();
+  render();
+  traerFila(x => x.k === k, 'nearest');
+}
+
+function boton(texto, titulo, fn, ico) {
+  const b = el('button', ico ? 'boton-ico' : '');
+  if (ico) b.append(icono(ico, 'ico-boton'));
+  if (texto) b.append(el('span', '', texto));
+  b.title = titulo;
+  b.setAttribute('aria-label', titulo);
+  b.addEventListener('click', e => { e.stopPropagation(); fn(); });
+  return b;
+}
+
+function pintarTexto(texto, hecho, ruta) {
+  const frag = document.createDocumentFragment();
+  let i = 0, nTok = -1;
+  for (const m of texto.matchAll(RE_TOKEN)) {
+    nTok++;
+    if (m.index > i) frag.append(texto.slice(i, m.index));
+    if (m[1]) {
+      const a = el('a', 'enlace', m[1]);
+      a.href = m[1]; a.target = '_blank'; a.rel = 'noopener noreferrer';
+      frag.append(a);
+    } else if (m[6]) {
+      const destino = (m[7] || m[8]).trim();
+      if (/^https?:\/\//i.test(destino)) {
+        const a = el('a', 'enlace', m[6]);
+        a.href = destino; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.title = destino;
+        frag.append(a);
+      } else frag.append(enlaceArchivo(m[6], ruta, destino));
+    } else if (m[2]) {
+      const s = el('span', 'fecha', m[2]);
+      s.dataset.token = nTok;
+      frag.append(s);
+    } else if (m[5]) {
+      const s = el('span', 'vence');
+      const h = horaDe(m[0]);
+      s.append(icono('calendario', 'ico-vence'), m[5] + (h ? ' ' + h : ''));
+      s.dataset.token = nTok;
+      const n = diasHasta(m[5]);
+      s.title = textoVence(m[5]) + (h ? ' a las ' + h : '') + ' (' + m[0] + ')';
+      if (n == null) s.classList.add('invalida');
+      else if (!hecho) s.classList.add(n < 0 ? 'vencida' : n === 0 ? 'hoy' : n <= 7 ? 'pronto' : 'futura');
+      frag.append(s);
+    } else {
+      const tag = m[3] + m[4], k = tag.toLowerCase();
+      const s = el('span', 'tag tag-' + { '@': 'at', '#': 'hash', '!': 'prio' }[m[3]], tag);
+      if (PRIORIDAD[k]) s.classList.add('prio-' + PRIORIDAD[k]);
+      if (S.etiquetas.has(k)) s.classList.add('activa');
+      s.title = 'Filtrar por ' + tag;
+      s.addEventListener('click', e => { e.stopPropagation(); alternarEtiqueta(k); });
+      frag.append(s);
+    }
+    i = m.index + m[0].length;
+  }
+  if (i < texto.length) frag.append(texto.slice(i));
+  return frag;
+}
+
+/* =====================================================================
+   Ventana «Tags»: todos los tags del árbol, agrupados por tipo
+   ===================================================================== */
+const GRUPOS_TAGS = [
+  { titulo: 'Vencimientos', sigilo: 'dd:', clase: 'g-vence', es: k => k.startsWith('vence:') },
+  { titulo: 'Proyectos', sigilo: '#', clase: 'g-hash', es: k => k[0] === '#' },
+  { titulo: 'Personas y contextos', sigilo: '@', clase: 'g-at', es: k => k[0] === '@' },
+  { titulo: 'Prioridades', sigilo: '!', clase: 'g-prio', es: k => k[0] === '!' }
+];
+const ORDEN_VENCE = ['vence:vencidas', 'vence:hoy', 'vence:semana'];
+const nombreTag = k => FILTROS_VENCE[k] || k;
+
+function contarTags() {
+  const m = new Map();
+  const sumar = (k, t, a) => {
+    let x = m.get(k);
+    if (!x) m.set(k, x = { k, total: 0, pend: 0, archivos: new Set() });
+    x.total++;
+    if (!t.hecho) x.pend++;
+    x.archivos.add(a.ruta);
+  };
+  for (const a of S.archivos) for (const t of a.tareas) {
+    for (const k of etiquetasDe(t)) sumar(k, t, a);
+    if (t.estadoVence) sumar(t.estadoVence, t, a);
+  }
+  for (const k of S.etiquetas) if (!m.has(k)) m.set(k, { k, total: 0, pend: 0, archivos: new Set() });
+  return m;
+}
+
+function renderDialogoTags() {
+  const d = $('#dlgTags');
+  if (!d.open) return;
+  const filtro = norm($('#tagsBuscar').value.trim());
+  const cuerpo = $('#tagsCuerpo');
+  cuerpo.replaceChildren();
+  const todos = [...contarTags().values()];
+  let alguno = false;
+  for (const g of GRUPOS_TAGS) {
+    let lista = todos.filter(x => g.es(x.k));
+    if (filtro) lista = lista.filter(x => norm(nombreTag(x.k)).includes(filtro));
+    if (!lista.length) continue;
+    alguno = true;
+    if (g.sigilo === 'dd:') lista.sort((x, y) => ORDEN_VENCE.indexOf(x.k) - ORDEN_VENCE.indexOf(y.k));
+    else lista.sort((x, y) => comparar(x.k.slice(1), y.k.slice(1)));     // alfabético, sin el símbolo
+    const sec = el('section', 'tags-grupo ' + g.clase);
+    const h = el('h3');
+    h.append(el('span', 'sigilo', g.sigilo), g.titulo, el('small', '', plural(lista.length, 'tag', 'tags')));
+    const rejilla = el('div', 'tags-rejilla');
+    for (const x of lista) {
+      const b = el('button', 'tag-item' + (x.k.startsWith('vence:') ? ' ' + x.k.slice(6) : '') + (S.etiquetas.has(x.k) ? ' activa' : ''));
+      b.type = 'button';
+      const num = el('span', 'tag-num');
+      num.append(el('b', '', String(x.pend)));
+      if (x.total !== x.pend) num.append(' / ' + x.total);
+      b.append(el('span', 'tag-nombre', nombreTag(x.k)), num);
+      const archivos = [...x.archivos];
+      b.title = plural(x.pend, 'pendiente', 'pendientes') + (x.total !== x.pend ? ' de ' + x.total : '') +
+        (archivos.length ? '\n' + archivos.slice(0, 8).join('\n') + (archivos.length > 8 ? '\n…' : '') : '');
+      b.addEventListener('click', () => alternarEtiqueta(x.k));
+      rejilla.append(b);
+    }
+    sec.append(h, rejilla);
+    cuerpo.append(sec);
+  }
+  if (!alguno) cuerpo.append(el('p', 'tags-vacio', filtro ? 'Ningún tag coincide con «' + $('#tagsBuscar').value.trim() + '».'
+    : 'Todavía no hay tags. Escribe #proyecto, @persona, !prioridad o dd:AAAA-MM-DD en una tarea.'));
+  $('#tagsLimpiar').disabled = !S.etiquetas.size;
+  $('#tagsResumen').textContent = S.etiquetas.size
+    ? 'Filtrando por ' + [...S.etiquetas].map(nombreTag).join(' + ')
+    : 'Clic en un tag para filtrar las tareas · el número son las pendientes (/ total)';
+}
+
+function abrirDialogoTags() {
+  const d = $('#dlgTags');
+  if (d.open) return;
+  $('#tagsBuscar').value = '';
+  d.showModal();
+  renderDialogoTags();
+  $('#tagsBuscar').focus();
+}
+
+function actualizarBotonTags() {
+  const b = $('#btnTags');
+  b.hidden = !S.arbol;
+  b.querySelector('.insignia')?.remove();
+  if (S.etiquetas.size) b.append(el('span', 'insignia', String(S.etiquetas.size)));
+  b.title = S.etiquetas.size ? 'Tags · ' + plural(S.etiquetas.size, 'filtro activo', 'filtros activos') : 'Ver todos los tags agrupados por tipo';
+}
+
+function alternarEtiqueta(k) {
+  if (S.etiquetas.has(k)) S.etiquetas.delete(k); else S.etiquetas.add(k);
+  render();
+}
+
+/* Campo de texto inline (nueva tarea, subtarea o edición). */
+function crearEntrada(en, ph, alConfirmar) {
+  const inp = el('input', 'entrada');
+  inp.type = 'text';
+  inp.value = en.valor || '';
+  inp.placeholder = ph;
+  inp.addEventListener('input', () => { en.valor = inp.value; });
+  inp.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); alConfirmar(inp.value, inp); }
+    else if (e.key === 'Escape') { e.preventDefault(); if (S.entrada === en) { S.entrada = null; render(); } }
+  });
+  inp.addEventListener('blur', () => {
+    setTimeout(() => {
+      if (S.entrada !== en || !inp.isConnected || document.activeElement === inp) return;
+      if (en.tipo === 'editar' || en.tipo === 'editarComentario') {
+        if (inp.value.trim() && inp.value.trim() !== en.original.trim()) alConfirmar(inp.value, inp);
+        else { S.entrada = null; render(); }
+      } else if (!inp.value.trim()) { S.entrada = null; render(); }
+    }, 150);
+  });
+  en.inp = inp;
+  return inp;
+}
+
+function filaEntrada(prof, en, ph, alConfirmar) {
+  const f = crearFila('f-entrada', prof);
+  f.append(el('span', 'caret vacio'), crearEntrada(en, ph, alConfirmar));
+  return f;
+}
+
+function abrirEntrada(en) {
+  S.entrada = en;
+  S.enfocar = true;
+  render();
+}
+
+function validarEntrada() {
+  const en = S.entrada;
+  if (!en) return;
+  const a = S.archivos.find(x => x.ruta === en.ruta);
+  if (!a) { S.entrada = null; return; }
+  if (en.linea != null && a.lineas[en.linea] !== en.esperada) {
+    const i = buscarUnica(a.lineas, en.esperada);
+    if (i < 0) S.entrada = null; else en.linea = i;
+  }
+}
+
+function contarComentarios(t) { let n = t.comentarios.length; for (const h of t.hijos) n += contarComentarios(h); return n; }
+function contarDescendientes(t) { let n = 0; for (const h of t.hijos) n += 1 + contarDescendientes(h); return n; }
+function pendientesCarpeta(c) {
+  let n = 0;
+  for (const a of c.archivos) for (const t of a.tareas) if (!t.hecho) n++;
+  for (const s of c.carpetas) n += pendientesCarpeta(s);
+  return n;
+}
+
+/* ---------- filas ----------
+   Cada render hace la lista de todas las filas (S.filas), pero solo se dibujan las que están cerca de lo que se ve:
+   { tipo, prof, k (si se pliega), ruta, linea, alto (estimado), hacer (crea el nodo) }. */
+function renderTarea(a, t, prof, f, filas) {
+  if (!t.vis) return;
+  const en = S.entrada;
+  const k = clave('t', a.ruta + ':' + t.texto);
+  const hijosVis = t.hijos.some(h => h.vis);
+  const subAqui = en && en.tipo === 'sub' && en.ruta === a.ruta && en.linea === t.linea;
+  const dentro = hijosVis || t.comentarios.length > 0;
+  const plegado = !f.activo && dentro && S.plegados.has(k) && !subAqui;
+  filas.push({ tipo: 'tarea', prof, k: dentro ? k : null, ruta: a.ruta, linea: t.linea, texto: t.texto, alto: 24,
+    fija: !!en && en.tipo === 'editar' && en.ruta === a.ruta && en.linea === t.linea,
+    hacer: () => filaTarea(a, t, prof, k, dentro, plegado) });
+  if (!plegado) for (const n of t.comentarios) ponerComentario(a, n, prof + 1, filas);
+  if (en && en.tipo === 'comentar' && en.ruta === a.ruta && en.linea === t.linea) {
+    filas.push({ tipo: 'entrada', prof: prof + 1, alto: 24, fija: true, hacer: () => filaEntrada(prof + 1, en, 'Comentario… (Enter guarda, Esc cancela)', v => {
+      const texto = v.trim();
+      S.entrada = null;
+      if (texto) agregarComentario(a, en.linea, en.esperada, texto); else render();
+    }) });
+  }
+  if (!plegado) for (const h of t.hijos) renderTarea(a, h, prof + 1, f, filas);
+  if (subAqui) {
+    filas.push({ tipo: 'entrada', prof: prof + 1, alto: 24, fija: true, hacer: () => filaEntrada(prof + 1, en, 'Nueva subtarea… (Enter guarda, Esc cancela)', (v, inp) => {
+      const texto = v.trim();
+      if (!texto) { S.entrada = null; render(); return; }
+      inp.value = ''; en.valor = ''; S.enfocar = true;
+      agregarSubtarea(a, en.linea, en.esperada, texto);
+    }) });
+  }
+}
+
+function ponerComentario(a, n, prof, filas) {
+  const en = S.entrada;
+  const editando = !!en && en.tipo === 'editarComentario' && en.ruta === a.ruta && en.linea === n.linea;
+  filas.push({ tipo: 'comentario', prof, ruta: a.ruta, linea: n.linea, texto: n.texto, alto: 24, fija: editando,
+    hacer: () => filaComentario(a, n, prof, editando ? en : null) });
+}
+
+function filaComentario(a, n, prof, en) {
+  const fila = crearFila('f-comentario', prof);
+  fila.append(el('span', 'caret vacio'));
+  if (en) {
+    fila.append(crearEntrada(en, 'Comentario (vacío y Enter = eliminar)', v => {
+      const texto = v.trim();
+      S.entrada = null;
+      if (!texto) {
+        if (confirm('¿Eliminar este comentario?\n\n' + en.original)) eliminarLinea(a, en.linea, en.esperada);
+        else render();
+      } else if (texto === en.original.trim()) render();
+      else editarComentario(a, en.linea, en.esperada, texto);
+    }));
+  } else {
+    const sp = el('span', 'texto');
+    const m = RE_NOTA_FIRMADA.exec(n.texto), s = m ? null : RE_NOTA_AUTOR.exec(n.texto);
+    const autor = m ? m[1] : s && s[1];
+    if (autor) sp.append(el('b', 'autor', autor), ' ');
+    if (m) sp.append(el('span', 'cuando', m[2]), ' ');
+    sp.append(pintarTexto(m ? m[3] : s ? s[2] : n.texto, false, a.ruta));
+    sp.title = 'Doble clic para editar';
+    const editar = () => abrirEntrada({ tipo: 'editarComentario', ruta: a.ruta, linea: n.linea,
+      esperada: a.lineas[n.linea], valor: n.texto, original: n.texto });
+    sp.addEventListener('dblclick', e => { e.preventDefault(); window.getSelection()?.removeAllRanges(); editar(); });
+    const acc = el('span', 'acciones');
+    acc.append(boton('', 'Editar (o doble clic sobre el texto)', editar, 'lapiz'));
+    fila.append(sp, acc);
+  }
+  fila.addEventListener('contextmenu', e => menuComentario(e, a, n));
+  return fila;
+}
+
+function filaTarea(a, t, prof, k, hijosVis, plegado) {
+  const en = S.entrada;
+  const fila = crearFila('f-tarea' + (t.hecho ? ' hecha' : '') + (t.coincide ? '' : ' contexto'), prof);
+  fila.dataset.ruta = a.ruta;
+  fila.dataset.linea = t.linea;
+  if (S.seleccion && S.seleccion.ruta === a.ruta && S.seleccion.linea === t.linea) fila.classList.add('sel');
+  fila.addEventListener('mousedown', e => { if (!e.target.closest('button, input, a, .tag')) seleccionarFila({ ruta: a.ruta, linea: t.linea }); });
+  fila.append(hijosVis ? caret(k, plegado) : el('span', 'caret vacio'));
+
+  const cb = el('input');
+  cb.type = 'checkbox';
+  cb.checked = t.hecho;
+  cb.title = t.hecho ? 'Marcar como pendiente' : 'Marcar como completada';
+  cb.addEventListener('click', e => { e.preventDefault(); alternar(a, t); });
+  fila.append(cb);
+
+  const editando = en && en.tipo === 'editar' && en.ruta === a.ruta && en.linea === t.linea;
+  if (editando) {
+    fila.append(crearEntrada(en, 'Texto de la tarea (vacío y Enter = eliminar)', (v) => {
+      const texto = v.trim();
+      S.entrada = null;
+      if (!texto) {
+        if (confirm('¿Eliminar esta tarea de «' + a.nombre + '»?\n\n' + en.original)) eliminarLinea(a, en.linea, en.esperada);
+        else render();
+      } else if (texto === en.original.trim()) render();
+      else editarTexto(a, en.linea, en.esperada, texto);
+    }));
+  } else {
+    const sp = el('span', 'texto');
+    if (t.texto.trim()) sp.append(pintarTexto(t.texto, t.hecho, a.ruta));
+    else sp.append(el('span', 'vacio-txt', '(sin texto)'));
+    sp.title = 'Doble clic para editar';
+    const editar = () => abrirEntrada({ tipo: 'editar', ruta: a.ruta, linea: t.linea,
+      esperada: a.lineas[t.linea], valor: t.texto, original: t.texto });
+    sp.addEventListener('dblclick', e => { e.preventDefault(); window.getSelection()?.removeAllRanges(); editar(); });
+    fila.append(sp);
+    if (plegado) fila.append(el('span', 'pill', '+' + (contarDescendientes(t) + contarComentarios(t))));
+    const acc = el('span', 'acciones');
+    acc.append(boton('Subtarea', 'Agregar una subtarea debajo de esta', () => {
+      S.plegados.delete(k); guardarPlegados();
+      abrirEntrada({ tipo: 'sub', ruta: a.ruta, linea: t.linea, esperada: a.lineas[t.linea], valor: '' });
+    }, 'subtarea'), boton('', 'Agregar un comentario', () => comentar(a, t), 'comentario'), boton('', 'Editar (o doble clic sobre el texto)', editar, 'lapiz'));
+    fila.append(acc);
+  }
+  fila.addEventListener('contextmenu', e => {
+    const f = e.target.closest('[data-token]');
+    if (f) abrirCalendario(e, a, t, Number(f.dataset.token));
+    else menuTarea(e, a, t);
+  });
+  return fila;
+}
+
+function filaArchivo(a, prof, k, plegado, pend, tot) {
+  const fila = crearFila('f-archivo', prof);
+  fila.dataset.archivo = a.ruta;
+  const nombre = el('span', 'nombre' + (a.alias ? ' alias' : ''));
+  if (a.alias) nombre.append(pintarTexto(a.alias, false, a.ruta));
+  else nombre.textContent = a.nombre;
+  nombre.title = a.ruta;
+  const barra = el('span', 'progreso');
+  const relleno = el('i');
+  relleno.style.width = (tot ? Math.round(100 * (tot - pend) / tot) : 0) + '%';
+  barra.append(relleno);
+  barra.title = (tot - pend) + ' de ' + tot + ' completadas';
+  const acc = el('span', 'acciones');
+  acc.append(boton('Tarea', 'Agregar una tarea al final de ' + a.nombre, () => {
+    S.plegados.delete(k); guardarPlegados();
+    abrirEntrada({ tipo: 'tarea', ruta: a.ruta, valor: '' });
+  }, 'mas'));
+  fila.append(caret(k, plegado), iconoArchivo('wip'), nombre);
+  fila.append(el('span', 'meta', tot ? (pend ? pend + ' pend. · ' : '✓ ') + (tot - pend) + '/' + tot : 'vacío'), barra, acc);
+  fila.addEventListener('dblclick', e => { if (e.target === fila || e.target === nombre) fila.querySelector('.caret').click(); });
+  fila.addEventListener('contextmenu', e => menuArchivo(e, a, k));
+  return fila;
+}
+
+function filaTitulo(a, it, profTitulo, kt, conContenido, plegadoT, tareasSeccion) {
+  const ft = crearFila('f-titulo n' + it.nivel, profTitulo);
+  ft.append(conContenido ? caret(kt, plegadoT) : el('span', 'caret vacio'), el('span', 'nombre', null));
+  ft.lastChild.append(pintarTexto(it.texto, false, a.ruta));
+  if (plegadoT) {
+    let n = 0;
+    for (const t of tareasSeccion) { const cuenta = x => { if (!x.hecho) n++; x.hijos.forEach(cuenta); }; cuenta(t); }
+    if (n) ft.append(el('span', 'pill', n + ' pend.'));
+  }
+  ft.title = 'Encabezado ' + '#'.repeat(it.nivel) + (conContenido ? ' · doble clic para colapsar o expandir' : '');
+  ft.addEventListener('dblclick', e => { if (!e.target.closest('button')) ft.querySelector('.caret:not(.vacio)')?.click(); });
+  return ft;
+}
+
+function filaNota(clase, prof, texto) {
+  const n = crearFila(clase, prof);
+  n.append(el('span', 'caret vacio'), el('span', '', texto));
+  return n;
+}
+
+function renderArchivo(a, prof, f, filas) {
+  const alguno = evaluar(a, f);
+  if (f.activo && !alguno) return;
+  const en = S.entrada;
+  const pend = a.tareas.filter(t => !t.hecho).length, tot = a.tareas.length;
+  const k = clave('f', a.ruta);
+  const entradaAqui = en && en.ruta === a.ruta;
+  const plegado = !f.activo && S.plegados.has(k) && !entradaAqui;
+
+  filas.push({ tipo: 'archivo', prof, k, ruta: a.ruta, alto: 24, hacer: () => filaArchivo(a, prof, k, plegado, pend, tot) });
+  if (!plegado) {
+    const items = a.items;
+    /* Los encabezados abren un nivel: sus tareas (y los encabezados de nivel mayor) van un
+       nivel más adentro. «niveles» son los encabezados abiertos en cada momento. */
+    const niveles = [];
+    let plegadoHasta = 0;       // nivel del encabezado colapsado que oculta lo que sigue (0: ninguno)
+    for (let i = a.alias ? 1 : 0; i < items.length; i++) {
+      const it = items[i];
+      if (it.tipo === 'titulo') {
+        while (niveles.length && niveles[niveles.length - 1] >= it.nivel) niveles.pop();
+        const profTitulo = prof + 1 + niveles.length;
+        niveles.push(it.nivel);
+        if (plegadoHasta && it.nivel > plegadoHasta) continue;      // dentro de una sección colapsada
+        plegadoHasta = 0;
+        /* La sección llega hasta el siguiente encabezado de igual o menor nivel. */
+        let fin = i + 1;
+        while (fin < items.length && !(items[fin].tipo === 'titulo' && items[fin].nivel <= it.nivel)) fin++;
+        const tareasSeccion = items.slice(i + 1, fin).filter(x => x.tipo === 'tarea');
+        const conContenido = fin > i + 1;
+        const visSeccion = tareasSeccion.some(x => x.vis);
+        if (f.activo && !visSeccion) continue;
+        const kt = clave('h', a.ruta + ':' + it.nivel + ':' + it.texto);
+        const llegaAlFinal = fin === items.length;
+        const plegadoT = !f.activo && conContenido && S.plegados.has(kt)
+          && !(en && entradaAqui && (en.tipo === 'tarea' ? llegaAlFinal : en.linea > it.linea && (fin === items.length || en.linea < items[fin].linea)));
+        filas.push({ tipo: 'titulo', prof: profTitulo, k: conContenido ? kt : null, ruta: a.ruta, linea: it.linea, texto: it.texto, alto: 29,
+          hacer: () => filaTitulo(a, it, profTitulo, kt, conContenido, plegadoT, tareasSeccion) });
+        if (plegadoT) plegadoHasta = it.nivel;
+      } else if (it.tipo === 'comentario') {
+        if (!plegadoHasta && !f.activo) ponerComentario(a, it, prof + 1 + niveles.length, filas);
+      } else if (!plegadoHasta) renderTarea(a, it, prof + 1 + niveles.length, f, filas);
+    }
+    const nota = (clase, texto) => filas.push({ tipo: 'nota', prof: prof + 1, alto: 24, hacer: () => filaNota(clase, prof + 1, texto) });
+    if (a.error) nota('f-error', a.error);
+    else if (!f.activo && !tot && !(en && en.tipo === 'tarea' && entradaAqui)) nota('f-aviso', 'Sin tareas: usa «+ Tarea».');
+    else if (!f.activo && tot && !pend && S.ocultarHechas) nota('f-aviso', '✓ Todas completadas (' + tot + ').');
+    if (en && en.tipo === 'tarea' && entradaAqui) {
+      const profEntrada = prof + 1 + niveles.length;
+      filas.push({ tipo: 'entrada', prof: profEntrada, alto: 24, fija: true, hacer: () => filaEntrada(profEntrada, en, 'Nueva tarea… (Enter guarda, Esc cancela)', (v, inp) => {
+        const texto = v.trim();
+        if (!texto) { S.entrada = null; render(); return; }
+        inp.value = ''; en.valor = ''; S.enfocar = true;
+        agregarTarea(a, texto);
+      }) });
+    }
+  }
+}
+
+/* Devuelve si la carpeta se ve. */
+function renderCarpeta(c, prof, f, filas) {
+  const esRaiz = !c.padre;
+  const k = clave('d', c.ruta);
+  const plegado = !f.activo && S.plegados.has(k);
+  const sinNada = !esRaiz && !S.verVacias && !c.total && !c.totalMarcados && !c.totalLogos;
+  if (plegado && sinNada) return false;
+  const i = filas.length;
+  const logos = !plegado && !f.activo && c.logos.length > 0;
+  filas.push({ tipo: 'carpeta', prof, k, ruta: c.ruta, texto: logos ? 'logos' : '', alto: logos ? 48 : 24, hacer: () => filaCarpeta(c, prof, k, plegado, logos) });
+  if (!plegado) {
+    for (const s of c.carpetas) renderCarpeta(s, prof + 1, f, filas);
+    for (const a of c.archivos) renderArchivo(a, prof + 1, f, filas);
+    for (const x of c.marcados) if (marcadoVisible(x, f))
+      filas.push({ tipo: 'marcado', prof: prof + 1, ruta: x.ruta, alto: 24, hacer: () => filaMarcado(x, prof + 1) });
+    if (filas.length === i + 1 && (f.activo || sinNada)) { filas.length = i; return false; }
+  }
+  return true;
+}
+
+function filaCarpeta(c, prof, k, plegado, logos) {
+  const esRaiz = !c.padre;
+  const fila = crearFila('f-carpeta' + (esRaiz ? ' f-raiz' : '') + (logos ? ' con-logos' : ''), prof);
+  const lado = logos ? el('div', 'lado') : fila;
+  const pend = pendientesCarpeta(c);
+  const acc = el('span', 'acciones');
+  acc.append(boton('.wip', 'Crear un archivo .wip nuevo en esta carpeta', () => crearArchivo(c), 'archivoMas'));
+  const nombre = el('span', 'nombre', c.nombre);
+  nombre.title = esRaiz ? 'Carpeta raíz' : c.ruta;
+  lado.append(caret(k, plegado), icono(plegado ? 'carpeta' : 'carpetaAbierta', 'ico ico-carpeta'), nombre,
+    el('span', 'meta', (pend ? pend + ' pend. · ' : '') + [c.total || !(c.totalMarcados || c.totalLogos) ? plural(c.total, 'archivo .wip', 'archivos .wip') : '',
+      c.totalMarcados ? plural(c.totalMarcados, 'archivo (wip)', 'archivos (wip)') : ''].filter(Boolean).join(' · ')), acc);
+  if (logos) fila.append(lado, cajaLogos(c));
+  fila.addEventListener('dblclick', e => { if (e.target === fila || e.target === lado || e.target === nombre) fila.querySelector('.caret').click(); });
+  fila.addEventListener('contextmenu', e => menuCarpeta(e, c));
+  return fila;
+}
+
+/* Un archivo marcado no tiene etiquetas: la búsqueda lo encuentra por su ruta y los filtros por etiqueta lo ocultan. */
+const marcadoVisible = (x, f) => !f.tags.length && f.terms.every(t => norm(x.ruta).includes(t));
+
+function cajaLogos(c) {
+  const fila = el('div', 'logos');
+  for (const x of c.logos) {
+    const noSeVe = motivo => { const n = el('span', 'f-error', 'No se pudo mostrar «' + x.nombre + '»' + (motivo ? ': ' + motivo : '')); n.title = x.ruta; return n; };
+    if (x.error) { fila.append(noSeVe(x.error)); continue; }
+    const img = el('img');
+    img.alt = x.nombre;
+    img.title = x.nombre;
+    img.addEventListener('error', () => img.replaceWith(noSeVe('no es un SVG válido')));
+    img.addEventListener('contextmenu', e => { e.stopPropagation(); abrirMenu(e, x.nombre, [      // antes que el de la carpeta
+      { texto: 'Mostrar en el Explorador', icono: 'carpetaAbierta', accion: () => enExplorador(x.ruta), desactivado: HOST ? null : SOLO_PROGRAMA },
+      { texto: 'Copiar ruta', icono: 'copiar', accion: () => copiarRuta(x.ruta) }
+    ]); });
+    img.src = x.src;
+    fila.append(img);
+  }
+  return fila;
+}
+
+function filaMarcado(x, prof) {
+  const fila = crearFila('f-marcado', prof);
+  const nombre = enlaceArchivo(x.nombre, x.ruta, x.nombre);
+  nombre.querySelector('svg').remove();
+  nombre.classList.add('nombre');
+  fila.append(el('span', 'caret vacio'), iconoArchivo(tipoArchivo(x.nombre)), nombre);
+  fila.addEventListener('contextmenu', e => { e.stopPropagation(); menuEnlace(e, x.ruta, x.nombre, true); }, true);      // antes que el del enlace
+  return fila;
+}
+
+function renderStats() {
+  const st = $('#stats');
+  st.replaceChildren();
+  if (!S.arbol) return;
+  let pend = 0, hechas = 0;
+  for (const a of S.archivos) for (const t of a.tareas) t.hecho ? hechas++ : pend++;
+  const pill = (clase, n, txt) => { const p = el('span', 'pill ' + clase); p.append(el('b', '', String(n)), txt); return p; };
+  st.append(pill('pend', pend, ' pendientes'), pill('hechas', hechas, ' completadas'), pill('', S.archivos.length, ' .wip'));
+}
+
+function renderChips() {
+  const c = $('#chips');
+  c.replaceChildren();
+  const cuenta = new Map();
+  for (const a of S.archivos) for (const t of a.tareas) for (const k of etiquetasDe(t)) cuenta.set(k, (cuenta.get(k) || 0) + 1);
+  for (const a of S.archivos) for (const t of a.tareas) if (t.estadoVence) cuenta.set(t.estadoVence, (cuenta.get(t.estadoVence) || 0) + 1);
+  for (const k of S.etiquetas) if (!cuenta.has(k)) cuenta.set(k, 0);
+  const orden = { 'vence:vencidas': -3, 'vence:hoy': -2, 'vence:semana': -1, '#': 0, '@': 1, '!': 2 };
+  const ord = k => orden[k] ?? orden[k[0]];
+  const lista = [...cuenta].sort((x, y) => ord(x[0]) - ord(y[0]) || comparar(x[0].slice(1), y[0].slice(1)));
+  /* En la barra solo van los vencimientos y los tags que ya filtran; el resto, en la ventana «Tags». */
+  for (const [k, n] of lista) {
+    const esVence = k in FILTROS_VENCE;
+    if (!esVence && !S.etiquetas.has(k)) continue;
+    const ch = el('span', 'chip' + (esVence ? ' chip-vence ' + k.slice(6) : '') + (S.etiquetas.has(k) ? ' activa' : ''));
+    if (esVence) ch.append(icono('calendario', 'ico-chip'));
+    ch.append(esVence ? FILTROS_VENCE[k] : k);
+    ch.append(el('small', '', String(n)));
+    ch.title = esVence ? 'Tareas pendientes: ' + FILTROS_VENCE[k].toLowerCase() : 'Filtrar por ' + k;
+    ch.addEventListener('click', () => alternarEtiqueta(k));
+    c.append(ch);
+  }
+  if (S.etiquetas.size || S.consulta) {
+    const l = el('span', 'chip limpiar', '× Limpiar filtros');
+    l.addEventListener('click', () => { S.etiquetas.clear(); S.consulta = ''; $('#buscar').value = ''; render(); });
+    c.append(l);
+  }
+  c.hidden = !c.childElementCount;
+}
+
+function portada() {
+  const d = el('div', 'portada');
+  d.append(el('h1', '', 'Outliner de archivos .wip'));
+  d.append(el('p', '', 'La carpeta raíz es la carpeta donde está este HTML' + (RUTA_LOCAL ? ' (' + RUTA_LOCAL + ')' : '') +
+    ': se buscan todos los archivos .wip en ella y en sus subcarpetas ' +
+    '(se omiten las ocultas y node_modules). Las líneas sin casilla se convierten a «- [ ] » y se guardan en disco ' +
+    'al abrir. Cada cambio (marcar, editar, agregar) se escribe al instante en su archivo.'));
+  if (!('showDirectoryPicker' in window)) {
+    d.append(el('p', 'alerta', 'Este navegador no permite abrir carpetas locales (File System Access API). ' +
+      'Usa Chrome, Edge u Opera de escritorio.'));
+  }
+  const b = el('div', 'botones');
+  const b1 = el('button', 'primario', textoBotonAbrir());
+  b1.addEventListener('click', abrirCarpeta);
+  b1.disabled = !('showDirectoryPicker' in window);
+  b.append(b1);
+  d.append(b);
+  if (!S.guardado) {
+    d.append(el('p', 'nota', 'La primera vez el navegador pide elegir la carpeta a mano (por seguridad, una página no puede ' +
+      'abrir su propia carpeta sin permiso): elige ' + (RUTA_LOCAL ? '«' + RUTA_LOCAL + '»' : 'la carpeta que contiene «' + NOMBRE_HTML + '»') +
+      '. Después basta un clic, o ninguno si Chrome ofrece «Permitir en cada visita».'));
+  }
+  d.append(el('p', '', 'Formato:'));
+  d.append(el('pre', '', '# Proyecto\n- [ ] Tarea pendiente @persona #proyecto !alta dd:2026-12-31\n  > ana 2026-12-11: Un comentario\n  - [x] Subtarea completada\n  - [ ] Otra subtarea\n\nLínea sin casilla  →  se guarda como «- [ ] Línea sin casilla»'));
+  d.append(el('p', '', '«dd:AAAA-MM-DD» marca la fecha de vencimiento (roja si ya pasó, ámbar si es hoy o en los ' +
+    'próximos 7 días); una fecha sin «dd:» es solo una mención. Con hora: «dd:2026-12-31T14:30».'));
+  if (HOST) d.append(el('p', '', 'El botón «Google» lleva los vencimientos a Google Calendar. Las tareas con #nocal, o bajo un encabezado con #nocal, no se envían.'));
+  d.append(el('p', '', '«[texto](ruta)» enlaza un archivo o una carpeta, con ruta absoluta o relativa a la carpeta del .wip; si lleva ' +
+    'espacios, entre < >: «[Planilla](<D:\\Mis datos\\cargas 2026.xlsx>)».'));
+  d.append(el('p', '', 'Los archivos de cualquier tipo con «(wip)» en el nombre, como «Informe (wip).docx», también se listan; un clic los abre.'));
+  d.append(el('p', '', 'Una línea que empieza por «>» es un comentario de la tarea de arriba. Un archivo «.svg.wip» es un logo, que se muestra junto al nombre de su carpeta.'));
+  d.append(el('p', '', 'Atajos: «/» busca · clic selecciona una tarea; ↑ ↓ cambian la selección · Ctrl+↑ Ctrl+↓ la mueven · ' +
+    'Ctrl+→ la indenta · Ctrl+← la desindenta · Espacio la marca · Supr la elimina (Ctrl+Z la recupera) · Enter o F2 (o doble clic) la edita · Esc cancela · ' +
+    'clic en una etiqueta filtra por ella.'));
+  return d;
+}
+
+/* ---------- dibujar solo lo visible ----------
+   Las filas se reparten en trozos. Cada trozo ocupa su alto desde el principio, pero sus filas se crean cuando se
+   acerca a la pantalla. El alto medido de las filas que no tienen el estimado se recuerda, para que nada salte. */
+const FILAS_POR_TROZO = 40, MARGEN_TROZOS = 900;
+const ALTOS = new Map();
+let trozos = [];
+
+const idFila = x => x.tipo + '|' + (x.ruta || '') + '|' + (x.texto || '');
+const altoDe = x => ALTOS.get(idFila(x)) ?? x.alto;
+const filasTarea = () => S.filas.filter(x => x.tipo === 'tarea');
+
+function montarFilas(cont) {
+  trozos = [];
+  for (let i = 0; i < S.filas.length; i += FILAS_POR_TROZO) {
+    const filas = S.filas.slice(i, i + FILAS_POR_TROZO);
+    const nodo = el('div', 'trozo');
+    nodo.style.height = filas.reduce((n, x) => n + altoDe(x), 0) + 'px';
+    trozos.push({ nodo, filas, lleno: false });
+  }
+  cont.replaceChildren(...trozos.map(z => z.nodo));
+  for (const z of trozos) if (z.filas.some(x => x.fija)) llenarTrozo(z);      // la fila donde se está escribiendo
+  llenarVisibles();
+}
+
+function llenarTrozo(z) {
+  if (z.lleno) return;
+  z.lleno = true;
+  z.nodo.append(...z.filas.map(x => x.nodo = x.hacer()));
+  z.nodo.style.height = '';
+}
+
+function llenarVisibles() {
+  for (let vuelta = 0; vuelta < 4; vuelta++) {
+    const nuevos = trozos.filter(z => {
+      if (z.lleno || !z.nodo.isConnected) return false;
+      const r = z.nodo.getBoundingClientRect();
+      return r.bottom > -MARGEN_TROZOS && r.top < innerHeight + MARGEN_TROZOS;
+    });
+    if (!nuevos.length) return;
+    nuevos.forEach(llenarTrozo);
+    for (const z of nuevos) for (const x of z.filas) {
+      const alto = x.nodo.offsetHeight;
+      if (alto !== altoDe(x)) ALTOS.set(idFila(x), alto);
+    }
+  }
+}
+
+/* Dibuja (si hace falta) la primera fila que cumple la condición, la deja a la vista y devuelve su nodo. */
+function traerFila(cond, block) {
+  for (const z of trozos) {
+    const x = z.filas.find(cond);
+    if (!x) continue;
+    llenarTrozo(z);
+    x.nodo.scrollIntoView({ block });
+    llenarVisibles();                       // al dibujar las de alrededor puede moverse
+    x.nodo.scrollIntoView({ block });
+    return x.nodo;
+  }
+  return null;
+}
+
+let llenadoPedido = false, anchoVentana = innerWidth;
+function pedirLlenado() {
+  if (llenadoPedido) return;
+  llenadoPedido = true;
+  requestAnimationFrame(() => { llenadoPedido = false; llenarVisibles(); });
+}
+window.addEventListener('scroll', pedirLlenado, { passive: true });
+window.addEventListener('resize', () => {
+  if (innerWidth !== anchoVentana) { anchoVentana = innerWidth; ALTOS.clear(); }
+  pedirLlenado();
+});
+
+function render() {
+  cerrarMenu();                       // sus acciones apuntan a la vista anterior
+  validarEntrada();
+  validarSeleccion();
+  S.filas = [];
+  trozos = [];
+  const cont = $('#arbol');
+  if (!S.arbol) {
+    cont.replaceChildren(portada());
+  } else {
+    const f = filtrosActivos();
+    const filas = [];
+    renderCarpeta(S.arbol, 0, f, filas);
+    S.filas = filas;
+    if (filas.length) montarFilas(cont);
+    else cont.replaceChildren(el('div', 'portada', 'Nada coincide con la búsqueda o las etiquetas elegidas.'));
+  }
+  renderStats();
+  renderChips();
+  actualizarBotonTags();
+  renderDialogoTags();
+  programarGoogle();
+  if (S.enfocar && S.entrada && S.entrada.inp && S.entrada.inp.isConnected) {
+    const inp = S.entrada.inp;
+    inp.focus();
+    inp.setSelectionRange(inp.value.length, inp.value.length);
+    S.enfocar = false;
+  }
+}
+
+/* =====================================================================
+   Google Calendar: los vencimientos pendientes, en un calendario aparte, y de vuelta las fechas que se muevan allí
+   (Google.cs hace el resto)
+   ===================================================================== */
+const G = { conectado: false, activa: false, carpeta: null, firma: null, ocupado: false, otra: false, espera: 0, vez: 0, ultimo: '', error: '' };
+const GOOGLE_CADA = 300000;           // cada cuánto se mira si se movió algo en Google
+
+async function iniciarGoogle() {
+  try { Object.assign(G, await anfitrion('google.estado')); }
+  catch (_) { return; }                 // un WipFolders.exe anterior
+  pintarGoogle();
+  programarGoogle();
+  setInterval(() => sincronizarGoogle('mirar'), GOOGLE_CADA);
+  const alVolver = () => { if (Date.now() - G.vez > 30000) sincronizarGoogle('mirar'); };
+  window.addEventListener('focus', alVolver);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') alVolver(); });
+}
+
+function pintarGoogle() {
+  const b = $('#btnGoogle');
+  b.hidden = false;
+  b.classList.toggle('error', !!G.error);
+  b.title = 'Google Calendar: ' + (!G.conectado ? 'sin conectar' : !G.activa ? 'sincroniza otra carpeta' : G.error || G.ultimo || 'conectado');
+}
+
+function programarGoogle(ms = 3000) {
+  if (!G.activa) return;
+  clearTimeout(G.espera);
+  G.espera = setTimeout(sincronizarGoogle, ms);
+}
+
+/* Las tareas que van al calendario, con su archivo. */
+function tareasGoogle() {
+  const r = [];
+  for (const a of S.archivos) {
+    if (a.error) continue;
+    for (const t of a.tareas) if (!t.hecho && t.vence && fechaLocal(t.vence) && !etiquetasDe(t).has('#nocal')) r.push({ a, t });
+  }
+  return r;
+}
+
+function idNuevo(usados) {
+  for (;;) {
+    const id = [...crypto.getRandomValues(new Uint8Array(4))].map(x => x.toString(16).padStart(2, '0')).join('');
+    if (!usados.has(id)) { usados.add(id); return id; }
+  }
+}
+
+/* Cambia unas líneas del archivo: [{ linea, esperada, fn }]. Parte del texto tal como está en disco: no normaliza las demás.
+   Devuelve cuántas cambió; si el archivo cambió fuera de la aplicación, falla sin tocarlo. */
+function cambiarLineas(a, lista) {
+  const p = a.cola.then(async () => {
+    const d = await leerDisco(a.handle);
+    if (d.texto !== a.textoDisco) throw new Error('«' + a.nombre + '» cambió mientras se sincronizaba');
+    const partes = d.texto.split(/(\r?\n)/);          // línea, fin de línea, línea…
+    const nuevas = a.lineas.slice(), sel = S.seleccion;
+    let n = 0;
+    for (const { linea, esperada, fn } of lista) {
+      if (nuevas[linea] !== esperada || partes[linea * 2] == null) continue;
+      partes[linea * 2] = fn(partes[linea * 2]);
+      nuevas[linea] = fn(nuevas[linea]);
+      n++;
+    }
+    if (!n) return 0;
+    const texto = partes.join('');
+    const w = await a.handle.createWritable();
+    await w.write((a.bom ? '\uFEFF' : '') + texto);
+    await w.close();
+    a.modificado = (await a.handle.getFile()).lastModified;
+    a.textoDisco = texto;
+    if (sel && sel.ruta === a.ruta && a.lineas[sel.linea] === sel.esperada) sel.esperada = nuevas[sel.linea];
+    a.lineas = nuevas;
+    analizar(a);
+    return n;
+  });
+  a.cola = p.catch(() => {});
+  return p;
+}
+
+/* Escribe el «id:» de las tareas que no lo tienen, o que lo comparten con otra (una línea copiada). */
+async function ponerIds() {
+  const usados = new Set(), faltan = new Map();
+  for (const a of S.archivos) for (const t of a.tareas) if (t.id) usados.add(t.id);
+  const vistos = new Set();
+  for (const { a, t } of tareasGoogle()) {
+    if (t.id && !vistos.has(t.id)) { vistos.add(t.id); continue; }
+    if (!faltan.has(a)) faltan.set(a, []);
+    const id = idNuevo(usados);
+    faltan.get(a).push({ linea: t.linea, esperada: a.lineas[t.linea], fn: l => l.replace(RE_ID, '').trimEnd() + ' id:' + id });
+  }
+  for (const [a, lista] of faltan) await cambiarLineas(a, lista);
+  return faltan.size > 0;
+}
+
+const porIdGoogle = id => {
+  for (const a of S.archivos) for (const t of a.tareas) if (t.id === id) return { a, t };
+  return null;
+};
+const momentoGoogle = (fecha, hora) => fecha + (hora ? 'T' + hora : '');
+
+/* Fechas que se movieron en Google: a sus .wip, con una copia previa. enviadas: las tareas tal como se mandaron; si una
+   cambió mientras tanto, se deja (en la próxima vuelta vale la del .wip). */
+async function traerDeGoogle(movidas, enviadas) {
+  const antes = new Map(enviadas.map(x => [x.id, momentoGoogle(x.fecha, x.hora)]));
+  const porArchivo = new Map(), hechas = [];
+  for (const m of movidas) {
+    const x = porIdGoogle(m.id);
+    if (!x || x.a.error || x.t.hecho || momentoGoogle(x.t.vence, x.t.hora) !== antes.get(m.id)) continue;
+    const nueva = momentoGoogle(m.fecha, m.hora);
+    if (!porArchivo.has(x.a)) porArchivo.set(x.a, []);
+    porArchivo.get(x.a).push({ linea: x.t.linea, esperada: x.a.lineas[x.t.linea], fn: l => l.replace(RE_VENCE, () => 'dd:' + nueva) });
+    hechas.push({ a: x.a, id: m.id, titulo: tituloGoogle(x.t), antes: antes.get(m.id), nueva });
+  }
+  if (!hechas.length) return false;
+  await anfitrion('google.respaldar', { rutas: [...porArchivo.keys()].map(a => a.ruta) });
+  const escritos = new Set();
+  let falla = null;
+  for (const [a, lista] of porArchivo) {
+    try { if (await cambiarLineas(a, lista)) escritos.add(a); } catch (e) { falla = e; }
+  }
+  const listas = hechas.filter(h => escritos.has(h.a));
+  if (listas.length) {
+    render();
+    const legible = x => x.replace('T', ' ');
+    aviso('Desde Google Calendar: ' + (listas.length === 1 ? '«' + listas[0].titulo + '» pasa del ' + legible(listas[0].antes) + ' al ' + legible(listas[0].nueva)
+      : plural(listas.length, 'fecha cambiada', 'fechas cambiadas')), 'ok', { texto: 'Deshacer', fn: async () => {
+      for (const h of listas) {
+        const x = porIdGoogle(h.id);
+        if (x && momentoGoogle(x.t.vence, x.t.hora) === h.nueva) await cambiarFecha(x.a, x.t, null, h.antes);
+      }
+    } });
+  }
+  if (falla) throw falla;
+  return listas.length > 0;
+}
+
+/* El texto de la tarea sin fecha, y con los enlaces como se leen. */
+function tituloGoogle(t) {
+  return t.texto.replace(RE_TOKEN, (todo, web, fecha, sigilo, tag, dd, enlace) => dd ? '' : enlace || todo).replace(/\s+/g, ' ').trim() || '(sin texto)';
+}
+
+const carpetaConError = c => !!c.error || c.carpetas.some(carpetaConError);
+
+/* modo: true, a pedido; 'mirar', por si algo se movió en Google; si no, solo cuando cambia lo que hay que enviar. */
+async function sincronizarGoogle(modo) {
+  const manual = modo === true;
+  if (!G.activa) return;
+  if (G.ocupado) { G.otra = true; return; }
+  if (!S.arbol || S.cargando || revisando || S.entrada) { programarGoogle(); return; }     // se está escribiendo: luego
+  G.ocupado = true;
+  try {
+    if (await ponerIds()) render();
+    const tareas = tareasGoogle().filter(x => x.t.id).map(({ a, t }) => ({
+      id: t.id, titulo: tituloGoogle(t), fecha: t.vence, hora: t.hora,
+      detalle: (t.padre ? 'De: ' + tituloGoogle(t.padre) + '\n' : '') + a.ruta
+    }));
+    const parcial = S.archivos.some(a => a.error) || carpetaConError(S.arbol);
+    const firma = JSON.stringify([parcial, tareas]);
+    if (!manual && modo !== 'mirar' && firma === G.firma) return;
+    G.vez = Date.now();
+    const r = await anfitrion('google.sincronizar', { tareas, zona: Intl.DateTimeFormat().resolvedOptions().timeZone, parcial: parcial ? 'si' : '' });
+    G.firma = firma;
+    G.error = '';
+    if (r.movidas && r.movidas.length) {
+      G.firma = null;                   // falta confirmarlas en Google
+      if (S.entrada || S.cargando) G.otra = true;       // se está escribiendo: luego
+      else if (await traerDeGoogle(r.movidas, tareas)) G.pronto = true;
+      else G.otra = true;
+    }
+    for (const id of r.conflictos || []) {
+      const x = porIdGoogle(id);
+      if (x) aviso('«' + tituloGoogle(x.t) + '» cambió de fecha aquí y en Google: queda la de aquí.');
+    }
+    G.ultimo = plural(r.total, 'vencimiento', 'vencimientos') + ' · ' + hora(new Date());
+    if (manual) aviso('Google Calendar al día: ' + plural(r.total, 'vencimiento', 'vencimientos') + '.', 'ok');
+  } catch (e) {
+    const nuevo = G.error !== e.message;
+    G.error = e.message;
+    if (manual || (nuevo && e.name !== 'NetworkError')) aviso('Google Calendar: ' + e.message, 'error');
+    programarGoogle(300000);
+  } finally {
+    G.ocupado = false;
+    if (G.pronto) { G.pronto = false; programarGoogle(50); }
+    else if (G.otra) { G.otra = false; programarGoogle(); }
+    pintarGoogle();
+  }
+}
+
+async function accionGoogle(op, args) {
+  try {
+    const r = await anfitrion(op, args);
+    if (!r) return;                     // se canceló
+    Object.assign(G, r, { firma: null, error: '' });
+    pintarGoogle();
+    if (G.activa) sincronizarGoogle(true);
+  } catch (e) { aviso('Google Calendar: ' + e.message, 'error'); }
+}
+
+function menuGoogle(e) {
+  const rutas = () => S.archivos.map(a => a.ruta);
+  const aviso1 = 'Los vencimientos pendientes de esta carpeta irán a tu Google Calendar, en el calendario «WIP Tareas»: ' +
+    'el texto de la tarea, su fecha y su archivo.\n\nA esas tareas se les agrega un identificador («id:…») en su .wip, ' +
+    'que aquí no se ve. Antes se guarda una copia de todos los .wip.';
+  const conectar = otra => {
+    if (confirm(aviso1 + '\n\nSe abrirá Google en el navegador para que des el permiso. ¿Continuar?'))
+      accionGoogle('google.conectar', { rutas: rutas(), otra: otra ? 'si' : '' });
+  };
+  const items = !G.conectado ? [
+    { texto: 'Conectar…', icono: 'calendario', accion: () => conectar(false) },
+    G.configurado && { texto: 'Conectar con otra credencial…', icono: 'externo', accion: () => conectar(true) }
+  ] : [
+    G.activa
+      ? { texto: 'Sincronizar ahora', icono: 'releer', accion: () => sincronizarGoogle(true) }
+      : { texto: 'Sincronizar esta carpeta', icono: 'releer', accion: () => {
+          if (confirm(aviso1 + '\n\nSustituye a «' + G.carpeta + '», cuyos eventos se quitarán del calendario. ¿Continuar?'))
+            accionGoogle('google.carpeta', { rutas: rutas() });
+        } },
+    { texto: 'Volver a conectar…', icono: 'calendario', accion: () => conectar(false) },
+    '-',
+    { texto: 'Desconectar', icono: 'papelera', accion: () => {
+        if (confirm('Los vencimientos dejarán de ir a Google Calendar. Los eventos que ya están allí se quedan. ¿Desconectar?')) accionGoogle('google.desconectar');
+      } }
+  ];
+  abrirMenu(e, 'Google Calendar', items);
+}
+
+/* =====================================================================
+   Acciones de la barra
+   ===================================================================== */
+/* La carpeta raíz es siempre la del propio HTML. El navegador no deja que una página la abra
+   sola: la primera vez se elige a mano (y se comprueba que contiene este archivo); el handle
+   queda en IndexedDB, por ubicación del HTML, y las veces siguientes solo se pide el permiso. */
+async function contieneEsteHtml(h) {
+  if (!NOMBRE_HTML) return true;
+  try { await h.getFileHandle(NOMBRE_HTML); return true; } catch (_) { return false; }
+}
+
+async function abrirCarpeta() {
+  if (!('showDirectoryPicker' in window)) { aviso('Este navegador no permite abrir carpetas locales. Usa Chrome o Edge.', 'error'); return; }
+  const g = S.guardado;
+  if (g) {
+    let p = 'denied';
+    try { p = await g.requestPermission({ mode: 'readwrite' }); } catch (_) { /* nada */ }
+    if (p === 'granted' && await contieneEsteHtml(g)) { await cargarRaiz(g); return; }
+    if (p !== 'granted') { aviso('Sin permiso para «' + g.name + '». Vuelve a intentarlo.', 'error'); return; }
+    aviso('«' + g.name + '» ya no contiene este HTML (¿se movió?). Elige su carpeta otra vez.', 'error');
+  }
+  let h;
+  try { h = await window.showDirectoryPicker({ id: 'wip-raiz', mode: 'readwrite', startIn: g || 'documents' }); }
+  catch (e) { if (e.name !== 'AbortError') aviso('No se pudo abrir la carpeta: ' + e.message, 'error'); return; }
+  if (!(await contieneEsteHtml(h))) {
+    aviso('«' + h.name + '» no es la carpeta de este HTML: elige ' +
+      (RUTA_LOCAL ? '«' + RUTA_LOCAL + '»' : 'la carpeta que contiene «' + NOMBRE_HTML + '»') + '.', 'error');
+    return;
+  }
+  try { await bdGuardar(CLAVE_RAIZ, h); S.guardado = h; actualizarBotonAbrir(); }
+  catch (e) { console.warn('No se pudo recordar la carpeta', e); }
+  await cargarRaiz(h);
+}
+
+function textoBotonAbrir() {
+  return S.guardado ? 'Abrir «' + S.guardado.name + '»' : 'Abrir su carpeta';
+}
+function actualizarBotonAbrir() {
+  if (HOST) return;                  // en el programa lo maneja iniciar()
+  const b = $('#btnAbrir');
+  b.textContent = textoBotonAbrir();
+  b.hidden = !!S.arbol;
+}
+
+$('#btnAbrir').addEventListener('click', async () => {
+  if (!HOST) return abrirCarpeta();
+  try { if (await anfitrion('cambiarCarpeta')) location.reload(); }
+  catch (e) { aviso('No se pudo cambiar de carpeta: ' + e.message, 'error'); }
+});
+/* ---------- tema manual ---------- */
+const ICONO_TEMA = { claro: 'sol', auto: 'pantalla', oscuro: 'luna' };
+function aplicarTema(t) {
+  if (t === 'claro' || t === 'oscuro') document.documentElement.dataset.tema = t;
+  else { t = 'auto'; delete document.documentElement.dataset.tema; }
+  almacen.setItem(LS + 'tema', t);
+  for (const b of document.querySelectorAll('#tema button')) b.setAttribute('aria-checked', String(b.dataset.tema === t));
+}
+for (const b of document.querySelectorAll('#tema button')) {
+  b.append(icono(ICONO_TEMA[b.dataset.tema], 'ico-tema'));
+  b.addEventListener('click', () => aplicarTema(b.dataset.tema));
+}
+aplicarTema(almacen.getItem(LS + 'tema') || 'auto');
+
+$('#btnTags').prepend(icono('etiqueta', 'ico-boton'));
+$('#btnTags').classList.add('boton-ico');
+$('#btnTags').addEventListener('click', abrirDialogoTags);
+$('#tagsBuscar').addEventListener('input', renderDialogoTags);
+$('#tagsBuscar').addEventListener('keydown', e => { if (e.key === 'Enter') e.preventDefault(); });
+$('#tagsLimpiar').addEventListener('click', () => { S.etiquetas.clear(); render(); });
+$('#dlgTags').addEventListener('click', e => { if (e.target === e.currentTarget) e.currentTarget.close(); });   // clic fuera
+$('#btnGoogle').prepend(icono('calendario', 'ico-boton'));
+$('#btnGoogle').classList.add('boton-ico');
+$('#btnGoogle').addEventListener('click', menuGoogle);
+$('#btnReleer').prepend(icono('releer', 'ico-boton'));
+$('#btnReleer').classList.add('boton-ico');
+$('#btnReleer').addEventListener('click', () => { if (S.raiz) cargarRaiz(S.raiz); });
+$('#estado').addEventListener('click', async () => {
+  const cls = $('#estado').classList;
+  if (!S.raiz || !(cls.contains('sinpermiso') || cls.contains('error'))) return;
+  if (await permisoEscritura(true)) {
+    estado('leido');
+    await escribirPendientes();
+  } else aviso('El permiso de escritura no se concedió.', 'error');
+});
+
+const buscar = $('#buscar');
+buscar.addEventListener('input', () => { S.consulta = buscar.value; render(); });
+buscar.addEventListener('keydown', e => { if (e.key === 'Escape') { buscar.value = ''; S.consulta = ''; render(); buscar.blur(); } });
+
+const chkHechas = $('#ocultarHechas');
+chkHechas.checked = S.ocultarHechas;
+chkHechas.addEventListener('change', () => {
+  S.ocultarHechas = chkHechas.checked;
+  almacen.setItem(LS + 'ocultarHechas', S.ocultarHechas ? '1' : '0');
+  render();
+});
+const chkVacias = $('#verVacias');
+chkVacias.checked = S.verVacias;
+chkVacias.addEventListener('change', () => {
+  S.verVacias = chkVacias.checked;
+  almacen.setItem(LS + 'verVacias', S.verVacias ? '1' : '0');
+  render();
+});
+
+document.addEventListener('keydown', e => {
+  const t = e.target instanceof Element ? e.target : document.body;
+  const escribiendo = t.matches('input:not([type=checkbox]), textarea, select, [contenteditable=""], [contenteditable="true"]');
+  if (e.key === '/' && !escribiendo && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); buscar.focus(); buscar.select(); return; }
+  /* Ctrl+F busca en todas las tareas: la búsqueda del navegador solo vería las dibujadas. */
+  if (e.ctrlKey && !e.shiftKey && !e.altKey && (e.key === 'f' || e.key === 'F') && S.arbol && !$('#dlgTags').open) {
+    e.preventDefault(); buscar.focus(); buscar.select(); return;
+  }
+  if (escribiendo || menuAbierto || $('#dlgTags').open || e.altKey || e.metaKey || !S.arbol) return;
+
+  /* Ctrl + flechas: mover (↑ ↓), indentar (→) y desindentar (←) la tarea seleccionada. */
+  const ACCIONES = { ArrowUp: 'subir', ArrowDown: 'bajar', ArrowRight: 'indentar', ArrowLeft: 'desindentar' };
+  const sel = tareaSeleccionada();
+  if (e.ctrlKey && ACCIONES[e.key]) {
+    e.preventDefault();
+    if (sel && !e.repeat) moverTarea(sel.a, sel.t, ACCIONES[e.key]);
+    return;
+  }
+  if (e.ctrlKey && !e.shiftKey && (e.key === 'z' || e.key === 'Z')) { e.preventDefault(); if (!e.repeat) deshacer(); return; }
+  if (e.ctrlKey || e.shiftKey) return;
+  const filas = filasTarea();
+  const iActual = S.seleccion ? filas.findIndex(f => f.ruta === S.seleccion.ruta && f.linea === S.seleccion.linea) : -1;
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    e.preventDefault();
+    const i = iActual;
+    const j = i < 0 ? (e.key === 'ArrowDown' ? 0 : filas.length - 1) : i + (e.key === 'ArrowDown' ? 1 : -1);
+    if (filas[j]) seleccionarFila(filas[j]);
+  } else if (sel && e.key === 'Delete') {
+    e.preventDefault();
+    if (!e.repeat) eliminarTarea(sel.a, sel.t);
+  } else if (sel && e.key === ' ') {
+    e.preventDefault();
+    alternar(sel.a, sel.t);
+  } else if (sel && (e.key === 'Enter' || e.key === 'F2')) {
+    e.preventDefault();
+    abrirEntrada({ tipo: 'editar', ruta: sel.a.ruta, linea: sel.t.linea, esperada: sel.a.lineas[sel.t.linea], valor: sel.t.texto, original: sel.t.texto });
+  } else if (e.key === 'Escape' && iActual >= 0) seleccionarFila(null);
+});
+/* En el navegador se revisan los cambios al volver a la pestaña; en el ejecutable avisa Windows. */
+if (!HOST) {
+  window.addEventListener('focus', revisarCambios);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') revisarCambios(); });
+}
+
+(async function iniciar() {
+  if (HOST) {
+    /* En el ejecutable la raíz es su carpeta: se abre sin preguntar nada. */
+    document.documentElement.classList.add('en-programa');
+    $('#btnAbrir').hidden = true;
+    estado('leyendo');
+    try {
+      const info = await anfitrion('inicio');
+      S.rutaRaiz = info.raiz;
+      S.usuario = info.usuario;
+      S.soloAlEditar = info.instalado;
+      if (info.archivo) {                // abierto con doble clic en un .wip: se ve desplegado
+        for (const k of ['d:' + info.nombre + '/', 'f:' + info.nombre + '/' + info.archivo]) S.plegados.delete(k);
+      }
+      await cargarRaiz(new CarpetaHost(info.nombre, ''));
+      await iniciarGoogle();
+      if (info.instalado) {
+        const b = $('#btnAbrir');
+        b.className = 'boton-ico';
+        b.replaceChildren(icono('carpetaAbierta', 'ico-boton'), el('span', '', 'Otra carpeta…'));
+        b.title = 'Ver otra carpeta (ahora: ' + info.raiz + ')';
+        b.hidden = false;
+      }
+      if (info.archivo) {
+        const f = traerFila(x => x.tipo === 'archivo' && x.ruta === info.archivo, 'center');
+        if (f) f.classList.add('recien');
+      }
+    } catch (e) { estado('error', e.message); aviso('No se pudo leer la carpeta del programa: ' + e.message, 'error'); }
+    return;
+  }
+  if (!('showDirectoryPicker' in window)) $('#btnAbrir').disabled = true;
+  try { S.guardado = (await bdLeer(CLAVE_RAIZ)) || null; } catch (_) { S.guardado = null; }
+  actualizarBotonAbrir();
+  estado('nada');
+  render();
+  /* Si el permiso sigue concedido (p. ej. «Permitir en cada visita»), se abre sin ningún clic. */
+  const g = S.guardado;
+  if (g) {
+    let p = 'prompt';
+    try { p = await g.queryPermission({ mode: 'readwrite' }); } catch (_) { /* nada */ }
+    if (p === 'granted' && await contieneEsteHtml(g)) await cargarRaiz(g);
+  }
+})();
+
+/* Acceso para depurar desde la consola. */
+window.wipFolders = { estado: S, cargarRaiz, normalizarLinea, clasificar, revisarCambios };
+})();
+</script>
+</body>
+</html>
