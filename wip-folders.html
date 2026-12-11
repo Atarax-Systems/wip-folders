@@ -2199,6 +2199,16 @@ function renderCarpeta(c, prof, f, filas) {
   return true;
 }
 
+/* «43 pend. · 56 archivos»: suma los .wip y los «(wip)»; el desglose, al pasar el ratón. */
+function metaCarpeta(c, pend) {
+  const m = el('span', 'meta'), n = c.total + c.totalMarcados;
+  if (pend) m.append(el('b', '', pend), ' pend.');
+  if (n || !c.totalLogos) m.append((pend ? ' · ' : '') + plural(n, 'archivo', 'archivos'));
+  m.title = [pend && plural(pend, 'pendiente', 'pendientes'), c.total && plural(c.total, 'archivo .wip', 'archivos .wip'),
+    c.totalMarcados && plural(c.totalMarcados, 'archivo (wip)', 'archivos (wip)')].filter(Boolean).join('\n');
+  return m;
+}
+
 function filaCarpeta(c, prof, k, plegado, logos) {
   const esRaiz = !c.padre;
   const fila = crearFila('f-carpeta' + (esRaiz ? ' f-raiz' : '') + (logos ? ' con-logos' : ''), prof);
@@ -2209,8 +2219,7 @@ function filaCarpeta(c, prof, k, plegado, logos) {
   const nombre = el('span', 'nombre', c.nombre);
   nombre.title = esRaiz ? 'Carpeta raíz' : c.ruta;
   lado.append(caret(k, plegado), icono(plegado ? 'carpeta' : 'carpetaAbierta', 'ico ico-carpeta'), nombre,
-    el('span', 'meta', (pend ? pend + ' pend. · ' : '') + [c.total || !(c.totalMarcados || c.totalLogos) ? plural(c.total, 'archivo .wip', 'archivos .wip') : '',
-      c.totalMarcados ? plural(c.totalMarcados, 'archivo (wip)', 'archivos (wip)') : ''].filter(Boolean).join(' · ')), acc);
+    metaCarpeta(c, pend), acc);
   if (logos) fila.append(lado, cajaLogos(c));
   fila.addEventListener('dblclick', e => { if (e.target === fila || e.target === lado || e.target === nombre) fila.querySelector('.caret').click(); });
   fila.addEventListener('contextmenu', e => menuCarpeta(e, c));
