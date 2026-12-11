@@ -1,6 +1,7 @@
 # Claves de Google: nunca se suben
 client_secret*.json
 google.dat
+WIP_Folders_oauth.txt
 
 # Documentos privados de los ejemplos
 *.pdf
