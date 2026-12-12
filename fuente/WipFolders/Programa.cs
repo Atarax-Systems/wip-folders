@@ -27,6 +27,7 @@ namespace WipFolders
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
             if (args.Length == 2 && args[0] == "--nuevo") return NuevoWip.Crear(args[1]);
+            if (args.Length == 3 && args[0] == "--tarea") return NuevaTarea.Crear(args[1], args[2]);
             return Iniciar(args.Length > 0 ? args[0] : null);
         }
 

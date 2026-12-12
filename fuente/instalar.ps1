@@ -3,6 +3,7 @@
 #   - acceso directo en el menu Inicio y entrada en Configuracion > Aplicaciones
 #   - abre los .wip, con su icono (si el usuario no eligio antes otro programa para ellos)
 #   - "Nuevo > Tareas (.wip)" en el Explorador
+#   - "WIP Folders > Revisar, Leer, Responder..." en el menu de los archivos
 # Uso:  pwsh -File fuente\instalar.ps1            instala o actualiza (antes, fuente\construir.ps1)
 #       pwsh -File fuente\instalar.ps1 -Quitar    desinstala; no toca ningun .wip
 # Solo ASCII: tambien lo ejecuta Windows PowerShell 5.1 al desinstalar.
@@ -27,6 +28,26 @@ function Set-Clave([string]$clave, [hashtable]$valores) {
     }
 }
 function Remove-Clave([string]$clave) { if (Test-Path $clave) { Remove-Item $clave -Recurse -Force } }
+# Menu "WIP Folders" de todos los archivos. La clave es "*", que las rutas de PowerShell toman como comodin: va con .NET.
+$menu = 'Software\Classes\*\shell\WipFolders'
+$acciones = [ordered]@{ '1revisar' = 'Revisar'; '2leer' = 'Leer'; '3responder' = 'Responder'; '4firmar' = 'Firmar'; '5otra' = '' }
+function Set-Menu {
+    Remove-Menu
+    $k = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey($menu)
+    $k.SetValue('MUIVerb', 'WIP Folders'); $k.SetValue('Icon', $icono); $k.SetValue('SubCommands', '')
+    $k.SetValue('MultiSelectModel', 'Single')
+    $k.SetValue('AppliesTo', 'NOT System.FileExtension:=.wip')
+    foreach ($n in $acciones.Keys) {
+        $a = $acciones[$n]
+        $s = $k.CreateSubKey("shell\$n")
+        $s.SetValue('MUIVerb', $(if ($a) { $a } else { 'Otra tarea...' }))
+        if (-not $a) { $s.SetValue('CommandFlags', 0x20, 'DWord') }     # linea separadora antes
+        $s.CreateSubKey('command').SetValue('', "`"$exe`" --tarea `"$a`" `"%1`"")
+        $s.Close()
+    }
+    $k.Close()
+}
+function Remove-Menu { [Microsoft.Win32.Registry]::CurrentUser.DeleteSubKeyTree($menu, $false) }
 
 $abierto = Get-Process WipFolders -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $exe }
 if ($abierto) {
@@ -37,6 +58,7 @@ if ($abierto) {
 
 if ($Quitar) {
     Remove-Clave "$clases\.wip\ShellNew"
+    Remove-Menu
     Remove-Clave "$clases\$prog"
     Remove-Clave $apl
     Remove-Clave 'HKCU:\Software\WipFolders'
@@ -76,6 +98,8 @@ if ($Quitar) {
     if (-not (Test-Path "$clases\$actual")) { New-Item "$clases\$actual" -Force | Out-Null }
     if (-not (Get-Item "$clases\$actual").GetValue('')) { Set-Item "$clases\$actual" $tipo }
     Set-Clave "$clases\.wip\ShellNew" @{ Command = "`"$exe`" --nuevo `"%1`""; IconPath = $icono }
+    # Clic derecho en un archivo > WIP Folders > Revisar, Leer...: agrega la tarea con su enlace (WipFolders.exe --tarea).
+    Set-Menu
     # Menu Inicio.
     $l = (New-Object -ComObject WScript.Shell).CreateShortcut($acceso)
     $l.TargetPath = $exe; $l.WorkingDirectory = $fija; $l.IconLocation = "$exe,0"; $l.Description = 'Listas de tareas en archivos .wip'
