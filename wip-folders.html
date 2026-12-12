@@ -181,6 +181,17 @@ main { padding: 4px 0 80px; }
 .contexto { opacity: .55; }
 .f-tarea.sel { background: var(--accent-bg); box-shadow: inset 2px 0 var(--accent); }
 .f-tarea.sel:hover { background: var(--accent-bg); }
+/* Arrastre de tareas con el mouse */
+body.arrastrando, body.arrastrando * { cursor: grabbing !important; user-select: none !important; }
+body.arrastrando.sin-destino, body.arrastrando.sin-destino * { cursor: no-drop !important; }
+.f-tarea.origen-arrastre { opacity: .4; }
+.f-tarea.destino-dentro { box-shadow: inset 0 0 0 2px var(--accent); border-radius: 4px; }
+.marca-arrastre { position: fixed; height: 2px; background: var(--accent); pointer-events: none; z-index: 50; border-radius: 1px; }
+.marca-arrastre::before { content: ""; position: absolute; left: -4px; top: -3px; width: 6px; height: 6px;
+  border: 2px solid var(--accent); border-radius: 50%; background: var(--panel); }
+.fantasma-arrastre { position: fixed; pointer-events: none; z-index: 51; max-width: 320px; padding: 2px 8px;
+  background: var(--panel); border: 1px solid var(--accent); border-radius: 5px; font-size: 12.5px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-shadow: 0 4px 12px rgb(0 0 0 / .18); }
 .f-titulo { font-weight: 650; color: var(--muted); padding-top: 6px; }
 .f-titulo.n1 { font-size: 13.5px; color: var(--fg); }
 .f-titulo .pill { font-weight: 500; }
@@ -1206,6 +1217,138 @@ function moverTarea(a, t, accion) {
   });
 }
 
+/* Arrastre con el mouse: pone la tarea t (con sus subtareas y comentarios) junto a la tarea y del mismo archivo.
+   donde: 'antes' | 'despues' (de hermana de y) | 'dentro' (primera subtarea de y). */
+function soltarTarea(a, t, y, donde) {
+  const esperadaY = a.lineas[y.linea], lineaY = y.linea;
+  return mutar(a, { linea: t.linea, esperada: a.lineas[t.linea] }, (L, idx) => {
+    const { tareas } = construirArbol(L);
+    const x = tareas.find(z => z.linea === idx);
+    const iy = L[lineaY] === esperadaY ? lineaY : buscarUnica(L, esperadaY);
+    const d = tareas.find(z => z.linea === iy);
+    if (!x || !d) { aviso('La tarea de destino ya no está igual en «' + a.nombre + '».', 'error'); return false; }
+    for (let p = d; p; p = p.padre) if (p === x) return false;          // dentro de sí misma
+    const [ini, fin] = bloqueDe(x);
+    const largo = fin - ini + 1;
+    let nb, pos;
+    if (donde === 'dentro') {
+      nb = d.hijos.length ? sangriaDe(L[d.hijos[0].linea]) : sangriaDe(L[d.linea]) + unidadSangria(L);
+      pos = d.linea + 1;
+      while (pos < L.length && clasificar(L[pos]).tipo === 'comentario') pos++;
+      S.plegados.delete(clave('t', a.ruta + ':' + d.texto));
+      guardarPlegados();
+    } else {
+      nb = sangriaDe(L[d.linea]);
+      pos = donde === 'antes' ? d.linea : ultimaLinea(d) + 1;
+    }
+    const bloque = L.slice(ini, fin + 1);
+    cambiarSangria(bloque, 0, largo - 1, sangriaDe(L[ini]), nb);
+    if (pos > fin) pos -= largo;
+    else if (pos > ini) return false;                                    // no puede caer dentro de su propio bloque
+    const sinCambio = pos === ini && bloque.every((l, k) => l === L[ini + k]);
+    if (sinCambio) return false;
+    L.splice(ini, largo);
+    L.splice(pos, 0, ...bloque);
+    S.seleccion = { ruta: a.ruta, linea: pos, esperada: L[pos] };
+  });
+}
+
+/* El arrastre empieza al mover el mouse unos píxeles con el botón apretado sobre una tarea; Esc lo cancela.
+   Arriba o abajo de otra tarea del mismo archivo la pone antes o después; en el centro, como su primera subtarea. */
+const ARR = { inicio: null, activo: false, a: null, t: null, fila: null, destino: null, marca: null, fantasma: null, x: 0, y: 0, rueda: 0 };
+
+function empezarArrastre(e, a, t, fila) {
+  if (e.button !== 0 || e.ctrlKey || e.shiftKey || e.altKey || e.metaKey) return;
+  Object.assign(ARR, { inicio: { x: e.clientX, y: e.clientY }, activo: false, a, t, fila, destino: null });
+}
+
+function terminarArrastre() {
+  ARR.inicio = null;
+  if (!ARR.activo) return;
+  ARR.activo = false;
+  cancelAnimationFrame(ARR.rueda);
+  document.body.classList.remove('arrastrando', 'sin-destino');
+  ARR.fila?.classList.remove('origen-arrastre');
+  document.querySelectorAll('.destino-dentro').forEach(x => x.classList.remove('destino-dentro'));
+  ARR.marca?.remove(); ARR.fantasma?.remove();
+  ARR.marca = ARR.fantasma = null;
+  /* El clic que sigue al soltar no debe abrir ni plegar nada. */
+  const tragar = ev => { ev.stopPropagation(); ev.preventDefault(); };
+  window.addEventListener('click', tragar, { capture: true, once: true });
+  setTimeout(() => window.removeEventListener('click', tragar, { capture: true }), 0);
+}
+
+function calcularDestino() {
+  const { a, t } = ARR;
+  const nodo = document.elementFromPoint(ARR.x, ARR.y)?.closest('.f-tarea');
+  if (!nodo || nodo.dataset.ruta !== a.ruta) return null;
+  const y = a.tareas.find(z => z.linea === Number(nodo.dataset.linea));
+  if (!y) return null;
+  for (let p = y; p; p = p.padre) if (p === t) return null;            // ella misma o una de sus subtareas
+  const r = nodo.getBoundingClientRect();
+  const f = (ARR.y - r.top) / r.height;
+  let donde = f < .3 ? 'antes' : f > .7 ? 'despues' : 'dentro';
+  /* Debajo de una tarea abierta con subtareas a la vista, «después» es antes de la primera de ellas. */
+  if (donde === 'despues' && nodo.querySelector('.caret.abierto') && y.hijos.some(h => h.vis)) donde = 'dentro';
+  return { nodo, y, donde, dentroVisual: f >= .3 && f <= .7 };
+}
+
+function pintarArrastre() {
+  const fan = ARR.fantasma;
+  fan.style.left = (ARR.x + 14) + 'px';
+  fan.style.top = (ARR.y + 10) + 'px';
+  document.querySelectorAll('.destino-dentro').forEach(x => x.classList.remove('destino-dentro'));
+  const d = ARR.destino = calcularDestino();
+  document.body.classList.toggle('sin-destino', !d);
+  ARR.marca.hidden = !d || d.dentroVisual;
+  if (!d) return;
+  if (d.dentroVisual) { d.nodo.classList.add('destino-dentro'); return; }
+  const r = d.nodo.getBoundingClientRect();
+  const cb = d.nodo.querySelector('input[type=checkbox]');
+  const izq = (cb ? cb.getBoundingClientRect().left : r.left) + (d.donde === 'dentro' ? 18 : 0);
+  ARR.marca.style.left = izq + 'px';
+  ARR.marca.style.width = Math.max(40, r.right - izq - 8) + 'px';
+  ARR.marca.style.top = (d.donde === 'antes' ? r.top - 1 : r.bottom - 1) + 'px';
+}
+
+/* Cerca del borde de la ventana, la lista se desplaza sola. */
+function desplazarArrastre() {
+  if (!ARR.activo) return;
+  const borde = 40;
+  const v = ARR.y < borde ? -(borde - ARR.y) : ARR.y > innerHeight - borde ? ARR.y - (innerHeight - borde) : 0;
+  if (v) { scrollBy(0, Math.round(v / 2)); pintarArrastre(); }
+  ARR.rueda = requestAnimationFrame(desplazarArrastre);
+}
+
+document.addEventListener('mousemove', e => {
+  if (!ARR.inicio) return;
+  ARR.x = e.clientX; ARR.y = e.clientY;
+  if (!ARR.activo) {
+    if (Math.hypot(e.clientX - ARR.inicio.x, e.clientY - ARR.inicio.y) < 5) return;
+    if (!(e.buttons & 1)) { ARR.inicio = null; return; }
+    ARR.activo = true;
+    window.getSelection()?.removeAllRanges();
+    document.body.classList.add('arrastrando');
+    ARR.fila.classList.add('origen-arrastre');
+    ARR.marca = el('div', 'marca-arrastre');
+    ARR.fantasma = el('div', 'fantasma-arrastre', ARR.t.texto.trim() || '(sin texto)');
+    document.body.append(ARR.marca, ARR.fantasma);
+    ARR.rueda = requestAnimationFrame(desplazarArrastre);
+  }
+  e.preventDefault();
+  pintarArrastre();
+});
+document.addEventListener('mouseup', () => {
+  if (!ARR.inicio) return;
+  const { activo, destino, a, t } = ARR;
+  terminarArrastre();
+  if (activo && destino) soltarTarea(a, t, destino.y, destino.donde);
+});
+document.addEventListener('keydown', e => {
+  if (ARR.activo && e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); ARR.destino = null; terminarArrastre(); }
+}, true);
+window.addEventListener('blur', () => { if (ARR.inicio) terminarArrastre(); });
+
 /* ---------- selección con el teclado ---------- */
 /* f: una fila de S.filas (o { ruta, linea }); null quita la selección. */
 function seleccionarFila(f) {
@@ -2146,7 +2289,11 @@ function filaTarea(a, t, prof, k, hijosVis, plegado) {
   fila.dataset.ruta = a.ruta;
   fila.dataset.linea = t.linea;
   if (S.seleccion && S.seleccion.ruta === a.ruta && S.seleccion.linea === t.linea) fila.classList.add('sel');
-  fila.addEventListener('mousedown', e => { if (!e.target.closest('button, input, a, .tag')) seleccionarFila({ ruta: a.ruta, linea: t.linea }); });
+  fila.addEventListener('mousedown', e => {
+    if (e.target.closest('button, input, a, .tag')) return;
+    seleccionarFila({ ruta: a.ruta, linea: t.linea });
+    empezarArrastre(e, a, t, fila);
+  });
   fila.append(hijosVis ? caret(k, plegado) : el('span', 'caret vacio'));
 
   const cb = el('input');
@@ -2458,7 +2605,7 @@ function portada() {
     'en el .wip de su carpeta (o en un «tareas.wip» nuevo).'));
   d.append(el('p', '', 'Una línea que empieza por «>» es un comentario de la tarea de arriba. Un archivo «.svg.wip» es un logo, que se muestra junto al nombre de su carpeta.'));
   d.append(el('p', '', 'Atajos: «/» busca · clic selecciona una tarea; ↑ ↓ cambian la selección · Ctrl+↑ Ctrl+↓ la mueven · ' +
-    'Ctrl+→ la indenta · Ctrl+← la desindenta · Espacio la marca · Supr la elimina (Ctrl+Z la recupera) · Enter o F2 (o doble clic) la edita · Esc cancela · ' +
+    'Ctrl+→ la indenta · Ctrl+← la desindenta · arrastrarla con el mouse la mueve (al centro de otra tarea: queda como su subtarea) · Espacio la marca · Supr la elimina (Ctrl+Z la recupera) · Enter o F2 (o doble clic) la edita · Esc cancela · ' +
     'clic en una etiqueta filtra por ella.'));
   return d;
 }
