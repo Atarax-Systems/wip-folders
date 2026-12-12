@@ -325,7 +325,9 @@ namespace WipFolders
             vigiaCarpetas?.Dispose();
             raiz = r;
             archivo = null;
-            Vigilar();
+            Vigilar();              // antes de leer, para no perder ningún cambio
+            // Como al arrancar: la carpeta se lee mientras el HTML se recarga, no después.
+            lectura = Task.Run(() => Lectura.Leer(r));
             RecordarCarpeta();
             return true;
         }
