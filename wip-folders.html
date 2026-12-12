@@ -422,7 +422,7 @@ const TIPO_ARCHIVO = new Map(Object.entries({
 }).flatMap(([tipo, exts]) => exts.split(' ').map(x => [x, tipo])));
 /* «Informe (wip).docx» → word; también si la marca va al final: «Informe.docx (wip)». */
 function tipoArchivo(nombre) {
-  const m = /\.([^.]+)$/.exec(nombre.replace(/\s*\(wip\)\s*/gi, ''));
+  const m = /\.([^.]+)$/.exec(nombre.replace(new RegExp('\\s*' + RE_MARCA_WIP.source + '\\s*', 'gi'), ''));
   return (m && TIPO_ARCHIVO.get(m[1].toLowerCase())) || 'otro';
 }
 function iconoArchivo(tipo) {
@@ -498,6 +498,8 @@ function unidadSangria(lineas) {
 const RE_TOKEN = /(https?:\/\/[^\s<>"'`]*[^\s<>"'`.,;:!?)\]])|(?<![\p{L}\p{N}])(\d{4}-\d{2}-\d{2})(?![\p{N}])|(?<![\p{L}\p{N}_&\/])([@#!])([\p{L}\p{N}_](?:[\p{L}\p{N}_\-\/.]*[\p{L}\p{N}_])?)|(?<![\p{L}\p{N}_])dd:(\d{4}-\d{2}-\d{2})(?:T(?:[01]\d|2[0-3]):[0-5]\d)?(?![\p{N}])|\[([^\[\]]+)\]\((?:<([^<>]+)>|([^\s()<>]+(?:\([^\s()<>]*\)[^\s()<>]*)*))\)/gu;
 /* Fecha de vencimiento: «dd:AAAA-MM-DD», con hora opcional: «dd:AAAA-MM-DDTHH:MM». Una fecha suelta es solo una mención y no vence. */
 const RE_VENCE = /(?<![\p{L}\p{N}_])dd:(\d{4}-\d{2}-\d{2})(?:T((?:[01]\d|2[0-3]):[0-5]\d))?(?![\p{N}])/u;
+/* Marca de un archivo listado: «(wip)», o con vencimiento «(wip dd 2026-12-31)». Programa.cs usa la misma expresión. */
+const RE_MARCA_WIP = /\(wip(?:\s+dd[:\s]\s*(\d{4}-\d{2}-\d{2}))?\s*\)/i;
 const horaDe = token => (/^dd:.{10}T(.{5})$/.exec(token) || [])[1] || null;      // la de «dd:…», o null
 /* Identidad de una tarea que está en Google Calendar: «id:» y 8 cifras hexadecimales, en su línea. No se muestra ni se edita. */
 const RE_ID = /(?:^|\s)id:([0-9a-f]{8})(?![\p{L}\p{N}_\-])/u;
@@ -787,7 +789,12 @@ function nuevoArchivo(handle, carpeta, nombre) {
 
 /* Archivos de cualquier tipo con «(wip)» en el nombre: se listan (sin tareas) y un clic los abre. Los «~$…» son los
    temporales que deja Office mientras el archivo está abierto. */
-const esMarcado = nombre => /\(wip\)/i.test(nombre) && !/\.wip$/i.test(nombre) && !nombre.startsWith('~$');
+const esMarcado = nombre => RE_MARCA_WIP.test(nombre) && !/\.wip$/i.test(nombre) && !nombre.startsWith('~$');
+/* La marca puede llevar vencimiento: «Informe (wip dd 2026-12-31).docx» (también «dd:2026-12-31»). */
+const nuevoMarcado = (carpeta, nombre) => {
+  const m = RE_MARCA_WIP.exec(nombre);
+  return { nombre, ruta: carpeta.ruta ? carpeta.ruta + '/' + nombre : nombre, vence: (m && m[1]) || null };
+};
 
 /* Un «.svg.wip» no tiene tareas: es un logo (un SVG) que se muestra en la fila de su carpeta. Se dibuja como imagen,
    así que lo que traiga dentro no se ejecuta, y nunca se escribe. */
@@ -827,7 +834,7 @@ async function escanear(carpeta, lista, prof, progreso) {
       lista.push(a);
       progreso.archivos++;
     } else if (h.kind === 'file' && esMarcado(nombre)) {
-      carpeta.marcados.push({ nombre, ruta: carpeta.ruta ? carpeta.ruta + '/' + nombre : nombre });
+      carpeta.marcados.push(nuevoMarcado(carpeta, nombre));
     }
   }
   mostrarProgreso(progreso);
@@ -858,7 +865,7 @@ async function leerTodo(raiz, lista) {
     lista.push(a);
     leidos.set(a, { texto, bom, modificado, error });
   }
-  for (const [i, nombre] of r.marcados) carpetas[i].marcados.push({ nombre, ruta: rutaEn(carpetas[i], nombre) });
+  for (const [i, nombre] of r.marcados) carpetas[i].marcados.push(nuevoMarcado(carpetas[i], nombre));
   for (const [i, nombre, base64, error] of r.logos)
     carpetas[i].logos.push(nuevoLogo(carpetas[i], nombre, 'data:image/svg+xml;base64,' + base64, error));
   const porNombre = (x, y) => comparar(x.nombre, y.nombre);
@@ -925,6 +932,7 @@ async function cargarRaiz(h, op = {}) {
     if (sinEscribir) aviso(plural(sinEscribir, 'archivo necesita', 'archivos necesitan') +
       ' normalizarse pero falta permiso de escritura; se guardarán al conceder el permiso.', 'error');
     if (!archivos.length && !raiz.totalMarcados && !raiz.totalLogos && !op.silencioso) aviso('No se encontraron archivos .wip en «' + h.name + '».');
+    if (puede) sincronizarResponder();      // sin await: no hace esperar a la carga
   } catch (e) {
     console.error(e);
     estado('error', e.message);
@@ -1624,10 +1632,117 @@ function menuEnlace(e, ruta, destino, marcado) {
   ]);
 }
 
-/* Cambia el nombre en disco; la lista se actualiza con el aviso de Windows. */
+/* Cambia el nombre en disco; la lista se actualiza con el aviso de Windows. Su tarea «Responder …», si la hay, pasa a enlazar el nombre nuevo. */
 async function quitarMarca(ruta) {
-  try { aviso('Ahora se llama «' + await anfitrion('quitarMarca', { ruta }) + '».', 'ok'); }
-  catch (e) { aviso('No se pudo cambiar el nombre: ' + e.message, 'error'); }
+  let nuevo;
+  try { nuevo = await anfitrion('quitarMarca', { ruta }); }
+  catch (e) { aviso('No se pudo cambiar el nombre: ' + e.message, 'error'); return; }
+  aviso('Ahora se llama «' + nuevo + '».', 'ok');
+  const carpeta = ruta.split('/').slice(0, -1).join('/');
+  const x = buscarTareaDe(ruta);
+  if (x) await ajustarTareaResponder(x, (carpeta ? carpeta + '/' : '') + nuevo, null);
+}
+
+/* ---------- archivos «(wip dd AAAA-MM-DD)»: una tarea «Responder [nombre](archivo) dd:AAAA-MM-DD» ----------
+   Se escribe en el primer .wip de la carpeta del archivo (o de la carpeta de arriba más cercana que tenga uno);
+   si no hay ninguno, se crea «tareas.wip» junto al archivo. Una tarea que ya enlaza el archivo (aunque haya cambiado
+   la fecha de su nombre) no se repite: se le pone al día el enlace y, si sigue pendiente, el vencimiento. */
+const sinMarca = ruta => ruta.replace(new RegExp('[ _\\-]*' + RE_MARCA_WIP.source, 'gi'), '').trim().toLowerCase();
+
+/* Destino de un enlace (relativo a la carpeta del .wip) → ruta relativa a la raíz, con «/»; null si sale de ella. */
+function rutaRelativaEnlace(a, destino) {
+  let d = destino.replace(/\\/g, '/');
+  const base = S.rutaRaiz && S.rutaRaiz.replace(/\\/g, '/').replace(/\/+$/, '');
+  if (/^[A-Za-z]:\//.test(d)) {
+    if (!base || !d.toLowerCase().startsWith(base.toLowerCase() + '/')) return null;
+    d = d.slice(base.length + 1);
+  } else if (/^(file:|\/\/)/i.test(d)) return null;
+  else d = (a.carpeta.ruta ? a.carpeta.ruta + '/' : '') + d;
+  const partes = [];
+  for (const p of d.split('/')) {
+    if (p === '..') { if (!partes.length) return null; partes.pop(); }
+    else if (p && p !== '.') partes.push(p);
+  }
+  return partes.join('/');
+}
+
+/* Tarea que enlaza el archivo marcado (por su nombre sin la marca): { a, t, destino }. */
+function buscarTareaDe(ruta) {
+  const k = sinMarca(ruta);
+  for (const a of S.archivos) for (const t of a.tareas) {
+    for (const m of a.lineas[t.linea].matchAll(RE_TOKEN)) {
+      if (!m[6]) continue;
+      const destino = (m[7] || m[8]).trim();
+      const r = rutaRelativaEnlace(a, destino);
+      if (r && sinMarca(r) === k) return { a, t, destino };
+    }
+  }
+  return null;
+}
+
+/* Destino de «ruta» (relativa a la raíz) visto desde la carpeta del .wip «a», listo para «[texto](…)». */
+function destinoDesde(a, ruta) {
+  const desde = a.carpeta.ruta ? a.carpeta.ruta.split('/') : [], hacia = ruta.split('/');
+  let n = 0;
+  while (n < desde.length && n < hacia.length - 1 && desde[n] === hacia[n]) n++;
+  const d = [...desde.slice(n).map(() => '..'), ...hacia.slice(n)].join('/');
+  return /[\s()]/.test(d) ? '<' + d + '>' : d;
+}
+
+/* Pone el enlace al nombre actual y, si sigue pendiente y hay fecha, ese vencimiento. */
+function ajustarTareaResponder({ a, t }, ruta, vence) {
+  const esperada = a.lineas[t.linea];
+  let linea = esperada.replace(RE_TOKEN, (todo, ...g) => {
+    if (!g[5]) return todo;
+    const r = rutaRelativaEnlace(a, (g[6] || g[7]).trim());
+    return r && sinMarca(r) === sinMarca(ruta) ? '[' + g[5] + '](' + destinoDesde(a, ruta) + ')' : todo;
+  });
+  if (vence && !t.hecho) linea = RE_VENCE.test(linea) ? linea.replace(RE_VENCE, (x, f) => x.replace(f, vence)) : linea.trimEnd() + ' dd:' + vence;
+  if (linea === esperada) return Promise.resolve(false);
+  return mutar(a, { linea: t.linea, esperada }, (L, i) => { L[i] = linea; });
+}
+
+async function wipParaResponder(c) {
+  for (let p = c; p; p = p.padre) {
+    const a = p.archivos.find(x => !x.error);
+    if (a) return a;
+  }
+  const nombre = 'tareas.wip';
+  const h = await c.handle.getFileHandle(nombre, { create: true });
+  const a = nuevoArchivo(h, c, nombre);
+  prepararModelo(a, await leerDisco(h));
+  c.archivos.push(a);
+  c.archivos.sort((x, y) => comparar(x.nombre, y.nombre));
+  S.archivos.push(a);
+  recalcularTotales(S.arbol);
+  return a;
+}
+
+let sincronizando = false, otraVez = false;
+async function sincronizarResponder() {
+  if (sincronizando) { otraVez = true; return; }      // se repite al terminar, con el árbol nuevo
+  if (!S.arbol) return;
+  sincronizando = true;
+  otraVez = false;
+  let creadas = 0;
+  try {
+    for (const c of carpetasDe(S.arbol)) for (const x of c.marcados) {
+      if (!x.vence || !fechaLocal(x.vence)) continue;
+      try {
+        const hay = buscarTareaDe(x.ruta);
+        if (hay) { await ajustarTareaResponder(hay, x.ruta, x.vence); continue; }
+        const a = await wipParaResponder(c);
+        const texto = x.nombre.replace(new RegExp('[ _\\-]*' + RE_MARCA_WIP.source, 'gi'), '').trim();
+        if (await agregarTarea(a, 'Responder [' + texto.replace(/[\[\]]/g, '') + '](' + destinoDesde(a, x.ruta) + ') dd:' + x.vence)) creadas++;
+      } catch (e) { console.error(x.ruta, e); aviso('No se pudo crear la tarea de «' + x.nombre + '»: ' + e.message, 'error'); }
+    }
+  } finally { sincronizando = false; }
+  if (creadas) { render(); aviso(plural(creadas, 'tarea «Responder» creada', 'tareas «Responder» creadas'), 'ok'); }
+  if (otraVez) sincronizarResponder();
+}
+function* carpetasDe(c) {
+  yield c;
+  for (const s of c.carpetas) yield* carpetasDe(s);
 }
 
 /* «Link a archivo…» y «Link a carpeta…»: el programa pide uno u otra (desde la carpeta del .wip) y el enlace se agrega al final de la tarea. */
@@ -2226,8 +2341,11 @@ function filaCarpeta(c, prof, k, plegado, logos) {
   return fila;
 }
 
-/* Un archivo marcado no tiene etiquetas: la búsqueda lo encuentra por su ruta y los filtros por etiqueta lo ocultan. */
-const marcadoVisible = (x, f) => !f.tags.length && f.terms.every(t => norm(x.ruta).includes(t));
+/* Un archivo marcado no tiene etiquetas: la búsqueda lo encuentra por su ruta y los filtros por etiqueta lo ocultan,
+   salvo los de vencimiento si la marca lleva fecha. */
+const marcadoVisible = (x, f) => f.tags.every(k => k.startsWith('vence:') && estadoMarcado(x) === k)
+  && f.terms.every(t => norm(x.ruta).includes(t));
+const estadoMarcado = x => x.vence ? estadoVence(x.vence) : null;
 
 function cajaLogos(c) {
   const fila = el('div', 'logos');
@@ -2254,6 +2372,14 @@ function filaMarcado(x, prof) {
   nombre.querySelector('svg').remove();
   nombre.classList.add('nombre');
   fila.append(el('span', 'caret vacio'), iconoArchivo(tipoArchivo(x.nombre)), nombre);
+  if (x.vence) {
+    const s = el('span', 'vence');
+    s.append(icono('calendario', 'ico-vence'), x.vence);
+    const n = diasHasta(x.vence);
+    s.title = textoVence(x.vence);
+    s.classList.add(n == null ? 'invalida' : n < 0 ? 'vencida' : n === 0 ? 'hoy' : n <= 7 ? 'pronto' : 'futura');
+    fila.append(s);
+  }
   fila.addEventListener('contextmenu', e => { e.stopPropagation(); menuEnlace(e, x.ruta, x.nombre, true); }, true);      // antes que el del enlace
   return fila;
 }
@@ -2327,7 +2453,9 @@ function portada() {
   if (HOST) d.append(el('p', '', 'El botón «Google» lleva los vencimientos a Google Calendar. Las tareas con #nocal, o bajo un encabezado con #nocal, no se envían.'));
   d.append(el('p', '', '«[texto](ruta)» enlaza un archivo o una carpeta, con ruta absoluta o relativa a la carpeta del .wip; si lleva ' +
     'espacios, entre < >: «[Planilla](<D:\\Mis datos\\cargas 2026.xlsx>)».'));
-  d.append(el('p', '', 'Los archivos de cualquier tipo con «(wip)» en el nombre, como «Informe (wip).docx», también se listan; un clic los abre.'));
+  d.append(el('p', '', 'Los archivos de cualquier tipo con «(wip)» en el nombre, como «Informe (wip).docx», también se listan; un clic los abre. ' +
+    'Con vencimiento, «Informe (wip dd 2026-12-31).docx», se agrega sola la tarea «Responder [Informe.docx](…) dd:2026-12-31» ' +
+    'en el .wip de su carpeta (o en un «tareas.wip» nuevo).'));
   d.append(el('p', '', 'Una línea que empieza por «>» es un comentario de la tarea de arriba. Un archivo «.svg.wip» es un logo, que se muestra junto al nombre de su carpeta.'));
   d.append(el('p', '', 'Atajos: «/» busca · clic selecciona una tarea; ↑ ↓ cambian la selección · Ctrl+↑ Ctrl+↓ la mueven · ' +
     'Ctrl+→ la indenta · Ctrl+← la desindenta · Espacio la marca · Supr la elimina (Ctrl+Z la recupera) · Enter o F2 (o doble clic) la edita · Esc cancela · ' +

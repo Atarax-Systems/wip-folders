@@ -424,10 +424,13 @@ namespace WipFolders
 
         /* Archivos de otro tipo con «(wip)» en el nombre: el HTML solo los lista, así que importa si aparecen o desaparecen
            (se anotan como nuevos, para que vuelva a escanear), no si cambia su contenido. */
+        // «(wip)» o, con vencimiento, «(wip dd 2026-12-31)» / «(wip dd:2026-12-31)». El HTML usa la misma expresión.
+        static readonly Regex Marca = new Regex(@"\(wip(?:\s+dd[:\s]\s*\d{4}-\d{2}-\d{2})?\s*\)", RegexOptions.IgnoreCase);
+
         internal static bool EsMarcado(string ruta)
         {
             var nombre = ruta.Substring(ruta.LastIndexOf('\\') + 1);
-            return nombre.IndexOf("(wip)", StringComparison.OrdinalIgnoreCase) >= 0 && !nombre.StartsWith("~$")
+            return Marca.IsMatch(nombre) && !nombre.StartsWith("~$")
                 && !nombre.EndsWith(".wip", StringComparison.OrdinalIgnoreCase);
         }
 
@@ -820,7 +823,7 @@ namespace WipFolders
             if (!EsMarcado(ruta)) throw new ErrorArchivo("SecurityError", "El nombre no lleva «(wip)».");
             if (!File.Exists(ruta)) throw new ErrorArchivo("NotFoundError", "el archivo ya no existe.");
             // Se va también el separador de delante («Informe (wip)», «Informe_(wip)»), salvo que haga falta: «A (wip)B» → «A B».
-            var nombre = Regex.Replace(Path.GetFileName(ruta), @"([ _\-]*)\(wip\)([\p{L}\p{N}]?)",
+            var nombre = Regex.Replace(Path.GetFileName(ruta), @"([ _\-]*)" + Marca + @"([\p{L}\p{N}]?)",
                 x => x.Groups[2].Length > 0 ? x.Groups[1].Value + x.Groups[2].Value : "", RegexOptions.IgnoreCase).Trim();
             if (Path.GetFileNameWithoutExtension(nombre).Trim().Length == 0) throw new ErrorArchivo("Error", "el archivo se quedaría sin nombre.");
             // Si ya existe, se numera como en el Explorador: «Informe (2).docx», «Informe (3).docx»…
