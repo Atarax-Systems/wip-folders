@@ -2,6 +2,8 @@
 
 Reúne en una sola ventana todas las listas de tareas guardadas en archivos `.wip` de una carpeta y sus subcarpetas. Cada `.wip` es texto simple, con casillas al estilo Markdown, que vive junto a los documentos a los que se refiere. WIP Folders los muestra como un árbol de carpetas y escribe cada cambio al instante en su archivo.
 
+![WIP Folders mostrando las listas de ejemplo: carpetas a la izquierda y tareas con etiquetas y vencimientos](imagenes/captura-wip-folders.png)
+
 ## Descarga
 
 **[⬇ Descargar WIP Folders para Windows](https://github.com/Atarax-Systems/wip-folders/releases/latest/download/WipFolders-Setup.exe)** (última versión, 2,5 MB)
