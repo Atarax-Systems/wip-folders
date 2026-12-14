@@ -123,12 +123,19 @@
     <tr><td>Releer</td><td>Vuelve a escanear la carpeta; útil en unidades de red que no avisan de los cambios</td></tr>
     <tr><td>Tags</td><td>Lista todas las etiquetas agrupadas por tipo, para filtrar por varias a la vez</td></tr>
     <tr><td>Google</td><td>Conecta y sincroniza los vencimientos con Google Calendar</td></tr>
-    <tr><td>Buscar ( / )</td><td>Filtra por texto, <code>@persona</code>, <code>#proyecto</code> o nombre de archivo</td></tr>
+    <tr><td>Buscar ( / )</td><td>Filtra por texto, <code>@persona</code>, <code>#proyecto</code>, <code>!prioridad</code> o nombre de archivo. Al escribir <code>@</code>, <code>#</code> o <code>!</code> se despliegan las etiquetas de ese tipo (ver abajo)</td></tr>
     <tr><td>Ocultar completadas</td><td>Esconde las tareas marcadas</td></tr>
     <tr><td>Carpetas sin .wip</td><td>Muestra también las carpetas que no tienen tareas</td></tr>
     <tr><td>Tema</td><td>Claro, del sistema u oscuro</td></tr>
   </tbody>
 </table>
+<h3>Sugerencias del buscador</h3>
+<p>Al escribir <code>@</code>, <code>#</code> o <code>!</code> en el buscador se despliega una lista con las etiquetas de ese tipo que hay en la carpeta, con sus tareas pendientes (y el total, si hay completadas: <code>6 / 9</code>).</p>
+<ul>
+  <li><strong>Filtrar:</strong> al seguir escribiendo la lista se reduce; <code>@s</code> deja, por ejemplo, <code>@sofia</code>. Primero salen las que empiezan por lo escrito y después las que tienen más pendientes.</li>
+  <li><strong>Elegir:</strong> ↑ ↓ y Enter o Tab, o un clic. La etiqueta se completa con un espacio detrás, para seguir escribiendo otra palabra o etiqueta.</li>
+  <li><strong>Cerrar:</strong> Esc cierra la lista; un segundo Esc borra la búsqueda.</li>
+</ul>
 <h3>Trabajar con tareas</h3>
 <ul>
   <li><strong>Agregar:</strong> «Agregar tarea» al final de un archivo, o «Agregar subtarea» bajo una tarea.</li>
@@ -137,6 +144,7 @@
   <li><strong>Mover:</strong> arrastrar con el mouse. Soltar en el centro de otra tarea la deja como su subtarea.</li>
   <li><strong>Comentar:</strong> «Agregar comentario…» añade una línea <code>&gt;</code> con tu usuario y la fecha.</li>
   <li><strong>Vencimiento:</strong> «Agregar vencimiento…» abre un calendario con atajos Hoy, Mañana y +1 semana.</li>
+  <li><strong>Etiquetas:</strong> «Editar etiquetas…» muestra las de la tarea; × quita una y el campo agrega otras, separadas por espacios. Una palabra sin signo toma el tag que ya existe con ese nombre (<code>scc</code> → <code>@scc</code>) o queda como <code>#palabra</code>. Enter con el campo vacío guarda.</li>
   <li><strong>Enlazar:</strong> «Link a archivo…» o «Link a carpeta…» inserta un enlace relativo a la carpeta del <code>.wip</code>.</li>
   <li><strong>Eliminar:</strong> Supr. Ctrl+Z la recupera.</li>
 </ul>
@@ -162,16 +170,21 @@
   <li><strong>Abrir en el editor:</strong> abre el <code>.wip</code> en Notepad++ si está instalado; si no, en el Bloc de notas.</li>
   <li><strong>Mostrar en el Explorador / Abrir en el Explorador.</strong></li>
   <li><strong>Agregar ícono…:</strong> copia un <code>.svg</code> (hasta 2 MB) a la carpeta como logo <code>.svg.wip</code>.</li>
+  <li><strong>Editar etiquetas…:</strong> igual que en una tarea, pero cambia las palabras de <code>(wip …)</code> en el nombre del archivo, siempre sin signo. En la lista el archivo se muestra sin la marca: <code>Informe.docx</code> con sus etiquetas y su fecha al lado.</li>
   <li><strong>Quitar «(wip)» del nombre:</strong> renombra <code>Informe (wip).docx</code> a <code>Informe.docx</code> cuando ya no hay trabajo pendiente.</li>
 </ul>
 <p>Los enlaces a programas o scripts (<code>.exe</code>, <code>.bat</code>, <code>.ps1</code> y similares) no se ejecutan: se muestran en su carpeta.</p>
 
 <h2 id="vencimientos">Vencimientos</h2>
 <p>Una tarea vence cuando lleva <code>dd:AAAA-MM-DD</code>, o <code>dd:AAAA-MM-DDTHH:MM</code> si tiene hora. La fecha se ve en rojo si ya pasó y en ámbar si es hoy o en los próximos 7 días.</p>
-<h3>Archivos con vencimiento en el nombre</h3>
-<p>Un documento cuyo nombre lleva <code>(wip dd AAAA-MM-DD)</code> crea su propia tarea. Por ejemplo, al guardar <code>Informe (wip dd 2026-12-31).docx</code>, WIP Folders agrega sola esta línea en el <code>.wip</code> de su carpeta, o en un <code>tareas.wip</code> nuevo si no hay ninguno:</p>
-<pre><code>- [ ] Responder [Informe.docx](…) dd:2026-12-31</code></pre>
-<p>También vale <code>(wip dd:2026-12-31)</code>. Cuando el trabajo termina, usa <strong>Quitar «(wip)» del nombre</strong> en el menú del archivo.</p>
+<h3>Etiquetas y vencimiento en el nombre</h3>
+<p>La marca <code>(wip …)</code> de un documento puede llevar etiquetas y una fecha de vencimiento, que se muestran junto al archivo en la lista y sirven para filtrar. Por ejemplo, <code>Informe (wip scc revisar dd-2026-12-31).docx</code> se muestra con dos etiquetas y vence el 31 de diciembre de 2026.</p>
+<ul>
+  <li>Las palabras van sin <code>@</code>, <code>#</code> ni <code>!</code>.</li>
+  <li>Una palabra sin signo toma el tag de las tareas que se llama igual: <code>scc</code> es <code>@scc</code> si alguna tarea usa <code>@scc</code>, y <code>alta</code> es <code>!alta</code>. Si no hay ninguno, queda como <code>#palabra</code>.</li>
+  <li>La fecha va al final, tras <code>dd</code> y un guion o un espacio: <code>dd-2026-12-31</code> o <code>dd 2026-12-31</code>. También vale <code>dd:2026-12-31</code>, pero Windows no admite los dos puntos en un nombre de archivo.</li>
+</ul>
+<p>El nombre no crea tareas. Cuando el trabajo termina, usa <strong>Quitar «(wip)» del nombre</strong> en el menú del archivo.</p>
 <h3>Google Calendar</h3>
 <p>El botón <strong>Google</strong> envía las tareas pendientes con vencimiento a un calendario propio, «WIP Tareas». La conexión se prepara una sola vez en Google Cloud; los pasos están en <code>GOOGLE-CALENDAR.md</code>.</p>
 <ul>

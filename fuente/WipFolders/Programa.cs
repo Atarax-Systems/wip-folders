@@ -484,8 +484,9 @@ namespace WipFolders
 
         /* Archivos de otro tipo con «(wip)» en el nombre: el HTML solo los lista, así que importa si aparecen o desaparecen
            (se anotan como nuevos, para que vuelva a escanear), no si cambia su contenido. */
-        // «(wip)» o, con vencimiento, «(wip dd 2026-12-31)» / «(wip dd:2026-12-31)». El HTML usa la misma expresión.
-        static readonly Regex Marca = new Regex(@"\(wip(?:\s+dd[:\s]\s*\d{4}-\d{2}-\d{2})?\s*\)", RegexOptions.IgnoreCase);
+        // «(wip)», con etiquetas «(wip scc revisar)», con vencimiento «(wip dd 2026-12-31)» / «(wip dd-2026-12-31)» / «(wip dd:2026-12-31)»,
+        // o con ambas. El HTML usa la misma expresión; aquí sin grupos de captura, porque QuitarMarca numera los suyos.
+        static readonly Regex Marca = new Regex(@"\(wip(?:\s+(?!dd\b)[^\s()]+)*(?:\s+dd[:\s\-]\s*\d{4}-\d{2}-\d{2})?\s*\)", RegexOptions.IgnoreCase);
 
         internal static bool EsMarcado(string ruta)
         {
@@ -854,6 +855,9 @@ namespace WipFolders
                 case "quitarMarca":
                     return QuitarMarca(Resolver(Texto(m, "ruta")));
 
+                case "renombrarMarca":          // «Editar etiquetas…» de un archivo marcado: cambia lo que va en «(wip …)»
+                    return RenombrarMarca(Resolver(Texto(m, "ruta")), Texto(m, "nombre"));
+
                 default:
                     throw new ErrorArchivo("NotSupportedError", "Operación desconocida: " + op);
             }
@@ -1012,6 +1016,24 @@ namespace WipFolders
             for (var n = 2; File.Exists(Path.Combine(carpeta, nombre)) || Directory.Exists(Path.Combine(carpeta, nombre)); n++)
                 nombre = sinExtension + " (" + n + ")" + extension;
             var nueva = Path.Combine(carpeta, nombre);
+            try { File.Move(ruta, nueva); }
+            catch (IOException ex) when ((ex.HResult & 0xFFFF) == 32) { throw new ErrorArchivo("Error", "está abierto en otro programa. Ciérralo y repite."); }
+            return nombre;
+        }
+
+        /* «Informe (wip scc).docx» → «Informe (wip scc revisar).docx», en la misma carpeta. El nombre nuevo debe seguir
+           marcado y no pisar otro archivo. Devuelve el nombre nuevo. */
+        static string RenombrarMarca(string ruta, string nombre)
+        {
+            if (!EsMarcado(ruta)) throw new ErrorArchivo("SecurityError", "El nombre no lleva «(wip)».");
+            if (!File.Exists(ruta)) throw new ErrorArchivo("NotFoundError", "el archivo ya no existe.");
+            nombre = (nombre ?? "").Trim();
+            if (nombre.Length == 0 || nombre.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 || !EsMarcado(nombre))
+                throw new ErrorArchivo("Error", "«" + nombre + "» no es un nombre válido.");
+            var nueva = Path.Combine(Path.GetDirectoryName(ruta), nombre);
+            if (string.Equals(nueva, ruta, StringComparison.Ordinal)) return nombre;
+            if (!string.Equals(nueva, ruta, StringComparison.OrdinalIgnoreCase) && (File.Exists(nueva) || Directory.Exists(nueva)))
+                throw new ErrorArchivo("Error", "ya hay un archivo llamado «" + nombre + "».");
             try { File.Move(ruta, nueva); }
             catch (IOException ex) when ((ex.HResult & 0xFFFF) == 32) { throw new ErrorArchivo("Error", "está abierto en otro programa. Ciérralo y repite."); }
             return nombre;

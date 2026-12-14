@@ -301,6 +301,14 @@ a.enlace.archivo { cursor: pointer; text-decoration: underline; }
 .menu-item:hover .ico-menu { color: var(--accent); }
 .menu-nota { padding: 4px 9px 5px; color: var(--muted); font-size: 11.5px; white-space: normal; line-height: 1.35; }
 .calendario { min-width: 0; width: 276px; padding-bottom: 8px; outline: none; }
+.editor-tags { width: 300px; padding-bottom: 8px; }
+.et-lista { display: flex; flex-wrap: wrap; gap: 5px; padding: 4px 9px 8px; }
+.et-lista .tag { display: inline-flex; align-items: center; gap: 2px; }
+.et-vacio { color: var(--muted); font-size: 12px; }
+.et-quitar { border: 0; background: transparent; padding: 0 2px; margin-right: -2px; font-size: 13px; line-height: 1; color: inherit; opacity: .6; cursor: pointer; }
+.et-quitar:hover { opacity: 1; }
+.et-campo { display: block; width: calc(100% - 18px); margin: 0 9px; }
+.cal-atajo.et-guardar { color: var(--accent); font-weight: 600; }
 .cal-cab { display: flex; align-items: center; padding: 0 6px 4px; }
 .cal-mes { flex: 1; text-align: center; font-weight: 600; }
 .cal-nav { border: 0; background: transparent; width: 28px; height: 26px; padding: 0; font-size: 17px; line-height: 1; border-radius: 6px; color: var(--muted); }
@@ -591,8 +599,9 @@ function unidadSangria(lineas) {
 const RE_TOKEN = /(https?:\/\/[^\s<>"'`]*[^\s<>"'`.,;:!?)\]])|(?<![\p{L}\p{N}])(\d{4}-\d{2}-\d{2})(?![\p{N}])|(?<![\p{L}\p{N}_&\/])([@#!])([\p{L}\p{N}_](?:[\p{L}\p{N}_\-\/.]*[\p{L}\p{N}_])?)|(?<![\p{L}\p{N}_])dd:(\d{4}-\d{2}-\d{2})(?:T(?:[01]\d|2[0-3]):[0-5]\d)?(?![\p{N}])|\[([^\[\]]+)\]\((?:<([^<>]+)>|([^\s()<>]+(?:\([^\s()<>]*\)[^\s()<>]*)*))\)/gu;
 /* Fecha de vencimiento: «dd:AAAA-MM-DD», con hora opcional: «dd:AAAA-MM-DDTHH:MM». Una fecha suelta es solo una mención y no vence. */
 const RE_VENCE = /(?<![\p{L}\p{N}_])dd:(\d{4}-\d{2}-\d{2})(?:T((?:[01]\d|2[0-3]):[0-5]\d))?(?![\p{N}])/u;
-/* Marca de un archivo listado: «(wip)», o con vencimiento «(wip dd 2026-12-31)». Programa.cs usa la misma expresión. */
-const RE_MARCA_WIP = /\(wip(?:\s+dd[:\s]\s*(\d{4}-\d{2}-\d{2}))?\s*\)/i;
+/* Marca de un archivo listado: «(wip)», con etiquetas «(wip scc revisar)», con vencimiento «(wip dd 2026-12-31)» (o «dd-»,
+   «dd:») o con ambas «(wip scc revisar dd-2026-12-31)»: [1] las palabras, [2] la fecha. Programa.cs usa la misma expresión. */
+const RE_MARCA_WIP = /\(wip((?:\s+(?!dd\b)[^\s()]+)*)(?:\s+dd[:\s\-]\s*(\d{4}-\d{2}-\d{2}))?\s*\)/i;
 const horaDe = token => (/^dd:.{10}T(.{5})$/.exec(token) || [])[1] || null;      // la de «dd:…», o null
 /* Identidad de una tarea que está en Google Calendar: «id:» y 8 cifras hexadecimales, en su línea. No se muestra ni se edita. */
 const RE_ID = /(?:^|\s)id:([0-9a-f]{8})(?![\p{L}\p{N}_\-])/u;
@@ -890,10 +899,12 @@ function nuevoArchivo(handle, carpeta, nombre) {
 /* Archivos de cualquier tipo con «(wip)» en el nombre: se listan (sin tareas) y un clic los abre. Los «~$…» son los
    temporales que deja Office mientras el archivo está abierto. */
 const esMarcado = nombre => RE_MARCA_WIP.test(nombre) && !/\.wip$/i.test(nombre) && !nombre.startsWith('~$');
-/* La marca puede llevar vencimiento: «Informe (wip dd 2026-12-31).docx» (también «dd:2026-12-31»). */
+/* La marca puede llevar vencimiento, «Informe (wip dd 2026-12-31).docx» (también «dd-2026-12-31» o «dd:2026-12-31»),
+   y antes, palabras que se muestran como etiquetas del archivo: «Informe (wip scc revisar dd-2026-12-31).docx». */
 const nuevoMarcado = (carpeta, nombre) => {
   const m = RE_MARCA_WIP.exec(nombre);
-  return { nombre, ruta: carpeta.ruta ? carpeta.ruta + '/' + nombre : nombre, vence: (m && m[1]) || null };
+  return { nombre, ruta: carpeta.ruta ? carpeta.ruta + '/' + nombre : nombre, vence: (m && m[2]) || null,
+           palabras: m && m[1] ? m[1].trim().split(/\s+/) : [] };
 };
 
 /* Un «.svg.wip» no tiene tareas: es un logo (un SVG) que se muestra en la fila de su carpeta. Se dibuja como imagen,
@@ -1192,7 +1203,6 @@ async function cargarRaiz(h, op = {}) {
       ' normalizarse pero falta permiso de escritura; se guardarán al conceder el permiso.', 'error');
     if (!archivos.length && !raiz.totalMarcados && !raiz.totalLogos && !op.silencioso) aviso('No se encontraron archivos .wip en «' + h.name + '».');
     if (HOST) recorrerAccesos(raiz);        // los accesos directos, después: lo local ya está a la vista
-    if (puede) sincronizarResponder();      // sin await: no hace esperar a la carga
   } catch (e) {
     console.error(e);
     estado('error', e.message);
@@ -2068,12 +2078,141 @@ function menuEnlace(e, ruta, destino, marcado) {
     { texto: 'Abrir', icono: 'externo', accion: () => abrirEnlace(ruta, destino), desactivado: HOST ? null : SOLO_PROGRAMA },
     { texto: 'Mostrar en el Explorador', icono: 'carpetaAbierta', accion: () => abrirEnlace(ruta, destino, true), desactivado: HOST ? null : SOLO_PROGRAMA },
     '-',
+    marcado && { texto: 'Editar etiquetas…', icono: 'etiqueta', accion: () => editarTagsMarcado(e, marcado), desactivado: HOST ? null : SOLO_PROGRAMA },
     marcado && { texto: 'Quitar «(wip)» del nombre', icono: 'lapiz', accion: () => quitarMarca(ruta), desactivado: HOST ? null : SOLO_PROGRAMA },
     { texto: 'Copiar ruta', icono: 'copiar', accion: () => copiar(rutaEnlace(ruta, destino), 'Ruta copiada') }
   ]);
 }
 
 /* Cambia el nombre en disco; la lista se actualiza con el aviso de Windows. Su tarea «Responder …», si la hay, pasa a enlazar el nombre nuevo. */
+/* ---------- «Editar etiquetas…»: un recuadro con los tags actuales (× quita) y un campo para agregar ----------
+   alGuardar(quedan, nuevos) recibe los que se conservan y los agregados, ya validados y sin repetir. */
+function abrirEditorTags(e, titulo, actuales, alGuardar, enNombre) {
+  cerrarMenu();
+  let lista = actuales.slice();
+  const m = el('div', 'menu editor-tags');
+  m.setAttribute('role', 'dialog');
+  m.append(el('div', 'menu-titulo', titulo));
+  const caja = el('div', 'et-lista');
+  const inp = el('input', 'et-campo');
+  inp.type = 'text';
+  inp.placeholder = 'Agregar: @persona #proyecto !alta';
+  inp.setAttribute('list', 'etSugerencias');
+  const sug = el('datalist');
+  sug.id = 'etSugerencias';
+  for (const x of contarTags().keys()) if (!x.startsWith('vence:')) sug.append(Object.assign(el('option'), { value: x }));
+  const pintar = () => {
+    caja.replaceChildren();
+    if (!lista.length) caja.append(el('span', 'et-vacio', 'Sin etiquetas'));
+    for (const k of lista) {
+      const ch = spanTag(k, false);
+      ch.title = '';
+      const x = el('button', 'et-quitar', '×');
+      x.type = 'button';
+      x.title = 'Quitar ' + k;
+      x.addEventListener('click', ev => { ev.stopPropagation(); lista = lista.filter(y => y !== k); pintar(); inp.focus(); });
+      ch.append(x);
+      caja.append(ch);
+    }
+  };
+  /* Lo escrito en el campo, separado por espacios o comas. null si algo no es válido. */
+  const leerCampo = () => {
+    const r = [];
+    for (let w of inp.value.split(/[\s,]+/).filter(Boolean)) {
+      if (!/^[@#!]/.test(w)) w = tagDePalabra(w);           // como en los nombres: «scc» → @scc si existe, si no #scc
+      if (!RE_NOMBRE_TAG.test(w) || (enNombre && /[\\/:*?"<>|]/.test(w))) {
+        aviso('«' + w + '» no es un tag válido: después de @, # o ! van letras, números, «_», «-»' +
+          (enNombre ? ' o «.»' : ', «/» o «.»') + ', sin espacios.', 'error');
+        return null;
+      }
+      r.push(w);
+    }
+    return r;
+  };
+  const agregar = () => {
+    const r = leerCampo();
+    if (!r) return false;
+    for (const w of r) if (!lista.some(y => y.toLowerCase() === w.toLowerCase())) lista.push(w);
+    inp.value = '';
+    pintar();
+    return true;
+  };
+  const guardar = () => {
+    if (!agregar()) return;
+    cerrarMenu();
+    const antes = new Set(actuales.map(k => k.toLowerCase()));
+    const quedan = lista.filter(k => antes.has(k.toLowerCase()));
+    const nuevos = lista.filter(k => !antes.has(k.toLowerCase()));
+    if (nuevos.length || quedan.length !== actuales.length) alGuardar(quedan, nuevos);
+  };
+  inp.addEventListener('keydown', ev => {
+    if (ev.key === 'Escape') { ev.preventDefault(); cerrarMenu(); return; }
+    ev.stopPropagation();
+    if (ev.key === 'Enter' && !ev.isComposing) { ev.preventDefault(); if (inp.value.trim()) agregar(); else guardar(); }
+    else if (ev.key === 'Backspace' && !inp.value && lista.length) { lista.pop(); pintar(); }
+  });
+  const botones = el('div', 'cal-atajos');
+  const b = (txt, fn, clase) => { const x = el('button', 'cal-atajo' + (clase ? ' ' + clase : ''), txt); x.type = 'button'; x.addEventListener('click', fn); return x; };
+  botones.append(b('Guardar', guardar, 'et-guardar'), b('Cancelar', cerrarMenu));
+  m.append(caja, inp, sug, botones);
+  if (enNombre) m.append(el('div', 'menu-nota', 'Se guardan sin @, # ni ! en el nombre del archivo, dentro de «(wip …)»; ' +
+    'cada palabra toma el tag que ya existe con ese nombre, o queda como #palabra.'));
+  pintar();
+  document.body.append(m);
+  const r = m.getBoundingClientRect();
+  m.style.left = Math.max(4, Math.min(e.clientX, innerWidth - r.width - 4)) + 'px';
+  m.style.top = Math.max(4, Math.min(e.clientY, innerHeight - r.height - 4)) + 'px';
+  menuAbierto = m;
+  inp.focus({ preventScroll: true });
+}
+
+/* Tags escritos en la línea de la tarea, con sus mayúsculas, sin repetir. Los de su encabezado no se editan aquí. */
+function tagsDeLinea(l) {
+  const r = [];
+  for (const m of l.matchAll(RE_TOKEN)) if (m[3] && !r.some(k => k.toLowerCase() === (m[3] + m[4]).toLowerCase())) r.push(m[3] + m[4]);
+  return r;
+}
+
+function editarTagsTarea(e, a, t, esperada) {
+  const actuales = tagsDeLinea(esperada);
+  abrirEditorTags(e, 'Etiquetas de la tarea', actuales, (quedan, nuevos) => {
+    const fuera = actuales.filter(k => !quedan.includes(k)).map(k => k.toLowerCase());
+    mutar(a, { linea: t.linea, esperada }, (L, i) => {
+      let l = L[i];
+      for (const k of fuera) l = cambiarTag(l, k, null);
+      if (nuevos.length) l = l.trimEnd() + ' ' + nuevos.join(' ');
+      if (l === L[i]) return false;
+      L[i] = l;
+    });
+  });
+}
+
+/* En un archivo marcado los tags son las palabras de «(wip …)»: se cambia el nombre en disco. Las palabras van siempre
+   sin @, # ni !: cada una se lee como dice tagDePalabra («scc» → @scc si existe, si no #scc). */
+function editarTagsMarcado(e, x) {
+  const actuales = tagsMarcado(x);
+  abrirEditorTags(e, 'Etiquetas de «' + x.nombre + '»', actuales, async (quedan, nuevos) => {
+    const palabras = x.palabras.filter(p => quedan.includes(tagDePalabra(p))).map(p => p.replace(/^[@#!]/, ''));
+    for (const k of nuevos) {
+      const sin = k.slice(1);
+      if (/^dd\b/i.test(sin)) { aviso('«' + sin + '» no puede ir en el nombre: se leería como la fecha.', 'error'); return; }
+      if (!palabras.some(p => p.toLowerCase() === sin.toLowerCase())) palabras.push(sin);
+    }
+    const m = RE_MARCA_WIP.exec(x.nombre);
+    const resto = m[0].slice(4 + m[1].length, -1).trimEnd();        // « dd-2026-12-31», tal como estaba
+    const marca = m[0].slice(0, 4) + palabras.map(p => ' ' + p).join('') + resto + ')';
+    const nombre = x.nombre.slice(0, m.index) + marca + x.nombre.slice(m.index + m[0].length);
+    if (nombre === x.nombre) return;
+    let nuevo;
+    try { nuevo = await anfitrion('renombrarMarca', { ruta: x.ruta, nombre }); }
+    catch (err) { aviso('No se pudo cambiar el nombre: ' + err.message, 'error'); return; }
+    aviso('Ahora se llama «' + nuevo + '».', 'ok');
+    const carpeta = x.ruta.split('/').slice(0, -1).join('/');
+    const t = buscarTareaDe(x.ruta);
+    if (t) await ajustarTareaResponder(t, (carpeta ? carpeta + '/' : '') + nuevo, null);
+  }, true);
+}
+
 async function quitarMarca(ruta) {
   let nuevo;
   try { nuevo = await anfitrion('quitarMarca', { ruta }); }
@@ -2084,10 +2223,8 @@ async function quitarMarca(ruta) {
   if (x) await ajustarTareaResponder(x, (carpeta ? carpeta + '/' : '') + nuevo, null);
 }
 
-/* ---------- archivos «(wip dd AAAA-MM-DD)»: una tarea «Responder [nombre](archivo) dd:AAAA-MM-DD» ----------
-   Se escribe en el primer .wip de la carpeta del archivo (o de la carpeta de arriba más cercana que tenga uno);
-   si no hay ninguno, se crea «tareas.wip» junto al archivo. Una tarea que ya enlaza el archivo (aunque haya cambiado
-   la fecha de su nombre) no se repite: se le pone al día el enlace y, si sigue pendiente, el vencimiento. */
+/* ---------- tareas que enlazan un archivo «(wip …)» ----------
+   Al quitar la marca del nombre, el enlace de la tarea que apunte al archivo pasa al nombre nuevo. */
 const sinMarca = ruta => ruta.replace(new RegExp('[ _\\-]*' + RE_MARCA_WIP.source, 'gi'), '').trim().toLowerCase();
 
 /* Destino de un enlace (relativo a la carpeta del .wip) → ruta relativa a la raíz, con «/»; null si sale de ella. */
@@ -2143,44 +2280,6 @@ function ajustarTareaResponder({ a, t }, ruta, vence) {
   return mutar(a, { linea: t.linea, esperada }, (L, i) => { L[i] = linea; });
 }
 
-async function wipParaResponder(c) {
-  for (let p = c; p; p = p.padre) {
-    const a = p.archivos.find(x => !x.error);
-    if (a) return a;
-  }
-  const nombre = 'tareas.wip';
-  const h = await c.handle.getFileHandle(nombre, { create: true });
-  const a = nuevoArchivo(h, c, nombre);
-  prepararModelo(a, await leerDisco(h));
-  c.archivos.push(a);
-  c.archivos.sort((x, y) => comparar(x.nombre, y.nombre));
-  S.archivos.push(a);
-  recalcularTotales(S.arbol);
-  return a;
-}
-
-let sincronizando = false, otraVez = false;
-async function sincronizarResponder() {
-  if (sincronizando) { otraVez = true; return; }      // se repite al terminar, con el árbol nuevo
-  if (!S.arbol) return;
-  sincronizando = true;
-  otraVez = false;
-  let creadas = 0;
-  try {
-    for (const c of carpetasDe(S.arbol)) for (const x of c.marcados) {
-      if (!x.vence || !fechaLocal(x.vence)) continue;
-      try {
-        const hay = buscarTareaDe(x.ruta);
-        if (hay) { await ajustarTareaResponder(hay, x.ruta, x.vence); continue; }
-        const a = await wipParaResponder(c);
-        const texto = x.nombre.replace(new RegExp('[ _\\-]*' + RE_MARCA_WIP.source, 'gi'), '').trim();
-        if (await agregarTarea(a, 'Responder [' + texto.replace(/[\[\]]/g, '') + '](' + destinoDesde(a, x.ruta) + ') dd:' + x.vence)) creadas++;
-      } catch (e) { console.error(x.ruta, e); aviso('No se pudo crear la tarea de «' + x.nombre + '»: ' + e.message, 'error'); }
-    }
-  } finally { sincronizando = false; }
-  if (creadas) { render(); aviso(plural(creadas, 'tarea «Responder» creada', 'tareas «Responder» creadas'), 'ok'); }
-  if (otraVez) sincronizarResponder();
-}
 function* carpetasDe(c) {
   yield c;
   for (const s of c.carpetas) yield* carpetasDe(s);
@@ -2234,6 +2333,7 @@ function menuTarea(e, a, t) {
     { texto: t.hecho ? 'Marcar como pendiente' : 'Marcar como completada', icono: 'check', accion: () => alternar(a, t) },
     { texto: 'Editar', icono: 'lapiz', accion: () => abrirEntrada({ tipo: 'editar', ruta: a.ruta, linea: t.linea, esperada, valor: t.texto, original: t.texto }) },
     { texto: t.vence ? 'Cambiar el vencimiento…' : 'Agregar vencimiento…', icono: 'calendario', accion: () => abrirCalendario(e, a, t, null) },
+    { texto: 'Editar etiquetas…', icono: 'etiqueta', accion: () => editarTagsTarea(e, a, t, esperada) },
     { texto: 'Agregar subtarea', icono: 'subtarea', accion: () => {
       S.plegados.delete(clave('t', a.ruta + ':' + t.texto)); guardarPlegados();
       abrirEntrada({ tipo: 'sub', ruta: a.ruta, linea: t.linea, esperada, valor: '' });
@@ -2349,19 +2449,24 @@ function pintarTexto(texto, hecho, ruta) {
       else if (!hecho) s.classList.add(n < 0 ? 'vencida' : n === 0 ? 'hoy' : n <= 7 ? 'pronto' : 'futura');
       frag.append(s);
     } else {
-      const tag = m[3] + m[4], k = tag.toLowerCase();
-      const s = el('span', 'tag tag-' + { '@': 'at', '#': 'hash', '!': 'prio' }[m[3]], tag);
-      if (PRIORIDAD[k]) s.classList.add('prio-' + PRIORIDAD[k]);
-      if (S.etiquetas.has(k)) s.classList.add('activa');
-      s.title = 'Filtrar por ' + tag + '\nClic derecho: renombrar o quitar en todos los archivos';
-      s.addEventListener('click', e => { e.stopPropagation(); alternarEtiqueta(k); });
-      s.addEventListener('contextmenu', e => { e.preventDefault(); e.stopPropagation(); editarTag(k); });
-      frag.append(s);
+      frag.append(spanTag(m[3] + m[4], true));
     }
     i = m.index + m[0].length;
   }
   if (i < texto.length) frag.append(texto.slice(i));
   return frag;
+}
+
+/* Un tag clicable: filtra por él. Con «editable», clic derecho lo renombra o lo quita en los .wip. */
+function spanTag(tag, editable) {
+  const k = tag.toLowerCase();
+  const s = el('span', 'tag tag-' + { '@': 'at', '#': 'hash', '!': 'prio' }[tag[0]], tag);
+  if (PRIORIDAD[k]) s.classList.add('prio-' + PRIORIDAD[k]);
+  if (S.etiquetas.has(k)) s.classList.add('activa');
+  s.title = 'Filtrar por ' + tag + (editable ? '\nClic derecho: renombrar o quitar en todos los archivos' : '');
+  s.addEventListener('click', e => { e.stopPropagation(); alternarEtiqueta(k); });
+  if (editable) s.addEventListener('contextmenu', e => { e.preventDefault(); e.stopPropagation(); editarTag(k); });
+  return s;
 }
 
 /* =====================================================================
@@ -2389,6 +2494,8 @@ function contarTags() {
     for (const k of etiquetasDe(t)) sumar(k, t, a);
     if (t.estadoVence) sumar(t.estadoVence, t, a);
   }
+  if (S.arbol) for (const c of carpetasDe(S.arbol)) for (const x of c.marcados)      // los archivos «(wip …)» cuentan como pendientes
+    for (const k of tagsMarcado(x)) sumar(k, { hecho: false }, x);
   for (const k of S.etiquetas) if (!m.has(k)) m.set(k, { k, total: 0, pend: 0, archivos: new Set() });
   return m;
 }
@@ -2852,10 +2959,30 @@ function filaCarpeta(c, prof, k, plegado, logos) {
   return fila;
 }
 
-/* Un archivo marcado no tiene etiquetas: la búsqueda lo encuentra por su ruta y los filtros por etiqueta lo ocultan,
-   salvo los de vencimiento si la marca lleva fecha. */
-const marcadoVisible = (x, f) => f.tags.every(k => k.startsWith('vence:') && estadoMarcado(x) === k)
+/* Un archivo marcado: la búsqueda lo encuentra por su ruta; los filtros, por las etiquetas y la fecha de su marca. */
+const marcadoVisible = (x, f) => f.tags.every(k => k.startsWith('vence:') ? estadoMarcado(x) === k : tagsMarcado(x).includes(k))
   && f.terms.every(t => norm(x.ruta).includes(t));
+
+/* Palabras de la marca → tags. «@scc», «#acme» o «!alta» van tal cual. Una palabra sin signo toma el tag de las tareas
+   que se llama igual («scc» → «@scc» si alguna tarea lo usa; si hay varios, @ antes que # y que !), o la prioridad
+   («alta» → «!alta»); si no, «#palabra». El índice de tags se rehace en cada render(). */
+let indiceTags = null;
+function tagsMarcado(x) {
+  return [...new Set(x.palabras.map(tagDePalabra))];
+}
+function tagDePalabra(p) {
+  const w = p.toLowerCase();
+  if (/^[@#!]./.test(w)) return w;
+  if (!indiceTags) {
+    indiceTags = new Map();
+    const rango = k => '@#!'.indexOf(k[0]);
+    for (const a of S.archivos) for (const t of a.tareas) for (const k of etiquetasDe(t)) {
+      const n = k.slice(1), y = indiceTags.get(n);
+      if (!y || rango(k) < rango(y)) indiceTags.set(n, k);
+    }
+  }
+  return indiceTags.get(w) || (PRIORIDAD['!' + w] ? '!' + w : '#' + w);
+}
 const estadoMarcado = x => x.vence ? estadoVence(x.vence) : null;
 
 function cajaLogos(c) {
@@ -2879,10 +3006,13 @@ function cajaLogos(c) {
 
 function filaMarcado(x, prof) {
   const fila = crearFila('f-marcado', prof);
-  const nombre = enlaceArchivo(x.nombre, x.ruta, x.nombre);
+  /* Se muestra sin la marca: sus palabras y su fecha ya van al lado. El nombre completo, al pasar el ratón. */
+  const visible = x.nombre.replace(new RegExp('[ _\\-]*' + RE_MARCA_WIP.source, 'gi'), '').trim() || x.nombre;
+  const nombre = enlaceArchivo(visible, x.ruta, x.nombre);
   nombre.querySelector('svg').remove();
   nombre.classList.add('nombre');
   fila.append(el('span', 'caret vacio'), iconoArchivo(tipoArchivo(x.nombre)), nombre);
+  for (const k of tagsMarcado(x)) fila.append(spanTag(k, false));
   if (x.vence) {
     const s = el('span', 'vence');
     s.append(icono('calendario', 'ico-vence'), x.vence);
@@ -2891,7 +3021,7 @@ function filaMarcado(x, prof) {
     s.classList.add(n == null ? 'invalida' : n < 0 ? 'vencida' : n === 0 ? 'hoy' : n <= 7 ? 'pronto' : 'futura');
     fila.append(s);
   }
-  fila.addEventListener('contextmenu', e => { e.stopPropagation(); menuEnlace(e, x.ruta, x.nombre, true); }, true);      // antes que el del enlace
+  fila.addEventListener('contextmenu', e => { e.stopPropagation(); menuEnlace(e, x.ruta, x.nombre, x); }, true);      // antes que el del enlace
   return fila;
 }
 
@@ -2965,8 +3095,8 @@ function portada() {
   d.append(el('p', '', '«[texto](ruta)» enlaza un archivo o una carpeta, con ruta absoluta o relativa a la carpeta del .wip; si lleva ' +
     'espacios, entre < >: «[Planilla](<D:\\Mis datos\\cargas 2026.xlsx>)».'));
   d.append(el('p', '', 'Los archivos de cualquier tipo con «(wip)» en el nombre, como «Informe (wip).docx», también se listan; un clic los abre. ' +
-    'Con vencimiento, «Informe (wip dd 2026-12-31).docx», se agrega sola la tarea «Responder [Informe.docx](…) dd:2026-12-31» ' +
-    'en el .wip de su carpeta (o en un «tareas.wip» nuevo).'));
+    'Las palabras de la marca son sus etiquetas y «dd» su vencimiento: «Informe (wip scc revisar dd-2026-12-31).docx». ' +
+    'Una palabra sin signo toma el tag de las tareas que se llama igual (@scc, !alta…); si no hay ninguno, queda como #palabra.'));
   d.append(el('p', '', 'Una línea que empieza por «>» es un comentario de la tarea de arriba. Un archivo «.svg.wip» es un logo, que se muestra junto al nombre de su carpeta.'));
   d.append(el('p', '', 'Atajos: «/» busca · clic selecciona una tarea; ↑ ↓ cambian la selección · Ctrl+↑ Ctrl+↓ la mueven · ' +
     'Ctrl+→ la indenta · Ctrl+← la desindenta · arrastrarla con el mouse la mueve (al centro de otra tarea: queda como su subtarea) · Espacio la marca · Supr la elimina (Ctrl+Z la recupera) · Enter o F2 (o doble clic) la edita · Esc cancela · ' +
@@ -3127,6 +3257,7 @@ window.addEventListener('resize', () => {
 });
 
 function render() {
+  indiceTags = null;                  // los tags de las tareas pudieron cambiar
   cerrarMenu();                       // sus acciones apuntan a la vista anterior
   validarEntrada();
   validarSeleccion();
