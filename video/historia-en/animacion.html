@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>WIP Folders · story (EN)</title>
+<style>
+:root {
+  --bg0: #0d1220; --bg1: #16203a;
+  --panel: #ffffff; --fg: #1c1e22; --muted: #6a707a; --line: #e3e4e7; --hover: #f1f2f4;
+  --accent: #2f6fde; --accent-bg: #e6eefc; --ok: #1f8a4c; --ok-bg: #e5f4ea;
+  --warn: #a96400; --warn-bg: #fdf1dc; --err: #c53030; --err-bg: #fde8e8; --done: #9a9fa7;
+  --at: #7b3fd0; --at-bg: #f0e9fc; --hash: #0e7a88; --hash-bg: #e1f3f5;
+  --date: #565f6d; --date-bg: #edeff2; --folder: #c28a2c;
+  --font: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+  --mono: "Cascadia Code", "Cascadia Mono", Consolas, monospace;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; font-family: var(--font); }
+#stage { position: absolute; inset: 0; overflow: hidden;
+  background: radial-gradient(1400px 900px at 30% 20%, #1d2b4d 0%, var(--bg1) 45%, var(--bg0) 100%); }
+#grid { position: absolute; inset: -60px; opacity: .22;
+  background-image: linear-gradient(rgba(255,255,255,.06) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.06) 1px, transparent 1px);
+  background-size: 60px 60px; }
+.scene { position: absolute; inset: 0; display: none; }
+.abs { position: absolute; }
+.h1 { position: absolute; left: 0; right: 0; top: 64px; text-align: center; color: #fff; font-size: 58px; font-weight: 700; letter-spacing: -.5px; }
+.h1 em { font-style: normal; color: #7fa8f7; }
+.h2 { color: #b9c3d6; font-size: 30px; font-weight: 400; }
+
+/* menú contextual */
+.menu { position: absolute; background: #f9f9fb; border-radius: 10px; padding: 6px; box-shadow: 0 16px 40px rgba(0,0,0,.4), 0 0 0 1px rgba(0,0,0,.08); color: #1c1e22; z-index: 20; }
+.mit { height: 46px; display: flex; align-items: center; justify-content: space-between; padding: 0 16px; border-radius: 6px; font-size: 20px; }
+.mit.on { background: #e3e8f2; }
+.mit .flecha { color: #6a707a; font-size: 24px; }
+.msep { height: 1px; background: #e0e2e6; margin: 4px 6px; }
+/* resaltado del editor claro */
+.lt-h { font-weight: 700; } .lt-box { color: #2f6fde; } .lt-done { color: #1f8a4c; } .lt-at { color: #7b3fd0; }
+.lt-hash { color: #0e7a88; } .lt-prio { color: #c53030; font-weight: 600; } .lt-dd { color: #a96400; } .lt-x { color: #9a9fa7; }
+.ln-l { color: #b4b9c2; display: inline-block; width: 30px; text-align: right; margin-right: 20px; }
+/* subtítulos */
+#subs { position: absolute; left: 50%; bottom: 34px; transform: translateX(-50%); width: max-content; max-width: 1700px; text-align: center;
+  color: #fff; font-size: 34px; line-height: 1.3; padding: 8px 22px; border-radius: 10px; background: rgba(5,8,16,.72); font-weight: 500; }
+
+/* tarjetas */
+.card { position: absolute; background: var(--panel); border-radius: 18px; box-shadow: 0 30px 80px rgba(0,0,0,.45), 0 0 0 1px rgba(255,255,255,.04); overflow: hidden; color: var(--fg); }
+.tbar { height: 46px; display: flex; align-items: center; gap: 9px; padding: 0 18px; border-bottom: 1px solid var(--line); background: #f7f7f8; font-size: 18px; color: var(--muted); }
+.dot { width: 13px; height: 13px; border-radius: 50%; background: #d9dbe0; }
+
+/* notas del caos */
+.note { position: absolute; padding: 18px 22px; border-radius: 10px; font-size: 26px; font-weight: 600; box-shadow: 0 18px 40px rgba(0,0,0,.4); white-space: nowrap; }
+.note small { display: block; font-size: 17px; font-weight: 500; opacity: .7; margin-bottom: 4px; }
+
+/* explorador */
+.ex-row { display: flex; align-items: center; gap: 14px; height: 52px; padding: 0 24px; font-size: 24px; color: var(--fg); position: absolute; left: 0; right: 0; }
+.ico { width: 30px; height: 30px; flex: none; display: grid; place-items: center; }
+
+/* editor */
+.editor { background: #1b1f27; color: #d6dae2; font-family: var(--mono); font-size: 27px; line-height: 50px; padding: 22px 34px; white-space: pre; }
+.editor .ln { color: #4d5566; display: inline-block; width: 40px; text-align: right; margin-right: 26px; }
+.tk-h { color: #f2f4f8; font-weight: 700; }
+.tk-box { color: #8fb4ff; }
+.tk-done { color: #6fd39b; }
+.tk-at { color: #c5a3ff; }
+.tk-hash { color: #5fd0dc; }
+.tk-prio { color: #ff8b8b; }
+.tk-dd { color: #ffc56b; }
+.tk-x { color: #7d8594; }
+.glow { border-radius: 6px; }
+.callout { position: absolute; display: flex; align-items: center; gap: 16px; color: #fff; font-size: 27px; font-weight: 600; }
+.callout code { font-family: var(--mono); font-size: 25px; padding: 4px 12px; border-radius: 8px; background: rgba(255,255,255,.1); color: #fff; }
+
+/* app */
+.app-h { display: flex; align-items: center; gap: 12px; height: 64px; padding: 0 22px; border-bottom: 1px solid var(--line); font-size: 19px; }
+.marca { font-weight: 700; font-size: 22px; display: flex; align-items: center; gap: 10px; }
+.marca span { color: var(--accent); }
+.pill { display: inline-flex; gap: 6px; border-radius: 999px; padding: 0 13px; line-height: 32px; background: var(--hover); color: var(--muted); font-size: 18px; }
+.pill b { font-weight: 700; }
+.btn { border: 1px solid var(--line); border-radius: 8px; padding: 4px 14px; font-size: 18px; background: #fff; color: var(--fg); }
+.search { flex: 1; height: 40px; border: 1px solid var(--line); border-radius: 9px; display: flex; align-items: center; padding: 0 14px; font-size: 19px; color: var(--muted); background: #fff; }
+.search.on { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-bg); color: var(--fg); }
+.chipbar { display: flex; gap: 10px; padding: 10px 22px; border-bottom: 1px solid var(--line); font-size: 17px; }
+.fchip { border: 1px solid var(--line); border-radius: 999px; padding: 3px 14px; color: var(--muted); }
+.fchip.on { background: var(--err-bg); color: var(--err); border-color: transparent; font-weight: 600; }
+.row { position: absolute; left: 0; right: 0; height: 38px; display: flex; align-items: center; gap: 10px; font-size: 21px; white-space: nowrap; overflow: hidden; border-radius: 8px; }
+.row .tw { width: 16px; color: var(--muted); font-size: 14px; text-align: center; }
+.cb { width: 21px; height: 21px; border: 2px solid #b4b9c2; border-radius: 5px; flex: none; position: relative; background: #fff; }
+.cb.on { background: var(--ok); border-color: var(--ok); }
+.cb.on::after { content: ""; position: absolute; left: 5px; top: 1px; width: 6px; height: 11px; border: solid #fff; border-width: 0 3px 3px 0; transform: rotate(45deg); }
+.row.done .txt { color: var(--done); text-decoration: line-through; }
+.c { display: inline-block; border-radius: 6px; padding: 0 8px; font-size: 18px; line-height: 27px; margin-left: 6px; text-decoration: none; }
+.c-at { color: var(--at); background: var(--at-bg); }
+.c-hash { color: var(--hash); background: var(--hash-bg); }
+.c-alta { color: var(--err); background: var(--err-bg); font-weight: 600; }
+.c-date { color: var(--date); background: var(--date-bg); }
+.c-hoy { color: var(--warn); background: var(--warn-bg); font-weight: 600; }
+.c-venc { color: var(--err); background: var(--err-bg); font-weight: 600; }
+.cnt { color: var(--muted); font-size: 17px; margin-left: 8px; }
+.fname { font-weight: 600; }
+#cursor { position: absolute; width: 34px; height: 34px; z-index: 50; filter: drop-shadow(0 3px 4px rgba(0,0,0,.4)); }
+
+/* calendario y teléfono */
+.cal-grid { position: absolute; left: 70px; right: 18px; top: 106px; bottom: 18px; }
+.cal-col { position: absolute; top: 0; bottom: 0; border-left: 1px solid var(--line); }
+.cal-hr { position: absolute; left: -70px; right: 0; border-top: 1px solid var(--line); font-size: 15px; color: var(--muted); padding-left: 10px; }
+.cal-day { position: absolute; top: 56px; text-align: center; font-size: 17px; color: var(--muted); }
+.cal-day b { display: block; font-size: 26px; color: var(--fg); }
+.evt { position: absolute; border-radius: 9px; background: #3f7fe8; color: #fff; font-size: 16px; font-weight: 600; padding: 7px 10px; line-height: 1.25; box-shadow: 0 6px 16px rgba(47,111,222,.35); }
+.phone { position: absolute; border-radius: 46px; background: #0b0d12; padding: 14px; box-shadow: 0 30px 80px rgba(0,0,0,.55), 0 0 0 2px #2a2f3a; }
+.screen { position: relative; width: 100%; height: 100%; border-radius: 34px; overflow: hidden; background: linear-gradient(160deg, #3b5998, #6b4fa0 60%, #b86a8e); }
+.notif { position: absolute; left: 12px; right: 12px; border-radius: 20px; background: rgba(250,250,252,.93); padding: 14px 16px; color: #111; font-size: 17px; line-height: 1.3; }
+.notif .app { font-size: 14px; color: #555; display: flex; align-items: center; gap: 7px; margin-bottom: 4px; }
+
+.badge { display: inline-flex; align-items: center; gap: 12px; padding: 14px 26px; border-radius: 999px; background: rgba(255,255,255,.08); color: #e6ebf5; font-size: 27px; border: 1px solid rgba(255,255,255,.12); }
+.badge i { width: 12px; height: 12px; border-radius: 50%; background: #7fa8f7; display: inline-block; }
+</style>
+</head>
+<body>
+<div id="stage"><div id="grid"></div></div>
+<div id="subs"></div>
+<script src="timeline.js"></script>
+<script>
+/* ===== utilidades ===== */
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const lin = (t, a, b) => clamp((t - a) / (b - a));
+const eo = x => 1 - Math.pow(1 - x, 3);
+const eio = x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+const back = x => { const c1 = 1.5, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); };
+const P = (t, a, d = .6, e = eo) => e(lin(t, a, a + d));
+const mix = (a, b, k) => a + (b - a) * k;
+const stage = document.getElementById('stage');
+function el(tag, cls, html, parent, style) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (html != null) e.innerHTML = html;
+  if (style) Object.assign(e.style, style);
+  (parent || stage).appendChild(e);
+  return e;
+}
+const pos = (e, x, y, s = 1, o = 1, r = 0) => { e.style.transform = `translate(${x}px,${y}px) rotate(${r}deg) scale(${s})`; e.style.opacity = o; };
+const typed = (text, t, a, cps) => text.slice(0, Math.max(0, Math.floor((t - a) * cps)));
+const caret = t => (Math.floor(t * 2.2) % 2 ? '' : '<span style="border-left:2px solid currentColor;margin-left:1px"></span>');
+
+/* iconos */
+const IC = {
+  folder: '<svg width="28" height="28" viewBox="0 0 24 24"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5h4.6l2 2h8.4A1.5 1.5 0 0 1 21 8.5v9A1.5 1.5 0 0 1 19.5 19h-15A1.5 1.5 0 0 1 3 17.5z" fill="#d9a54a"/><path d="M3 9h18v8.5a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z" fill="#e8b85c"/></svg>',
+  wip: '<svg width="26" height="26" viewBox="0 0 24 24"><rect x="4" y="2.5" width="16" height="19" rx="3" fill="#2f6fde"/><path d="M7.5 9.5l1.8 1.8 3.4-3.6" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/><rect x="7.5" y="14" width="9" height="2" rx="1" fill="#cfe0ff"/></svg>',
+  doc: c => `<svg width="26" height="26" viewBox="0 0 24 24"><path d="M6 2.5h8l5 5V20a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 20V4A1.5 1.5 0 0 1 6.5 2.5z" fill="${c}"/><path d="M14 2.5V7.5h5" fill="rgba(255,255,255,.45)"/></svg>`,
+  word: '<svg width="26" height="26" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3" fill="#2b579a"/><text x="12" y="16.5" font-size="11" font-weight="700" text-anchor="middle" fill="#fff" font-family="Segoe UI">W</text></svg>',
+  cal: '<svg width="16" height="16" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="3" fill="#4285f4"/><rect x="3" y="4" width="18" height="5" rx="2" fill="#1a5fd0"/><text x="12" y="18.5" font-size="9" font-weight="700" text-anchor="middle" fill="#fff" font-family="Segoe UI">31</text></svg>',
+  cursor: '<svg width="34" height="34" viewBox="0 0 24 24"><path d="M5 3l14 8.2-6.3 1.4L9.6 19z" fill="#fff" stroke="#111" stroke-width="1.4" stroke-linejoin="round"/></svg>'
+};
+
+/* ===== línea de tiempo ===== */
+const TL = window.TIMELINE;          // [{id, inicio, dur, voz, texto}]
+const ESC = {};
+TL.forEach(s => ESC[s.id] = s);
+const scenes = [];
+function scene(ids, build) {
+  const root = el('div', 'scene');
+  const first = ESC[ids[0]], last = ESC[ids[ids.length - 1]];
+  const s = { root, inicio: first.inicio, fin: last.inicio + last.dur, ids };
+  s.update = build(root, s);
+  scenes.push(s);
+}
+
+/* Carpeta del proyecto, la misma en todo el video. */
+const CARPETA = 'Launch 2027';
+const FILAS_EX = [[IC.folder, 'contracts'], [IC.folder, 'design'], [IC.folder, 'press'], [IC.doc('#d24726'), 'Presentation.pptx'], [IC.doc('#1f8a4c'), 'Budget.xlsx']];
+function explorador(root, EX) {
+  const ex = el('div', 'card', '', root, { left: `${EX.x}px`, top: `${EX.y}px`, width: `${EX.w}px`, height: `${EX.h}px` });
+  el('div', 'tbar', `<span class="dot"></span><span class="dot"></span><span class="dot"></span><span style="margin-left:12px">Documents › ${CARPETA}</span>`, ex);
+  FILAS_EX.forEach(([ic, n], i) => el('div', 'ex-row', `<span class="ico">${ic}</span><span>${n}</span>`, ex, { top: `${64 + i * 58}px` }));
+  return ex;
+}
+function moverCursor(pts, t) {
+  let cx = pts[0][1], cy = pts[0][2];
+  for (let i = 1; i < pts.length; i++) {
+    const [ta, xa, ya] = pts[i - 1], [tb, xb, yb] = pts[i];
+    if (t >= tb) { cx = xb; cy = yb; continue; }
+    if (t > ta) { const k = eio(lin(t, Math.max(ta, tb - .5), tb)); cx = mix(xa, xb, k); cy = mix(ya, yb, k); }
+    break;
+  }
+  return [cx, cy];
+}
+
+/* ===== 1. trabajando en una carpeta ===== */
+scene(['trabajo'], root => {
+  const h = el('div', 'h1', 'You’re working <em>in your folder</em>', root);
+  const ex = explorador(root, { x: 140, y: 210, w: 1000, h: 640 });
+  const doc = el('div', 'card', '', root, { left: '1060px', top: '300px', width: '700px', height: '420px', borderRadius: '10px' });
+  el('div', 'tbar', '<span style="color:var(--fg)">Presentation.pptx</span>', doc);
+  el('div', 'abs', '', doc, { left: '40px', top: '80px', right: '40px', bottom: '40px', borderRadius: '8px', background: 'linear-gradient(135deg,#ffe2d6,#ffd0bd)' });
+  el('div', 'abs', 'Launch<br>2027', doc, { left: '80px', top: '150px', fontSize: '54px', fontWeight: '800', color: '#a3361a', lineHeight: '1.05' });
+  const nota = el('div', 'note', '<small>Don’t forget…</small>Call the printer', root, { background: '#ffe27a', color: '#3d3200', left: '0', top: '0' });
+  return t => {
+    pos(h, 0, mix(-30, 0, P(t, .1, .7)), 1, P(t, .1, .7));
+    pos(ex, mix(-40, 0, P(t, 0, .7)), 0, 1, P(t, 0, .6));
+    pos(doc, mix(40, 0, P(t, .3, .7)), 0, 1, P(t, .3, .6));
+    const k = P(t, 2.4, .6, back);
+    pos(nota, 1260 + Math.sin(t * 1.4) * 6, 250 + (1 - k) * 40 + Math.cos(t * 1.2) * 6, mix(.6, 1, k), Math.min(1, k), -5);
+  };
+});
+
+/* ===== 2 y 3. crear el .wip con el botón derecho, y escribir las tareas en el editor que se abre ===== */
+scene(['crear', 'editar'], root => {
+  const DC = ESC.crear.dur;
+  const hA = el('div', 'h1', 'Right-click: <em>New › Tasks (.wip)</em>', root);
+  const hB = el('div', 'h1', 'Plain text, <em>standard to-do syntax</em>', root);
+  const EX = { x: 140, y: 210, w: 1000, h: 640 };
+  const ex = explorador(root, EX);
+  ex.style.transformOrigin = '0 0';
+  const nuevoF = el('div', 'ex-row', `<span class="ico">${IC.wip}</span><span style="font-weight:600">To-do.wip</span>`, ex, { top: `${64 + 5 * 58}px` });
+  // menú contextual de Windows 11 y su submenú «Nuevo»
+  const IT = 46;
+  const M = { x: 600, y: 470, w: 300 };
+  const items = ['View', 'Sort by', 'Refresh', '-', 'Undo', '-', 'New', '-', 'Properties'];
+  const menu = el('div', 'menu', '', root, { left: `${M.x}px`, top: `${M.y}px`, width: `${M.w}px` });
+  let yy = 6; const itemY = {};
+  items.forEach(t => {
+    if (t === '-') { el('div', 'msep', '', menu); yy += 9; return; }
+    itemY[t] = yy; yy += IT;
+    el('div', 'mit', `<span>${t}</span>${['View', 'Sort by', 'New'].includes(t) ? '<span class="flecha">›</span>' : ''}`, menu).dataset.t = t;
+  });
+  const S = { x: M.x + M.w - 6, y: M.y + itemY['New'] - 6, w: 380 };
+  const subs = [[IC.folder, 'Folder'], [IC.doc('#8a93a3'), 'Shortcut'], ['-'], [IC.wip, 'Tasks (.wip)'], [IC.word, 'Microsoft Word Document'], [IC.doc('#8a93a3'), 'Text Document']];
+  const sub = el('div', 'menu', '', root, { left: `${S.x}px`, top: `${S.y}px`, width: `${S.w}px` });
+  let sy = 6, tareasY = 0;
+  subs.forEach(([ic, t]) => {
+    if (ic === '-') { el('div', 'msep', '', sub); sy += 9; return; }
+    if (t === 'Tasks (.wip)') tareasY = sy;
+    sy += IT;
+    el('div', 'mit', `<span class="ico" style="width:26px;height:26px">${ic}</span><span>${t}</span>`, sub, { justifyContent: 'flex-start', gap: '12px' }).dataset.t = t;
+  });
+  // ventana «New .wip file» de WipFolders.exe
+  const dlg = el('div', 'card', '', root, { left: '360px', top: '400px', width: '540px', height: '220px', borderRadius: '10px' });
+  el('div', 'tbar', '<img src="../logo.png" width="22" height="22"><span style="color:var(--fg)">New .wip file</span>', dlg, { background: '#fff', borderBottom: 'none' });
+  el('div', 'abs', 'Name and title:', dlg, { left: '24px', top: '58px', fontSize: '19px' });
+  const campo = el('div', 'abs', '', dlg, { left: '24px', top: '90px', right: '24px', height: '40px', border: '2px solid #2f6fde', borderRadius: '5px', padding: '4px 10px', fontSize: '20px' });
+  const crear = el('div', 'abs btn', 'Create', dlg, { left: '250px', top: '158px', width: '124px', textAlign: 'center', borderColor: '#2f6fde', borderWidth: '2px' });
+  el('div', 'abs btn', 'Cancel', dlg, { left: '390px', top: '158px', width: '124px', textAlign: 'center' });
+
+  // el editor que se abre: primero pequeño, luego crece y en él se escriben las tareas
+  const ED_A = { x: 1170, y: 230, w: 640, h: 400 }, ED_B = { x: 600, y: 200, w: 900, h: 660 };
+  const ed = el('div', 'card', '', root, { borderRadius: '10px' });
+  el('div', 'tbar', '<span style="color:var(--fg)">To-do.wip — your text editor</span>', ed);
+  const edTxt = el('div', 'abs', '', ed, { left: '20px', top: '64px', right: '16px', fontFamily: 'var(--mono)', fontSize: '22px', lineHeight: '46px', whiteSpace: 'pre', color: '#1c1e22' });
+  const L = [
+    { pre: '# To-do', preHtml: '<span class="lt-h"># To-do</span>', plain: '# To-do #launch',
+      html: '<span class="lt-h"># To-do</span> <span class="lt-hash g-hash">#launch</span>' },
+    { pre: '', preHtml: '', plain: '', html: '' },
+    { pre: '- [ ] First task', preHtml: '<span class="lt-box">- [ ]</span> First task', plain: '- [ ] Call the printer @marta !high dd:2026-12-15',
+      html: '<span class="lt-box g-box">- [ ]</span> Call the printer <span class="lt-at g-at">@marta</span> <span class="lt-prio g-prio">!high</span> <span class="lt-dd g-dd">dd:2026-12-15</span>' },
+    { plain: '- [ ] Review the agency contract', html: '<span class="lt-box g-box">- [ ]</span> Review the agency contract' },
+    { plain: '    - [ ] Ask for the final version', html: '<span class="g-sub">    </span><span class="lt-box g-box">- [ ]</span> Ask for the final version' },
+    { plain: '- [ ] Press demo @diego dd:2026-12-17T10:00',
+      html: '<span class="lt-box g-box">- [ ]</span> Press demo <span class="lt-at g-at">@diego</span> <span class="lt-dd g-dd">dd:2026-12-17T10:00</span>' },
+    { plain: '- [x] Book the room', html: '<span class="lt-done g-box">- [x]</span> <span class="lt-x">Book the room</span>' }
+  ];
+  const esc = x => x.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  const CPS = 60;
+  let acc = .7;                                    // en tiempo de la segunda parte
+  L.forEach(l => {
+    const pre = l.pre || '';
+    let c = 0; while (c < pre.length && pre[c] === l.plain[c]) c++;
+    l.comun = c;
+    l.inicio = acc;
+    if (l.plain.length > c) acc += (l.plain.length - c) / CPS + .14;
+  });
+  const lines = L.map(() => el('div', '', '', edTxt));
+  const callouts = [
+    ['box', '- [ ]', 'checkboxes', 4.8], ['sub', '⇥', 'subtasks', 5.7], ['at', '@marta', 'people', 6.9],
+    ['hash', '#launch', 'projects', 7.6], ['prio', '!high', 'priorities', 8.6], ['dd', 'dd:', 'due dates', 9.4]
+  ];
+  const cos = callouts.map(([g, code, txt], i) => el('div', 'callout', `<code>${code}</code><span>${txt}</span>`, root, { left: '1540px', top: `${240 + i * 92}px`, fontSize: '25px' }));
+
+  const cur = el('div', '', IC.cursor, root); cur.id = 'cursor';
+  const T = { clic: .7, nuevo: 1.4, tareas: 2.0, elige: 2.5, dlg: 2.7, escribe: 3.0, crear: 3.9, archivo: 4.1, editor: 4.3 };
+  const pts = [
+    [-1e9, 980, 860], [T.clic, M.x, M.y], [T.nuevo, M.x + 120, M.y + itemY['New'] + 22], [T.tareas - .25, S.x + 60, S.y + tareasY + 22],
+    [T.elige, S.x + 150, S.y + tareasY + 22], [T.crear, 360 + 312, 400 + 178], [T.editor + .4, 360 + 312, 400 + 178], [T.editor + 1.4, 1500, 900]
+  ];
+  return t => {
+    const u = t - DC;
+    pos(hA, 0, mix(-30, 0, P(t, .1, .7)), 1, P(t, .1, .7) * (1 - P(u, -.3, .3)));
+    pos(hB, 0, mix(-30, 0, P(u, .1, .6)), 1, P(u, .1, .6));
+    // el explorador se aparta a la izquierda cuando el editor crece
+    const gk = P(u, 0, .8, eio);
+    pos(ex, mix(-40, 0, P(t, 0, .7)) + mix(0, 40 - EX.x, gk), mix(0, 300 - EX.y, gk), mix(1, .5, gk), P(t, 0, .6) * mix(1, .7, gk));
+    const mk = t >= T.clic && t < T.elige + .1 ? P(t, T.clic, .18) : 0;
+    pos(menu, 0, (1 - mk) * -8, 1, mk);
+    const sk = t >= T.nuevo + .1 && t < T.elige + .1 ? P(t, T.nuevo + .1, .18) : 0;
+    pos(sub, (1 - sk) * -8, 0, 1, sk);
+    menu.querySelectorAll('.mit').forEach(m => m.classList.toggle('on', m.dataset.t === 'New' && t >= T.nuevo));
+    sub.querySelectorAll('.mit').forEach(m => m.classList.toggle('on', m.dataset.t === 'Tasks (.wip)' && t >= T.tareas));
+    const dk = t >= T.dlg && t < T.crear + .15 ? P(t, T.dlg, .25, back) : 0;
+    pos(dlg, 0, 0, mix(.92, 1, Math.min(1, dk)), Math.min(1, dk));
+    campo.innerHTML = t < T.escribe ? '<span style="background:#2f6fde;color:#fff;padding:0 2px">Tasks</span>' : typed('To-do', t, T.escribe, 12) + caret(t);
+    crear.style.background = Math.abs(t - T.crear) < .12 ? '#dbe7fb' : '#fff';
+    const fk = P(t, T.archivo, .4, back);
+    nuevoF.style.opacity = Math.min(1, fk);
+    nuevoF.style.transform = `translateX(${(1 - fk) * 30}px)`;
+    nuevoF.style.background = `rgba(47,111,222,${.16 * P(t, T.archivo, .3)})`;
+    // editor: aparece y luego crece
+    Object.assign(ed.style, { left: `${mix(ED_A.x, ED_B.x, gk)}px`, top: `${mix(ED_A.y, ED_B.y, gk)}px`, width: `${mix(ED_A.w, ED_B.w, gk)}px`, height: `${mix(ED_A.h, ED_B.h, gk)}px` });
+    pos(ed, mix(40, 0, P(t, T.editor, .5)), 0, 1, P(t, T.editor, .5));
+    // texto: lo que trae el archivo nuevo, y lo que se escribe
+    let ultima = -1;
+    L.forEach((l, i) => {
+      const num = `<span class="ln-l">${i + 1}</span>`;
+      if (l.pre == null && u < l.inicio) { lines[i].innerHTML = ''; return; }
+      if (u < l.inicio) {
+        const sel = l.pre.length > l.comun && u > l.inicio - .45;
+        lines[i].innerHTML = num + (sel ? `${esc(l.pre.slice(0, l.comun))}<span style="background:#cfe0ff">${esc(l.pre.slice(l.comun))}</span>` : l.preHtml);
+        if (l.pre) ultima = Math.max(ultima, i);
+        return;
+      }
+      const n = Math.floor((u - l.inicio) * CPS);
+      const txt = l.plain.slice(0, l.comun + n);
+      lines[i].innerHTML = num + (l.comun + n < l.plain.length ? esc(txt) : l.html);
+      ultima = i;
+    });
+    if (ultima >= 0 && u < 12) lines[ultima].innerHTML += caret(t);
+    const active = callouts.filter(c => u >= c[3]).map(c => c[0]);
+    const curG = active[active.length - 1];
+    edTxt.querySelectorAll('[class*="g-"]').forEach(s => {
+      const g = [...s.classList].find(c => c.startsWith('g-')).slice(2);
+      const on = g === curG && u < 11.6;
+      s.style.background = on ? 'rgba(47,111,222,.14)' : '';
+      s.style.outline = on ? '2px solid rgba(47,111,222,.55)' : '';
+      s.style.borderRadius = '5px';
+    });
+    cos.forEach((c, i) => {
+      const k = P(u, callouts[i][3], .45, back);
+      pos(c, (1 - k) * 40, 0, 1, Math.min(1, k) * (callouts[i][0] === curG ? 1 : .55));
+    });
+    const [cx, cy] = moverCursor(pts, t);
+    const press = [T.clic, T.elige, T.crear].some(x => Math.abs(t - x) < .12) ? .85 : 1;
+    pos(cur, cx, cy, press, P(t, .3, .3) * (1 - P(t, T.editor + 1.3, .4)));
+  };
+});
+
+/* ===== 4 y 5. doble clic: se abre WIP Folders, que recorre las subcarpetas ===== */
+scene(['doble', 'outliner'], root => {
+  const D4 = ESC.doble.dur;
+  const hA = el('div', 'h1', 'Double-click, and <em>WIP Folders</em> opens', root);
+  const hB = el('div', 'h1', 'All your folders, <em>in one outliner</em>', root);
+  const EX = { x: 140, y: 210, w: 1000, h: 640 };
+  const ex = explorador(root, EX);
+  const filaPend = el('div', 'ex-row', `<span class="ico">${IC.wip}</span><span style="font-weight:600">To-do.wip</span>`, ex, { top: `${64 + 5 * 58}px` });
+  // «en lugar de tu editor»: el editor tachado y la aplicación
+  const no = el('div', 'card', '', root, { left: '1220px', top: '330px', width: '520px', height: '120px', borderRadius: '14px', display: 'flex', alignItems: 'center', gap: '18px', padding: '0 26px', fontSize: '26px' });
+  no.innerHTML = `<span style="opacity:.55;display:flex;align-items:center;gap:14px">${IC.doc('#8a93a3').replace(/26/g, '40')}Your text editor</span><svg class="tacha" width="470" height="60" style="position:absolute;left:24px;top:30px"><line x1="0" y1="50" x2="0" y2="10" stroke="#c53030" stroke-width="5" stroke-linecap="round"/></svg>`;
+  const si = el('div', 'card', '', root, { left: '1220px', top: '480px', width: '520px', height: '120px', borderRadius: '14px', display: 'flex', alignItems: 'center', gap: '18px', padding: '0 26px', fontSize: '26px', fontWeight: '700' });
+  si.innerHTML = '<img src="../logo.png" width="52" height="52">WIP Folders <span style="margin-left:auto;color:var(--ok);font-size:34px">✓</span>';
+  // la ventana de la aplicación
+  const W = 1360, H = 790, AX = (1920 - W) / 2, AY = 180;
+  const app = el('div', 'card', '', root, { left: `${AX}px`, top: `${AY}px`, width: `${W}px`, height: `${H}px`, transformOrigin: '0 0' });
+  const hd = el('div', 'app-h', '', app);
+  el('div', 'marca', '<img src="../logo.png" width="32" height="32">WIP <span>Folders</span>', hd);
+  const pend = el('span', 'pill', '', hd), hechas = el('span', 'pill', '', hd);
+  el('div', 'search', 'Search text, @tag, #project or file…', hd);
+  ['Rescan', 'Tags', 'Google'].forEach(b => el('span', 'btn', b, hd));
+  const estado = el('div', 'abs', '', app, { left: '0', right: '0', top: '64px', height: '52px', borderBottom: '1px solid var(--line)', display: 'flex', alignItems: 'center', gap: '12px', padding: '0 22px', fontSize: '19px', color: 'var(--muted)' });
+  const body = el('div', 'abs', '', app, { left: '18px', right: '18px', top: '126px', bottom: '0' });
+  const lector = el('div', 'abs', '', body, { left: '0', right: '0', height: '38px', borderRadius: '8px', background: 'rgba(47,111,222,.10)', borderLeft: '4px solid var(--accent)' });
+  const marca = (ic, nombre, chip) => `<span class="fname" style="font-weight:500">${nombre}</span><span class="c c-date">${chip}</span>`;
+  const R = [ // id, prof., tipo, html, hecha, grupo (0: To-do.wip; 1: lo que se halla al recorrer)
+    ['a-pend', 0, 'file', '<span class="fname">To-do.wip</span><span class="c c-hash">#launch</span>', 0, 0],
+    ['t1', 1, 'task', 'Call the printer<span class="c c-at">@marta</span><span class="c c-alta">!high</span><span class="c c-hoy">Due in 3 days</span>', 0, 0],
+    ['t2', 1, 'task', 'Review the agency contract', 0, 0],
+    ['t3', 2, 'task', 'Ask for the final version', 0, 0],
+    ['t4', 1, 'task', 'Press demo<span class="c c-at">@diego</span><span class="c c-date">Thu 17, 10:00</span>', 0, 0],
+    ['t5', 1, 'task', 'Book the room', 1, 0],
+    ['f-con', 0, 'folder', '<span class="fname">contracts</span>', 0, 1],
+    ['m-con', 1, 'mark', marca(0, 'Agency contract (wip).pdf', 'click to open'), 0, 1, '#d9534f'],
+    ['f-dis', 0, 'folder', '<span class="fname">design</span>', 0, 1],
+    ['a-ide', 1, 'file', '<span class="fname">ideas.wip</span>', 0, 1],
+    ['t6', 2, 'task', 'Pick the color palette<span class="c c-at">@ana</span>', 0, 1],
+    ['t7', 2, 'task', 'Try the logo in black', 1, 1],
+    ['m-bo', 1, 'mark', marca(0, 'Cover sketch (wip).png', 'click to open'), 0, 1, '#8a6bd1'],
+    ['f-pre', 0, 'folder', '<span class="fname">press</span>', 0, 1],
+    ['a-com', 1, 'file', '<span class="fname">announcement.wip</span>', 0, 1],
+    ['t8', 2, 'task', 'Write the press release<span class="c c-at">@diego</span><span class="c c-date">Due in 8 days</span>', 0, 1],
+    ['m-nota', 1, 'mark', marca(0, 'Press release (wip).docx', 'click to open'), 0, 1, 'word']
+  ].map(([id, d, k, html, done, grupo, color]) => ({ id, d, k, html, done, grupo, color }));
+  R.forEach((r, i) => {
+    r.i = i;
+    for (let j = i - 1; j >= 0; j--) if (R[j].d < r.d) { r.p = R[j]; break; }
+    const ic = r.k === 'folder' ? IC.folder : r.k === 'file' ? IC.wip : r.k === 'mark' ? (r.color === 'word' ? IC.word : IC.doc(r.color)) : '<span class="cb"></span>';
+    r.e = el('div', 'row', `<span class="tw">${r.k === 'folder' || r.k === 'file' ? '▾' : ''}</span><span class="ico">${ic}</span><span class="txt">${r.html}</span><span class="cnt"></span>`, body, { paddingLeft: `${8 + r.d * 34}px`, height: '38px' });
+    if (r.done) { r.e.classList.add('done'); r.e.querySelector('.cb').classList.add('on'); }
+    r.cnt = r.e.querySelector('.cnt');
+  });
+  const RH = 38;
+  const g1 = R.filter(r => r.grupo === 1);
+  const ruta = r => { const n = []; for (let p = r.k === 'folder' ? r : r.p; p; p = p.p) if (p.k === 'folder') n.unshift(p.html.replace(/<[^>]+>/g, '')); return [CARPETA, ...n].join('/'); };
+  const cur = el('div', '', IC.cursor, root); cur.id = 'cursor';
+  const T = { dbl: 1.3, no: 2.4, tacha: 3.0, si: 3.6, abre: 4.4, filas: 5.0 };
+  const TS = 1.4, PASO = .42;            // recorrido, en tiempo de la segunda parte
+  const filaX = EX.x + 150, filaY = EX.y + 64 + 5 * 58 + 26;
+  return t => {
+    const u = t - D4;
+    pos(hA, 0, mix(-30, 0, P(t, .1, .7)), 1, P(t, .1, .7) * (1 - P(u, -.4, .4)));
+    pos(hB, 0, mix(-30, 0, P(u, 0, .6)), 1, P(u, 0, .6));
+    // explorador, doble clic y la elección
+    pos(ex, mix(-40, 0, P(t, 0, .6)), 0, 1, P(t, 0, .5) * (1 - P(t, T.abre, .5)));
+    filaPend.style.background = t > T.dbl - .1 ? 'rgba(47,111,222,.18)' : '';
+    const nk = P(t, T.no, .4, back), sk = P(t, T.si, .4, back), fuera = 1 - P(t, T.abre, .4);
+    pos(no, (1 - nk) * 40, 0, 1, Math.min(1, nk) * fuera);
+    no.querySelector('.tacha line').setAttribute('x2', 470 * P(t, T.tacha, .35));
+    no.querySelector('.tacha line').setAttribute('y2', mix(50, 10, P(t, T.tacha, .35)));
+    pos(si, (1 - sk) * 40, 0, 1, Math.min(1, sk) * fuera);
+    // la aplicación crece desde el archivo
+    const ak = P(t, T.abre, .7, eio);
+    app.style.transform = `translate(${mix(filaX - AX, 0, ak)}px, ${mix(filaY - AY, 0, ak)}px) scale(${mix(.08, 1, ak)})`;
+    app.style.opacity = t >= T.abre ? Math.min(1, ak * 3) : 0;
+    // filas: primero las de To-do.wip; al recorrer, las de las subcarpetas
+    let y = 0, pendN = 0, hechN = 0;
+    R.forEach(r => {
+      const j = g1.indexOf(r);
+      const rev = r.grupo === 0 ? P(t, T.filas + r.i * .12, .35) : P(u, TS + j * PASO, .3);
+      const v = rev;
+      r.e.style.top = `${y}px`;
+      r.e.style.opacity = v;
+      r.e.style.transform = `translateX(${(1 - v) * 24}px)`;
+      r.y = y;
+      y += RH * v;
+      const hallado = r.grupo === 1 && (r.k === 'file' || r.k === 'mark') ? P(u, TS + j * PASO, .25) * (1 - P(u, TS + j * PASO + .7, .9)) : 0;
+      const propio = r.grupo === 0 ? P(t, T.filas, .3) * (1 - P(u, .6, .8)) : 0;
+      r.e.style.background = r.k === 'mark' ? `rgba(169,100,0,${.16 * hallado})` : `rgba(47,111,222,${.16 * hallado + .08 * propio})`;
+      if (r.k === 'task' && v > .5) r.done ? hechN++ : pendN++;
+    });
+    R.forEach(r => {
+      if (r.k !== 'folder' && r.k !== 'file') return;
+      let n = 0;
+      for (let j = r.i + 1; j < R.length && R[j].d > r.d; j++) if (R[j].k === 'task' && !R[j].done && R[j].e.style.opacity > .5) n++;
+      r.cnt.textContent = n ? String(n) : '';
+    });
+    pend.innerHTML = `<b style="color:var(--accent)">${pendN}</b> pending`;
+    hechas.innerHTML = `<b style="color:var(--ok)">${hechN}</b> done`;
+    // barra de estado del recorrido
+    const fi = Math.floor((u - TS) / PASO);
+    const leyendo = fi >= 0 && fi < g1.length;
+    lector.style.opacity = leyendo ? 1 : 0;
+    if (leyendo) lector.style.top = `${g1[fi].y}px`;
+    const visto = k => g1.filter((r, j) => r.k === k && u >= TS + j * PASO).length;
+    const nW = 1 + visto('file'), nM = visto('mark'), nC = 1 + visto('folder');
+    if (u < TS) estado.innerHTML = `<span style="color:var(--fg)">${CARPETA}</span>`;
+    else if (leyendo) estado.innerHTML = `<svg width="22" height="22" viewBox="0 0 24 24" style="transform:rotate(${t * 400}deg)"><circle cx="12" cy="12" r="9" stroke="#d5dbe6" stroke-width="3" fill="none"/><path d="M12 3a9 9 0 0 1 9 9" stroke="#2f6fde" stroke-width="3" fill="none" stroke-linecap="round"/></svg>Scanning <b style="color:var(--fg);font-family:var(--mono);font-size:18px">${ruta(g1[fi])}/</b><span style="margin-left:auto">${nW} <span>.wip files · ${nM} (wip) files</span></span>`;
+    else estado.innerHTML = `<span style="color:var(--ok);font-weight:700">✓</span><span style="color:var(--fg)">${nC} folders scanned · ${nW} .wip files · ${nM} (wip) files · ${pendN + hechN} tasks</span>`;
+    // cursor: doble clic en To-do.wip
+    const [cx, cy] = moverCursor([[-1e9, 900, 900], [T.dbl - .1, filaX, filaY]], t);
+    const press = (Math.abs(t - T.dbl) < .07 || Math.abs(t - T.dbl - .2) < .07) ? .85 : 1;
+    pos(cur, cx, cy, press, P(t, .2, .3) * (1 - P(t, T.abre - .2, .3)));
+  };
+});
+
+/* ===== 7. Google Calendar ===== */
+scene(['google'], root => {
+  const h = el('div', 'h1', 'Your dates, <em>on your phone</em>', root);
+  const task = el('div', 'card', '', root, { left: '90px', top: '250px', width: '700px', height: '210px' });
+  const trow = el('div', 'row', '', task, { top: '28px', left: '26px', right: '20px', fontSize: '24px' });
+  const tsrc = el('div', 'abs', '', task, { left: '30px', top: '108px', right: '20px', fontFamily: 'var(--mono)', fontSize: '22px', color: '#565f6d', background: '#f4f5f7', borderRadius: '10px', padding: '14px 18px' });
+  const sync = el('div', 'abs', '', root, { left: '90px', top: '500px', width: '700px', textAlign: 'center', color: '#cfe0ff', fontSize: '28px', fontWeight: '600' });
+  sync.innerHTML = '<svg width="54" height="54" viewBox="0 0 24 24" style="vertical-align:middle;margin-right:12px"><path d="M4 9a8 8 0 0 1 14-3l2 2M20 15a8 8 0 0 1-14 3l-2-2M20 4v4h-4M4 20v-4h4" stroke="#7fa8f7" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>both ways';
+  const cal = el('div', 'card', '', root, { left: '850px', top: '200px', width: '640px', height: '640px' });
+  el('div', 'abs', `${IC.cal.replace(/16/g, '30')}<span style="margin-left:12px">December 2026 · WIP Tasks</span>`, cal, { left: '22px', top: '14px', fontSize: '22px', fontWeight: '600', display: 'flex', alignItems: 'center' });
+  const days = [['Mon', 14], ['Tue', 15], ['Wed', 16], ['Thu', 17], ['Fri', 18]];
+  const gx = 70, gw = 640 - 70 - 18, colW = gw / 5, gTop = 106, hrH = 88;   // 8:00 → 13:00
+  days.forEach(([d, n], i) => el('div', 'cal-day', `${d}<b>${n}</b>`, cal, { left: `${gx + i * colW}px`, width: `${colW}px`, top: '46px' }));
+  const grid = el('div', 'cal-grid', '', cal);
+  days.forEach((_, i) => el('div', 'cal-col', '', grid, { left: `${i * colW}px` }));
+  for (let hr = 8; hr <= 13; hr++) el('div', 'cal-hr', `${hr}:00`, grid, { top: `${(hr - 8) * hrH}px` });
+  el('div', 'evt', 'Weekly review', grid, { left: `${0 * colW + 4}px`, top: `${1 * hrH + 2}px`, width: `${colW - 8}px`, height: `${hrH - 4}px`, background: '#9aa6b8', boxShadow: 'none' });
+  const evt = el('div', 'evt', 'Press demo', grid, { width: `${colW - 8}px`, height: `${hrH - 4}px` });
+  const phone = el('div', 'phone', '', root, { left: '1560px', top: '190px', width: '300px', height: '620px' });
+  const scr = el('div', 'screen', '', phone);
+  el('div', 'abs', '9:30', scr, { left: '0', right: '0', top: '90px', textAlign: 'center', color: '#fff', fontSize: '64px', fontWeight: '300' });
+  el('div', 'abs', 'Thursday, December 17', scr, { left: '0', right: '0', top: '170px', textAlign: 'center', color: '#e8e8f5', fontSize: '17px' });
+  const nt = el('div', 'notif', `<div class="app">${IC.cal}Google Calendar · WIP Tasks</div><b>Press demo</b><br>10:00 · in 30 minutes`, scr, { top: '230px' });
+  const fly = el('div', 'abs', '', root, { width: '40px', height: '40px', borderRadius: '10px', background: '#3f7fe8', boxShadow: '0 8px 24px rgba(47,111,222,.6)' });
+  const calX = 850 + gx, calY = 200 + gTop;
+  return t => {
+    pos(h, 0, mix(-30, 0, P(t, .1, .7)), 1, P(t, .1, .7));
+    pos(task, mix(-40, 0, P(t, 0, .7)), 0, 1, P(t, 0, .6));
+    pos(cal, mix(40, 0, P(t, .2, .7)), 0, 1, P(t, .2, .6));
+    pos(phone, 0, mix(60, 0, P(t, .5, .8)), 1, P(t, .5, .7));
+    const moved = t >= 6.3;
+    const fk = P(t, 6.3, .25) * (1 - P(t, 7.6, .8));
+    trow.innerHTML = `<span class="cb"></span><span class="txt">Press demo<span class="c c-at">@diego</span><span class="c ${moved ? 'c-hoy' : 'c-date'}">${moved ? 'Fri 18, 11:00' : 'Thu 17, 10:00'}</span></span>`;
+    tsrc.innerHTML = `- [ ] Press demo @diego <span style="color:#a96400;background:rgba(255,197,107,${.45 * fk});border-radius:4px">dd:2026-12-${moved ? '18T11:00' : '17T10:00'}</span>`;
+    // vuelo de la tarea al calendario
+    const k = P(t, .9, 1, eio);
+    const x0 = 420, y0 = 300, x1 = calX + 3 * colW + colW / 2 - 20, y1 = calY + 2 * hrH + hrH / 2 - 20;
+    fly.style.left = `${mix(x0, x1, k)}px`; fly.style.top = `${mix(y0, y1, k) - Math.sin(Math.PI * k) * 160}px`;
+    fly.style.opacity = t > .9 && t < 2.05 ? 1 : 0;
+    // evento: aparece el jueves 10:00; luego se arrastra al viernes 11:00
+    const dk = P(t, 4.9, 1.1, eio);
+    const ex = mix(3, 4, dk) * colW + 4, ey = mix(2, 3, dk) * hrH + 2;
+    evt.style.left = `${ex}px`; evt.style.top = `${ey}px`;
+    const ek = P(t, 1.9, .4, back);
+    evt.style.opacity = Math.min(1, ek); evt.style.transform = `scale(${mix(.6, 1, ek) * (t > 4.75 && t < 6.15 ? 1.05 : 1)})`;
+    evt.style.boxShadow = t > 4.75 && t < 6.15 ? '0 16px 30px rgba(47,111,222,.55)' : '';
+    const nk = P(t, 2.7, .6, back);
+    nt.style.transform = `translateY(${(1 - nk) * -80}px)`; nt.style.opacity = Math.min(1, nk) * (1 - P(t, 9.6, .5));
+    sync.style.opacity = P(t, 6.4, .5);
+    sync.querySelector('svg').style.transform = `rotate(${P(t, 6.4, 1.2, eio) * 360}deg)`;
+  };
+});
+
+/* ===== 7. cierre ===== */
+scene(['cierre'], root => {
+  const pil = [
+    ['<svg width="64" height="64" viewBox="0 0 24 24"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5h4.6l2 2h8.4A1.5 1.5 0 0 1 21 8.5v9A1.5 1.5 0 0 1 19.5 19h-15A1.5 1.5 0 0 1 3 17.5z" fill="#d9a54a"/><path d="M8 13h8m-3-3 3 3-3 3" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>', 'Never in the way', 'of how you work', .5],
+    ['<svg width="64" height="64" viewBox="0 0 24 24"><path d="M6 2.5h8l5 5V20a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 20V4A1.5 1.5 0 0 1 6.5 2.5z" fill="#7fa8f7"/><path d="M8 11h8M8 14h8M8 17h5" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/></svg>', 'Your files,', 'always yours, in plain text', 3.4],
+    ['<svg width="64" height="64" viewBox="0 0 24 24"><rect x="2.5" y="4" width="19" height="16" rx="3" fill="#4cc27f"/><path d="M9.5 9 6.5 12l3 3M14.5 9l3 3-3 3" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>', 'Open source', 'never charges you a thing', 6.5]
+  ];
+  const cards = pil.map(([ic, a, b], i) => el('div', 'abs', `${ic}<div style="font-size:44px;font-weight:700;color:#fff;margin-top:20px">${a}</div><div style="font-size:28px;color:#b9c3d6;margin-top:6px">${b}</div>`, root,
+    { left: `${180 + i * 540}px`, top: '330px', width: '480px', height: '330px', borderRadius: '24px', background: 'rgba(255,255,255,.06)', border: '1px solid rgba(255,255,255,.12)', padding: '50px 40px', textAlign: 'center' }));
+  const logo = el('img', 'abs', null, root, { left: '880px', top: '220px', width: '160px', height: '160px' }); logo.src = '../logo.png';
+  const name = el('div', 'abs', 'WIP <span style="color:#7fa8f7">Folders</span>', root, { left: '0', right: '0', top: '410px', textAlign: 'center', color: '#fff', fontSize: '96px', fontWeight: '700', letterSpacing: '-1px' });
+  const tag = el('div', 'abs', 'Your work in progress, in your folders.', root, { left: '0', right: '0', top: '550px', textAlign: 'center', color: '#dfe6f3', fontSize: '46px' });
+  const badges = el('div', 'abs', '', root, { left: '0', right: '0', top: '680px', display: 'flex', justifyContent: 'center', gap: '24px' });
+  const bs = ['Plain text', 'Google Calendar', 'Open source', 'For Windows'].map(b => el('span', 'badge', `<i></i>${b}`, badges));
+  const TL0 = 9.6;     // cuando la voz dice «WIP Folders: tus tareas…»
+  return t => {
+    cards.forEach((c, i) => {
+      const k = P(t, pil[i][3], .5, back);
+      pos(c, 0, (1 - Math.min(1, k)) * 50 - P(t, TL0 - .6, .6) * 40, 1, Math.min(1, k) * (1 - P(t, TL0 - .6, .5)));
+    });
+    const lk = P(t, TL0, .8, back);
+    pos(logo, 0, (1 - Math.min(1, lk)) * 40, mix(.5, 1, lk), Math.min(1, lk));
+    pos(name, 0, mix(30, 0, P(t, TL0 + .3, .7)), 1, P(t, TL0 + .3, .7));
+    pos(tag, 0, mix(30, 0, P(t, TL0 + .8, .7)), 1, P(t, TL0 + .8, .7));
+    bs.forEach((b, i) => pos(b, 0, mix(20, 0, P(t, TL0 + 1.6 + i * .2, .5)), 1, P(t, TL0 + 1.6 + i * .2, .5)));
+  };
+});
+
+/* ===== subtítulos: cada frase se reparte por su número de letras ===== */
+const SUBS = [];
+TL.forEach(s => {
+  const partes = s.texto.match(/.+?(?:[.:?!,]+(?=\s|$)|$)\s*/g).reduce((acc, p) => {
+    const last = acc[acc.length - 1];
+    if (last && (last.length < 28 || p.trim().length < 14) && (last + p).length < 58 && !/[.?!]\s*$/.test(last)) acc[acc.length - 1] = last + p; else acc.push(p);
+    return acc;
+  }, []).map(p => p.trim());
+  const total = partes.reduce((a, p) => a + p.length, 0);
+  let a = s.inicio + s.voz;
+  partes.forEach(p => { const d = s.vozDur * p.length / total; SUBS.push([a, a + d, p.replace(/[,:]$/, '')]); a += d; });
+});
+const subs = document.getElementById('subs');
+
+/* ===== render(t): pinta el fotograma del segundo t ===== */
+window.render = t => {
+  document.getElementById('grid').style.transform = `translate(${-(t * 6) % 60}px, ${-(t * 3) % 60}px)`;
+  scenes.forEach(s => {
+    const D = s.fin - s.inicio, tau = t - s.inicio, X = .35;
+    const visible = tau > -X && tau < D + X;
+    s.root.style.display = visible ? 'block' : 'none';
+    if (!visible) return;
+    const first = s === scenes[0], lastS = s === scenes[scenes.length - 1];
+    const o = (first ? 1 : lin(tau, -X, X)) * (lastS ? 1 - lin(tau, D - .8, D) : 1 - lin(tau, D - X, D + X));
+    s.root.style.opacity = o;
+    s.update(Math.max(0, tau), D);
+  });
+  const sub = SUBS.find(([a, b]) => t >= a && t < b + .15);
+  subs.style.opacity = sub ? 1 : 0;
+  if (sub) subs.textContent = sub[2];
+};
+window.DURACION = TL.reduce((a, s) => Math.max(a, s.inicio + s.dur), 0);
+render(0);
+</script>
+</body>
+</html>

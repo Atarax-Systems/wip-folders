@@ -1,0 +1,47 @@
+[
+ {
+  "id": "caos",
+  "texto": "Tus tareas están en todas partes: notas sueltas, correos y aplicaciones que no se hablan entre sí.",
+  "habla": "Tus tareas están en todas partes: notas sueltas, correos y aplicaciones que no se hablan entre sí."
+ },
+ {
+  "id": "idea",
+  "texto": "WIP Folders parte de una idea simple: tus tareas viven en archivos de texto, dentro de las mismas carpetas donde ya trabajas.",
+  "habla": "Uip Folders parte de una idea simple: tus tareas viven en archivos de texto, dentro de las mismas carpetas donde ya trabajas."
+ },
+ {
+  "id": "formato",
+  "texto": "Un archivo .wip es texto plano. Una casilla por tarea, subtareas con sangría, personas con arroba, proyectos con almohadilla, prioridades y fechas de vencimiento.",
+  "habla": "Un archivo punto uip es texto plano. Una casilla por tarea, subtareas con sangría, personas con arroba, proyectos con almohadilla, prioridades y fechas de vencimiento."
+ },
+ {
+  "id": "nuevo",
+  "texto": "¿Algo nuevo? Haz clic derecho en cualquier carpeta, elige Nuevo, Tareas .wip, dale un nombre, y se abre listo para escribir.",
+  "habla": "¿Algo nuevo? Haz clic derecho en cualquier carpeta, elige Nuevo, Tareas punto uip, dale un nombre, y se abre listo para escribir."
+ },
+ {
+  "id": "arbol",
+  "texto": "Abre una carpeta con WIP Folders: recorre todas sus subcarpetas, por profundas que sean, encuentra cada archivo .wip y los reúne en un solo árbol, con lo pendiente y lo hecho a la vista.",
+  "habla": "Abre una carpeta con Uip Folders: recorre todas sus subcarpetas, por profundas que sean, encuentra cada archivo punto uip y los reúne en un solo árbol, con lo pendiente y lo hecho a la vista."
+ },
+ {
+  "id": "filtros",
+  "texto": "Busca, filtra por persona o por proyecto, o mira solo lo vencido. Marca, edita y mueve tareas sin salir de la ventana.",
+  "habla": "Busca, filtra por persona o por proyecto, o mira solo lo vencido. Marca, edita y mueve tareas sin salir de la ventana."
+ },
+ {
+  "id": "archivos",
+  "texto": "¿Un documento pendiente? Agrega «(wip)» a su nombre, con una fecha, y aparece en la lista como una tarea más.",
+  "habla": "¿Un documento pendiente? Agrega uip a su nombre, con una fecha, y aparece en la lista como una tarea más."
+ },
+ {
+  "id": "google",
+  "texto": "Conecta Google Calendar, y tus tareas con fecha llegan a tu celular con alarma. Si mueves el evento, tu archivo también cambia.",
+  "habla": "Conecta Google Calendar, y tus tareas con fecha llegan a tu celular con alarma. Si mueves el evento, tu archivo también cambia."
+ },
+ {
+  "id": "cierre",
+  "texto": "Sin suscripciones ni formatos cerrados: tus tareas son tuyas. WIP Folders. Tus tareas, en tus carpetas.",
+  "habla": "Sin suscripciones ni formatos cerrados: tus tareas son tuyas. Uip Folders. Tus tareas, en tus carpetas."
+ }
+]

@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>WIP Folders · live</title>
+<!-- Video «live»: capturas reales del programa (capturas.py) con zoom, cursor y textos. Sin audio.
+     construir.py llama a render(t) fotograma a fotograma; abierto en un navegador con «?ver», se reproduce solo. -->
+<style>
+:root {
+  --bg0: #0d1220; --bg1: #16203a; --accent: #2f6fde; --nota: #2f6fde;
+  --font: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; font-family: var(--font); background: var(--bg0); }
+#stage { position: absolute; inset: 0; overflow: hidden;
+  background: radial-gradient(1400px 900px at 30% 20%, #1d2b4d 0%, var(--bg1) 45%, var(--bg0) 100%); }
+#grid { position: absolute; inset: -60px; opacity: .22;
+  background-image: linear-gradient(rgba(255,255,255,.06) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.06) 1px, transparent 1px);
+  background-size: 60px 60px; }
+
+/* la ventana del programa */
+#ventana { position: absolute; left: 150px; top: 22px; width: 1620px; border-radius: 12px; overflow: hidden;
+  box-shadow: 0 30px 80px rgba(0,0,0,.5), 0 0 0 1px rgba(255,255,255,.06); background: #fafaf9; }
+#barra { height: 38px; display: flex; align-items: center; gap: 10px; padding: 0 0 0 14px; background: #f3f3f3;
+  border-bottom: 1px solid #e3e3e3; font-size: 15px; color: #333; }
+#barra img { width: 18px; height: 18px; }
+#barra .ctl { margin-left: auto; display: flex; height: 100%; }
+#barra .ctl span { width: 46px; display: grid; place-items: center; color: #555; font-size: 15px; }
+#vista { position: relative; width: 1620px; height: 911px; overflow: hidden; }
+#mundo { position: absolute; left: 0; top: 0; width: 3520px; height: 1980px; transform-origin: 0 0; }
+#mundo img { position: absolute; inset: 0; width: 3520px; height: 1980px; opacity: 0; }
+#capa { position: absolute; inset: 0; pointer-events: none; }
+
+.aro { position: absolute; border: 4px solid var(--accent); border-radius: 10px;
+  box-shadow: 0 0 0 6px rgba(47,111,222,.22), 0 0 30px rgba(47,111,222,.35); }
+.nota { position: absolute; white-space: nowrap; background: var(--nota); color: #fff; font-size: 24px; font-weight: 600;
+  padding: 6px 16px; border-radius: 999px; box-shadow: 0 8px 24px rgba(0,0,0,.3); }
+.onda { position: absolute; width: 70px; height: 70px; margin: -35px 0 0 -35px; border-radius: 50%;
+  border: 4px solid var(--accent); background: rgba(47,111,222,.18); }
+#cursor { position: absolute; width: 34px; height: 50px; margin: -3px 0 0 -6px; filter: drop-shadow(0 3px 4px rgba(0,0,0,.35)); }
+
+/* cuadros del Explorador */
+.dialogo { position: absolute; border-radius: 10px; box-shadow: 0 30px 80px rgba(0,0,0,.5), 0 0 0 1px rgba(255,255,255,.08);
+  image-rendering: auto; }
+.rotulo { position: absolute; color: #fff; font-size: 34px; font-weight: 600; text-align: center; left: 0; right: 0; }
+.rotulo small { display: block; font-size: 24px; font-weight: 500; color: rgba(255,255,255,.6); margin-bottom: 10px; }
+.rotulo code { font-family: var(--font); background: rgba(255,255,255,.12); padding: 2px 12px; border-radius: 8px; }
+
+/* portada y cierre */
+#portada { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 26px; color: #fff; }
+#portada img { width: 150px; height: 150px; }
+#portada .marca { font-size: 96px; font-weight: 700; letter-spacing: -1px; }
+#portada .marca span { color: #7fa8f7; }
+#portada .lema { font-size: 40px; color: #b9c3d6; }
+
+/* texto de cada paso */
+#pie { position: absolute; left: 150px; right: 150px; top: 978px; height: 92px; display: flex; align-items: center; gap: 22px; }
+#paso { flex: none; color: #fff; background: var(--accent); font-size: 24px; font-weight: 700; padding: 6px 16px; border-radius: 8px; }
+#paso:empty { display: none; }
+#texto { color: #fff; font-size: 31px; line-height: 1.25; font-weight: 500; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="grid"></div>
+  <div id="ventana">
+    <div id="barra"><img src="../logo.png" alt="">WIP Folders — Mis proyectos<div class="ctl"><span>—</span><span>☐</span><span>✕</span></div></div>
+    <div id="vista"><div id="mundo"></div><div id="capa"></div></div>
+  </div>
+  <div id="explorador">
+    <div class="rotulo" id="rot1" style="top: 120px"><small>En el Explorador de Windows</small>Clic derecho en una carpeta → <code>Nuevo → Tareas (.wip)</code></div>
+    <img class="dialogo" id="dlg1" src="capturas/explorador_nuevo.png" alt="">
+    <div class="rotulo" id="rot2" style="top: 120px"><small>En el Explorador de Windows (en Windows 11, dentro de «Mostrar más opciones»)</small>Clic derecho en un archivo → <code>WIP Folders → Revisar</code></div>
+    <img class="dialogo" id="dlg2" src="capturas/explorador_tarea.png" alt="">
+  </div>
+  <div id="portada">
+    <img src="../logo.png" alt="">
+    <div class="marca">WIP <span>Folders</span></div>
+    <div class="lema" id="lema"></div>
+  </div>
+  <div id="pie"><div id="paso"></div><div id="texto"></div></div>
+</div>
+<svg width="0" height="0" style="position:absolute"><defs>
+  <symbol id="flecha" viewBox="0 0 24 36"><path d="M2 2v28l7-7 5 11 5-2-5-11h10z" fill="#fff" stroke="#111" stroke-width="2" stroke-linejoin="round"/></symbol>
+</defs></svg>
+<script src="timeline.js"></script>
+<script src="capturas/capturas.js"></script>
+<script>
+const TL = window.TIMELINE, C = window.CAPTURAS;
+const W = 3520, H = 1980, VW = 1620, VH = 911;
+const $ = s => document.querySelector(s);
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+const ease = x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+const prog = (t, t0, d) => d <= 0 ? (t >= t0 ? 1 : 0) : clamp((t - t0) / d, 0, 1);
+const fade = (t, t0, t1, f = .3) => Math.min(prog(t, t0, f), 1 - prog(t, t1 - f, f));
+
+/* ---------- cajas y puntos, en píxeles de la captura ---------- */
+const B = (foto, k) => C[foto][k];
+const centro = b => [b[0] + b[2] / 2, b[1] + b[3] / 2];
+const unir = (...bs) => { const x0 = Math.min(...bs.map(b => b[0])), y0 = Math.min(...bs.map(b => b[1]));
+  return [x0, y0, Math.max(...bs.map(b => b[0] + b[2])) - x0, Math.max(...bs.map(b => b[1] + b[3])) - y0]; };
+const crecer = (b, p) => [b[0] - p, b[1] - p, b[2] + 2 * p, b[3] + 2 * p];
+const recortar = (b, w) => [b[0], b[1], Math.min(b[2], w), b[3]];       // filas de todo el ancho: solo su principio
+const TODO = { cx: W / 2, cy: H / 2, vw: W };
+// Encuadre que muestra la caja con aire alrededor.
+function encuadre(b, min = 1100) {
+  const vw = clamp(Math.max(b[2] * 1.35, b[3] * 1.35 * W / H), min, W), vh = vw * H / W;
+  const [cx, cy] = centro(b);
+  return { cx: clamp(cx, vw / 2, W - vw / 2), cy: clamp(cy, vh / 2, H - vh / 2), vw };
+}
+
+/* ---------- escenas: acciones con tiempos relativos al inicio de la escena ---------- */
+const img = (t, n) => ({ k: 'img', t, n });
+const cam = (t, d, a) => ({ k: 'cam', t, d, a: Array.isArray(a) ? encuadre(a) : a });
+const aro = (t0, t1, b) => ({ k: 'aro', t0, t1, b });
+const nota = (t0, t1, b, texto, lado = 'arriba') => ({ k: 'nota', t0, t1, b, texto, lado });
+const mov = (t0, t1, p) => ({ k: 'mov', t0, t1, p });
+const clic = (t, doble = false) => ({ k: 'clic', t, doble });
+const ventana = (t, v) => ({ k: 'ventana', t, v });
+
+const ESCENAS = {
+  titulo: () => [],
+  inicio: () => [img(0, 'inicio'), cam(0, 0, TODO),
+    aro(.8, 2.8, B('inicio', 'lateral')), nota(.8, 2.8, crecer(B('inicio', 'lateral'), -40), 'Carpetas', 'dentro'),
+    aro(2.8, 4.8, crecer(recortar(B('inicio', 'arbol'), 1500), -6)), nota(2.8, 4.8, [1200, 600, 600, 60], 'Tareas de cada .wip', 'dentro'),
+    aro(4.8, 6.6, crecer(B('inicio', 'stats'), 6)), nota(4.8, 6.6, crecer(B('inicio', 'stats'), 6), 'Totales', 'abajo'),
+    aro(6.6, 8.7, crecer(recortar(B('inicio', 'chips'), 900), 4)), nota(6.6, 8.7, crecer(recortar(B('inicio', 'chips'), 900), 4), 'Vencimientos', 'abajo')],
+  panel: () => [img(0, 'panel_antes'), cam(0, 0, TODO), cam(.3, 1.2, [0, 0, 1700, 950]),
+    mov(.9, 2.0, centro(B('panel_antes', 'fila'))), clic(2.2), img(2.3, 'panel_despues'),
+    aro(2.2, 5.8, crecer(B('panel_antes', 'fila'), 4)), cam(3.2, 1.3, [0, 0, 2600, 1460])],
+  vencidas: () => [img(0, 'vencidas_antes'), cam(0, 0, TODO), cam(.3, 1.2, [0, 0, 1900, 1070]),
+    mov(.9, 2.0, centro(B('vencidas_antes', 'chip'))), clic(2.2), img(2.3, 'vencidas_despues'),
+    aro(2.2, 6.3, crecer(B('vencidas_antes', 'chip'), 6)), nota(2.6, 6.3, crecer(B('vencidas_despues', 'chip'), 6), 'Solo lo vencido', 'derecha')],
+  buscar: () => [img(0, 'inicio'), cam(0, 0, TODO), cam(.3, 1.2, [900, 0, 2400, 1350]),
+    mov(.8, 1.8, centro(B('inicio', 'buscar'))), clic(2.0), img(2.3, 'buscar'),
+    aro(2.0, 5.8, crecer(B('buscar', 'buscar'), 6)), nota(2.6, 5.8, crecer(B('buscar', 'buscar'), 6), '@ana', 'abajo'),
+    cam(3.0, 1.3, [500, 0, 2600, 1460])],
+  tags: () => [img(0, 'inicio'), cam(0, 0, TODO),
+    mov(.6, 1.6, centro(B('tags', 'boton'))), clic(1.8), img(1.9, 'tags'),
+    cam(2.3, 1.2, crecer(B('tags', 'dialogo'), 40)), aro(3.4, 5.8, crecer(B('tags', 'dialogo'), 6))],
+  marcar: () => [img(0, 'marcar_antes'), cam(0, 0, TODO), cam(.3, 1.2, encuadre(recortar(B('marcar_antes', 'fila'), 1100), 1500)),
+    mov(.9, 2.0, centro(B('marcar_antes', 'casilla'))), clic(2.2), img(2.25, 'marcar_despues'),
+    aro(2.2, 3.6, crecer(recortar(B('marcar_antes', 'fila'), 1000), 4)),
+    cam(3.6, 1.2, TODO), aro(4.6, 6.3, crecer(B('marcar_despues', 'aviso'), 6)),
+    nota(4.6, 6.3, crecer(B('marcar_despues', 'aviso'), 6), 'Se guarda en el .wip', 'abajo')],
+  editar: () => [img(0, 'marcar_despues'), cam(0, 0, TODO), cam(.3, 1.2, encuadre(recortar(B('editado', 'fila'), 1300), 1600)),
+    mov(.9, 1.9, [B('editado', 'fila')[0] + 480, centro(B('editado', 'fila'))[1]]), clic(2.0, true), img(2.3, 'editar'),
+    aro(2.3, 4.3, crecer(B('editar', 'fila'), 4)), img(4.6, 'editado'),
+    aro(4.6, 6.8, crecer(recortar(B('editado', 'fila'), 1100), 4)), nota(4.9, 6.8, crecer(recortar(B('editado', 'fila'), 1100), 4), 'Etiquetas al instante', 'abajo')],
+  menu: () => {
+    const m1 = B('menu_tarea', 'menu'), m2 = B('calendario', 'menu'), f = B('menu_tarea', 'fila');
+    return [img(0, 'editado'), cam(0, 0, TODO), cam(.3, 1.2, encuadre(unir(recortar(f, 1200), m1, m2), 1600)),
+      mov(.9, 1.8, [m1[0], m1[1] - 4]), clic(2.0), img(2.05, 'menu_tarea'),
+      mov(3.0, 3.8, [m1[0] + 160, m1[1] + m1[3] * .275]), clic(4.0), img(4.05, 'calendario'),
+      mov(5.0, 5.8, [m2[0] + m2[2] * .57, m2[1] + m2[3] - 28]), clic(6.0), img(6.05, 'con_fecha'),
+      aro(6.2, 8.3, crecer(recortar(f, 1100), 4)), nota(6.4, 8.3, crecer(recortar(f, 1100), 4), '+1 semana', 'abajo')];
+  },
+  subtarea: () => [img(0, 'subtarea'), cam(0, 0, TODO), cam(.3, 1.2, encuadre(unir(recortar(B('subtarea', 'fila'), 1300), recortar(B('subtarea', 'madre'), 1300)), 1600)),
+    aro(1.5, 5.3, crecer(recortar(B('subtarea', 'fila'), 1300), 4)), nota(1.8, 5.3, crecer(recortar(B('subtarea', 'fila'), 1300), 4), 'Nueva subtarea', 'derecha')],
+  marcado: () => {
+    const doc = recortar(B('marcado', 'fila'), 900), resp = recortar(B('marcado', 'responder'), 900), m = B('marcado_menu', 'menu');
+    return [img(0, 'marcado'), cam(0, 0, TODO), cam(.3, 1.2, encuadre(unir(doc, resp), 1500)),
+      aro(1.4, 4.4, crecer(doc, 4)), nota(1.4, 4.4, crecer(doc, 4), 'El documento', 'derecha'),
+      aro(2.6, 4.4, crecer(resp, 4)), nota(2.6, 4.4, crecer(resp, 4), 'Su tarea, creada sola', 'derecha'),
+      cam(4.2, 1.1, encuadre(unir(m, [m[0] - 450, m[1] - 120, 10, 10], [m[0] + m[2], m[1], 750, 50]), 1500)),
+      mov(4.4, 5.2, [m[0], m[1] - 4]), clic(5.4), img(5.45, 'marcado_menu'),
+      aro(5.6, 7.8, crecer([m[0], m[1] + m[3] * .58, m[2], m[3] * .17], 2)), nota(5.9, 7.8, [m[0] + m[2] + 20, m[1] + m[3] * .58, 10, m[3] * .17], 'Al terminar: quita «(wip)»', 'derecha')];
+  },
+  explorador: () => [ventana(0, 0)],
+  oscuro: () => [img(0, 'inicio'), cam(0, 0, TODO), cam(.2, 1.0, [1900, 0, 1620, 911]),
+    mov(.5, 1.4, [B('oscuro', 'tema')[0] + B('oscuro', 'tema')[2] * .83, centro(B('oscuro', 'tema'))[1]]), clic(1.6), img(1.65, 'oscuro'),
+    cam(2.3, 1.2, TODO)],
+  cierre: () => []
+};
+
+/* ---------- preparación ---------- */
+const FOTOS = {};
+for (const n of Object.keys(C)) {
+  const i = document.createElement('img');
+  i.src = `capturas/${n}.png`;
+  $('#mundo').append(i);
+  FOTOS[n] = i;
+}
+const ACC = TL.map(e => ESCENAS[e.id]());
+const CON_VENTANA = new Set(['inicio', 'panel', 'vencidas', 'buscar', 'tags', 'marcar', 'editar', 'menu', 'subtarea', 'marcado', 'oscuro']);
+
+function escena(t) {
+  let i = TL.findIndex(e => t < e.inicio + e.dur);
+  if (i < 0) i = TL.length - 1;
+  return i;
+}
+function camara(acc, ts) {
+  let c = TODO;
+  for (const a of acc.filter(a => a.k === 'cam')) {
+    if (ts >= a.t + a.d) { c = a.a; continue; }
+    if (ts >= a.t) {
+      const p = ease(prog(ts, a.t, a.d)), b = a.a;
+      c = { cx: c.cx + (b.cx - c.cx) * p, cy: c.cy + (b.cy - c.cy) * p, vw: Math.exp(Math.log(c.vw) + (Math.log(b.vw) - Math.log(c.vw)) * p) };
+    }
+    break;
+  }
+  return c;
+}
+function fotoEn(acc, ts) {
+  const imgs = acc.filter(a => a.k === 'img' && a.t <= ts);
+  if (!imgs.length) return null;
+  const ult = imgs[imgs.length - 1], ant = imgs[imgs.length - 2];
+  return { n: ult.n, prev: ant ? ant.n : null, p: prog(ts, ult.t, ant ? .3 : 0) };
+}
+function cursorEn(acc, ts) {
+  const movs = acc.filter(a => a.k === 'mov'), clics = acc.filter(a => a.k === 'clic');
+  if (!movs.length) return null;
+  let p = [movs[0].p[0] - 500, movs[0].p[1] + 700];
+  for (const m of movs) {
+    if (ts >= m.t1) { p = m.p; continue; }
+    if (ts >= m.t0) { const k = ease(prog(ts, m.t0, m.t1 - m.t0)); p = [p[0] + (m.p[0] - p[0]) * k, p[1] + (m.p[1] - p[1]) * k]; }
+    break;
+  }
+  const fin = Math.max(...clics.map(c => c.t), ...movs.map(m => m.t1)) + .9;
+  const vis = Math.min(prog(ts, movs[0].t0 - .3, .3), 1 - prog(ts, fin, .3));
+  const pulsa = clics.some(c => ts >= c.t && ts < c.t + (c.doble ? .35 : .15));
+  return { p, vis, pulsa, ondas: clics.flatMap(c => c.doble ? [c.t, c.t + .18] : [c.t]).filter(c => ts >= c && ts < c + .55).map(c => prog(ts, c, .55)) };
+}
+
+/* ---------- dibujo de un instante ---------- */
+window.render = function (t) {
+  const i = escena(t), e = TL[i], ts = t - e.inicio, acc = ACC[i];
+  const dentro = fade(t, e.inicio, e.inicio + e.dur, .35);
+
+  // portada y cierre
+  $('#portada').style.opacity = e.id === 'titulo' || e.id === 'cierre' ? fade(t, e.inicio - 1, e.inicio + e.dur + (e.id === 'cierre' ? 1 : 0), .6) : 0;
+  $('#lema').textContent = e.id === 'cierre' ? 'Tus tareas, en tus carpetas.' : 'Cómo usarlo';
+
+  // la ventana: aparece y desaparece con las escenas que la usan
+  const conV = CON_VENTANA.has(e.id), antes = CON_VENTANA.has(TL[i - 1]?.id), despues = CON_VENTANA.has(TL[i + 1]?.id);
+  const ov = conV ? Math.min(antes ? 1 : prog(ts, 0, .5), despues ? 1 : 1 - prog(ts, e.dur - .5, .5)) : 0;
+  $('#ventana').style.opacity = ov;
+  $('#ventana').style.transform = `translateY(${(1 - ov) * 30}px) scale(${.97 + .03 * ov})`;
+
+  if (conV) {
+    // fotos: la actual sobre la anterior; al empezar la escena, sobre la última de la escena anterior
+    let f = fotoEn(acc, ts);
+    if (f && !f.prev && antes) { const fa = fotoEn(ACC[i - 1], TL[i - 1].dur); f = { n: f.n, prev: fa && fa.n, p: prog(ts, 0, .35) }; }
+    for (const el of Object.values(FOTOS)) { el.style.opacity = 0; el.style.zIndex = 0; }
+    if (f) {
+      const hay = f.prev && f.prev !== f.n;
+      if (hay) Object.assign(FOTOS[f.prev].style, { opacity: 1, zIndex: 1 });
+      Object.assign(FOTOS[f.n].style, { opacity: hay ? f.p : 1, zIndex: 2 });
+    }
+
+    // cámara; al empezar la escena, sale de donde quedó la anterior
+    let c = camara(acc, ts);
+    if (antes && ts < .6) {
+      const ca = camara(ACC[i - 1], TL[i - 1].dur), k = ease(prog(ts, 0, .6));
+      c = { cx: ca.cx + (c.cx - ca.cx) * k, cy: ca.cy + (c.cy - ca.cy) * k, vw: Math.exp(Math.log(ca.vw) + (Math.log(c.vw) - Math.log(ca.vw)) * k) };
+    }
+    const k = VW / c.vw, x0 = c.cx - c.vw / 2, y0 = c.cy - c.vw * H / W / 2;
+    $('#mundo').style.transform = `translate(${-x0 * k}px, ${-y0 * k}px) scale(${k})`;
+    const V = ([x, y]) => [(x - x0) * k, (y - y0) * k];
+
+    // aros, notas, cursor
+    const capa = $('#capa');
+    capa.innerHTML = '';
+    for (const a of acc) {
+      if (a.k === 'aro' && ts >= a.t0 && ts < a.t1) {
+        const [x, y] = V(a.b), d = document.createElement('div');
+        d.className = 'aro';
+        Object.assign(d.style, { left: x + 'px', top: y + 'px', width: a.b[2] * k + 'px', height: a.b[3] * k + 'px', opacity: fade(ts, a.t0, a.t1, .25) });
+        capa.append(d);
+      }
+      if (a.k === 'nota' && ts >= a.t0 && ts < a.t1) {
+        const [x, y] = V(a.b), w = a.b[2] * k, h = a.b[3] * k, d = document.createElement('div');
+        d.className = 'nota';
+        d.textContent = a.texto;
+        capa.append(d);
+        const r = d.getBoundingClientRect();
+        let px = x, py = y - r.height - 12;
+        if (a.lado === 'abajo') py = y + h + 12;
+        if (a.lado === 'derecha') { px = x + w + 16; py = y + h / 2 - r.height / 2; }
+        if (a.lado === 'dentro') { px = x + 20; py = y + 20; }
+        const o = fade(ts, a.t0, a.t1, .3);
+        Object.assign(d.style, { left: clamp(px, 8, VW - r.width - 8) + 'px', top: clamp(py, 8, VH - r.height - 8) + 'px',
+          opacity: o, transform: `translateY(${(1 - o) * 8}px)` });
+      }
+    }
+    const cu = cursorEn(acc, ts);
+    if (cu && cu.vis > 0) {
+      const [x, y] = V(cu.p);
+      for (const q of cu.ondas) {
+        const o = document.createElement('div');
+        o.className = 'onda';
+        Object.assign(o.style, { left: x + 'px', top: y + 'px', transform: `scale(${.4 + q})`, opacity: 1 - q });
+        capa.append(o);
+      }
+      capa.insertAdjacentHTML('beforeend', `<svg id="cursor" style="left:${x}px;top:${y}px;opacity:${cu.vis};transform:scale(${cu.pulsa ? .88 : 1})"><use href="#flecha"/></svg>`);
+    }
+  }
+
+  // cuadros del Explorador
+  const ex = e.id === 'explorador';
+  const d1 = ex ? Math.min(prog(ts, .3, .5), 1 - prog(ts, 4.2, .4)) : 0, d2 = ex ? Math.min(prog(ts, 4.5, .5), 1 - prog(ts, e.dur - .5, .5)) : 0;
+  const pon = (dlg, rot, o, esc) => {
+    const im = $(dlg);
+    const w = im.naturalWidth * esc, h = im.naturalHeight * esc;
+    Object.assign(im.style, { width: w + 'px', height: h + 'px', left: (1920 - w) / 2 + 'px', top: (230 + (700 - h) / 2) + 'px',
+      opacity: o, transform: `translateY(${(1 - o) * 30}px)` });
+    $(rot).style.opacity = o;
+  };
+  pon('#dlg1', '#rot1', d1, 2.6);
+  pon('#dlg2', '#rot2', d2, 2.2);
+
+  // texto del paso
+  const n = TL.slice(0, i + 1).filter(x => x.paso).length;
+  $('#paso').textContent = e.paso ? `${n} · ${e.paso}` : '';
+  $('#texto').textContent = e.id === 'cierre' ? '' : e.texto;
+  $('#pie').style.opacity = e.id === 'titulo' ? fade(t, e.inicio + .8, e.inicio + e.dur, .5) : dentro;
+};
+
+// «?ver»: se reproduce en tiempo real (para revisar en un navegador).
+if (location.search.includes('ver')) {
+  const total = TL[TL.length - 1].inicio + TL[TL.length - 1].dur, t0 = performance.now();
+  const paso = () => { render(((performance.now() - t0) / 1000) % total); requestAnimationFrame(paso); };
+  window.addEventListener('load', () => requestAnimationFrame(paso));
+} else render(0);
+</script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+# Proyecto Alfa #alfa
+
+- [ ] Cerrar el diseño de la API @sofia !alta dd:2026-12-13
+  > ana 2026-12-11: Falta definir la parte de pagos
+  - [x] Definir los recursos
+  - [ ] Revisar la autenticación
+    - [x] Expiración de sesiones
+    - [ ] Tokens de refresco
+- [ ] Escribir las pruebas de integración @diego dd:2026-12-18
+- [ ] Revisar [Contrato firmado](Contrato.pdf) @ana
+- [x] Configurar la integración continua
+- [ ] Documentar el despliegue #docs dd:2027-01-15

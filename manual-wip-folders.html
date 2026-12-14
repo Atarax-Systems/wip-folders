@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Manual de WIP Folders</title>
+<style>
+  :root { color-scheme: light dark; --fondo: #fafaf9; --texto: #1c1917; --suave: #57534e; --linea: #e7e5e4; --codigo: #f1efed; --acento: #2563eb; }
+  @media (prefers-color-scheme: dark) { :root { --fondo: #1c1917; --texto: #e7e5e4; --suave: #a8a29e; --linea: #3a3532; --codigo: #292524; --acento: #60a5fa; } }
+  body { margin: 0; background: var(--fondo); color: var(--texto); font: 16px/1.6 "Segoe UI", system-ui, sans-serif; }
+  main { max-width: 820px; margin: 0 auto; padding: 40px 24px 80px; }
+  h1 { font-size: 2em; margin: 0 0 4px; }
+  h2 { font-size: 1.45em; margin: 2.2em 0 .5em; padding-bottom: 6px; border-bottom: 1px solid var(--linea); }
+  h3 { font-size: 1.12em; margin: 1.6em 0 .4em; }
+  .fecha { color: var(--suave); margin: 0 0 1.5em; }
+  nav { background: var(--codigo); border-radius: 8px; padding: 12px 20px; margin-bottom: 1em; }
+  nav ol { margin: 0; padding-left: 20px; }
+  a { color: var(--acento); }
+  code { font-family: Consolas, "Cascadia Mono", monospace; font-size: .9em; background: var(--codigo); padding: 1px 5px; border-radius: 4px; }
+  pre { background: var(--codigo); padding: 12px 16px; border-radius: 8px; overflow-x: auto; }
+  pre code { padding: 0; background: none; }
+  table { border-collapse: collapse; width: 100%; margin: 1em 0; font-size: .95em; }
+  th, td { border: 1px solid var(--linea); padding: 6px 10px; text-align: left; vertical-align: top; }
+  th { background: var(--codigo); }
+  li { margin: .2em 0; }
+  @media print { body { background: #fff; color: #000; } nav { display: none; } h2 { break-after: avoid; } table, pre { break-inside: avoid; } }
+</style>
+</head>
+<body>
+<main>
+<h1>Manual de WIP Folders</h1>
+<p class="fecha">13 de diciembre de 2026</p>
+
+<nav>
+<ol>
+  <li><a href="#que-es">Qué es WIP Folders</a></li>
+  <li><a href="#instalacion">Instalación y primer arranque</a></li>
+  <li><a href="#formato">El formato de los archivos .wip</a></li>
+  <li><a href="#ventana">Uso de la ventana</a></li>
+  <li><a href="#vencimientos">Vencimientos</a></li>
+  <li><a href="#explorador">Desde el Explorador de Windows</a></li>
+  <li><a href="#problemas">Solución de problemas</a></li>
+</ol>
+</nav>
+
+<h2 id="que-es">Qué es WIP Folders</h2>
+<p>WIP Folders reúne en una sola ventana todas las listas de tareas guardadas en archivos <code>.wip</code> de una carpeta y sus subcarpetas. Cada <code>.wip</code> es un archivo de texto simple, con casillas al estilo Markdown, que se puede abrir también con el Bloc de notas.</p>
+<p>La idea es dejar las tareas junto a los documentos a los que se refieren: el <code>.wip</code> de un proyecto vive en la carpeta del proyecto. WIP Folders las lee todas, las muestra como un árbol de carpetas y escribe cada cambio al instante en su archivo.</p>
+<p>Funciona en Windows 10 y 11, sin permisos de administrador. Necesita Microsoft Edge WebView2 Runtime, que ya viene con Windows 11.</p>
+
+<h2 id="instalacion">Instalación y primer arranque</h2>
+<p>WIP Folders se instala solo para el usuario actual, en <code>%LOCALAPPDATA%\Programs\WipFolders</code>, sin pedir permisos de administrador.</p>
+<h3>Instalar o actualizar</h3>
+<ol>
+  <li>Cierra WIP Folders si está abierto.</li>
+  <li>En PowerShell, desde la carpeta del programa, ejecuta <code>pwsh -File fuente\instalar.ps1</code>. Si compilas desde el código, <code>pwsh -File fuente\construir.ps1</code> compila e instala en un solo paso.</li>
+  <li>Al terminar aparece «Instalado en …».</li>
+</ol>
+<p>La instalación agrega:</p>
+<ul>
+  <li>un acceso directo <strong>WIP Folders</strong> en el menú Inicio y una entrada en <strong>Configuración → Aplicaciones</strong>;</li>
+  <li>la asociación de los archivos <code>.wip</code>, con su icono (si no elegías antes otro programa para ellos);</li>
+  <li><strong>Nuevo → Tareas (.wip)</strong> en el menú del Explorador;</li>
+  <li>el submenú <strong>WIP Folders</strong> en el clic derecho de cualquier archivo (ver más abajo).</li>
+</ul>
+<h3>Desinstalar</h3>
+<p>Desde <strong>Configuración → Aplicaciones → WIP Folders → Desinstalar</strong>, o con <code>pwsh -File fuente\instalar.ps1 -Quitar</code>. Se borran el programa, sus entradas del registro y sus datos internos (tema, última carpeta, conexión con Google). Tus archivos <code>.wip</code> no se tocan.</p>
+<h3>Primer arranque</h3>
+<table>
+  <thead><tr><th>Cómo se abre</th><th>Qué carpeta muestra</th></tr></thead>
+  <tbody>
+    <tr><td>Doble clic en un <code>.wip</code></td><td>La carpeta de ese archivo, con el archivo a la vista</td></tr>
+    <tr><td>Menú Inicio</td><td>La última carpeta usada; la primera vez, pide elegirla</td></tr>
+    <tr><td><code>WipFolders.exe</code> junto a <code>wip-folders.html</code> (versión portátil)</td><td>La carpeta del propio programa</td></tr>
+  </tbody>
+</table>
+<p>Cada carpeta se abre en una sola ventana: si ya está abierta, esa ventana pasa al frente. Para cambiar de carpeta usa <strong>Otra carpeta…</strong>.</p>
+
+<h2 id="formato">El formato de los archivos .wip</h2>
+<p>Un <code>.wip</code> es texto UTF-8 con una tarea por línea. Las subtareas se sangran con espacios o tabuladores bajo su tarea madre.</p>
+<pre><code># Proyecto Alfa #alfa
+
+- [ ] Cerrar el diseño de la API @sofia !alta dd:2026-12-31
+  &gt; ana 2026-12-11: Falta la parte de pagos
+  - [x] Definir los recursos
+  - [ ] Revisar la autenticación
+- [ ] Revisar [Plano general](planos/plano.pdf)
+- [ ] Actualizar [Planilla](&lt;D:\Proyecto\Cargas 2026.xlsx&gt;)</code></pre>
+<table>
+  <thead><tr><th>Elemento</th><th>Escritura</th><th>Qué hace</th></tr></thead>
+  <tbody>
+    <tr><td>Encabezado</td><td><code># Título</code></td><td>Agrupa las tareas que siguen</td></tr>
+    <tr><td>Tarea pendiente</td><td><code>- [ ] texto</code></td><td>Una casilla sin marcar</td></tr>
+    <tr><td>Tarea completada</td><td><code>- [x] texto</code></td><td>Una casilla marcada</td></tr>
+    <tr><td>Comentario</td><td><code>&gt; texto</code></td><td>Nota de la tarea de arriba</td></tr>
+    <tr><td>Persona</td><td><code>@nombre</code></td><td>Etiqueta; un clic filtra por ella</td></tr>
+    <tr><td>Proyecto</td><td><code>#nombre</code></td><td>Etiqueta; un clic filtra por ella</td></tr>
+    <tr><td>Prioridad</td><td><code>!alta</code>, <code>!media</code></td><td>Etiqueta de prioridad</td></tr>
+    <tr><td>Vencimiento</td><td><code>dd:2026-12-31</code> o <code>dd:2026-12-31T14:30</code></td><td>Fecha límite, con o sin hora</td></tr>
+    <tr><td>Enlace</td><td><code>[texto](ruta)</code></td><td>Abre un archivo o carpeta</td></tr>
+    <tr><td>Sin calendario</td><td><code>#nocal</code></td><td>No se envía a Google Calendar</td></tr>
+  </tbody>
+</table>
+<p>Una fecha sin <code>dd:</code> es solo una mención y no cuenta como vencimiento. Las rutas de los enlaces pueden ser absolutas o relativas a la carpeta del <code>.wip</code>; si llevan espacios o paréntesis, van entre <code>&lt; &gt;</code>.</p>
+<p>Una línea sin casilla se convierte en <code>- [ ] línea</code> y se guarda así al abrir el archivo.</p>
+<h3>Qué archivos se leen</h3>
+<ul>
+  <li>Todos los <code>.wip</code> de la carpeta elegida y sus subcarpetas, hasta 40 niveles.</li>
+  <li>Los archivos de cualquier tipo con <code>(wip)</code> en el nombre, como <code>Informe (wip).docx</code>: se listan y un clic los abre.</li>
+  <li>Los <code>.svg.wip</code>, que son logos: se muestran junto al nombre de su carpeta y nunca se modifican.</li>
+  <li>Los accesos directos (<code>.lnk</code>) a otras carpetas o a otros <code>.wip</code>: se recorren como si estuvieran dentro.</li>
+</ul>
+<p>Se omiten las carpetas que empiezan por <code>.</code> o <code>$</code> y <code>node_modules</code>.</p>
+
+<h2 id="ventana">Uso de la ventana</h2>
+<p>La ventana muestra arriba la barra de herramientas, a la izquierda el panel de carpetas y al centro las tareas de cada <code>.wip</code>. Cada cambio se escribe al instante en su archivo, y los cambios hechos fuera (en el Bloc de notas, por ejemplo) aparecen solos.</p>
+<h3>Barra de herramientas</h3>
+<table>
+  <thead><tr><th>Control</th><th>Qué hace</th></tr></thead>
+  <tbody>
+    <tr><td>Panel de carpetas (Ctrl+B)</td><td>Muestra u oculta el árbol de carpetas; elegir una deja a la vista solo esa</td></tr>
+    <tr><td>Otra carpeta…</td><td>Cambia la carpeta raíz</td></tr>
+    <tr><td>Releer</td><td>Vuelve a escanear la carpeta; útil en unidades de red que no avisan de los cambios</td></tr>
+    <tr><td>Tags</td><td>Lista todas las etiquetas agrupadas por tipo, para filtrar por varias a la vez</td></tr>
+    <tr><td>Google</td><td>Conecta y sincroniza los vencimientos con Google Calendar</td></tr>
+    <tr><td>Buscar ( / )</td><td>Filtra por texto, <code>@persona</code>, <code>#proyecto</code> o nombre de archivo</td></tr>
+    <tr><td>Ocultar completadas</td><td>Esconde las tareas marcadas</td></tr>
+    <tr><td>Carpetas sin .wip</td><td>Muestra también las carpetas que no tienen tareas</td></tr>
+    <tr><td>Tema</td><td>Claro, del sistema u oscuro</td></tr>
+  </tbody>
+</table>
+<h3>Trabajar con tareas</h3>
+<ul>
+  <li><strong>Agregar:</strong> «Agregar tarea» al final de un archivo, o «Agregar subtarea» bajo una tarea.</li>
+  <li><strong>Marcar:</strong> clic en la casilla, o Espacio con la tarea seleccionada.</li>
+  <li><strong>Editar:</strong> doble clic, Enter o F2. Esc cancela.</li>
+  <li><strong>Mover:</strong> arrastrar con el mouse. Soltar en el centro de otra tarea la deja como su subtarea.</li>
+  <li><strong>Comentar:</strong> «Agregar comentario…» añade una línea <code>&gt;</code> con tu usuario y la fecha.</li>
+  <li><strong>Vencimiento:</strong> «Agregar vencimiento…» abre un calendario con atajos Hoy, Mañana y +1 semana.</li>
+  <li><strong>Enlazar:</strong> «Link a archivo…» o «Link a carpeta…» inserta un enlace relativo a la carpeta del <code>.wip</code>.</li>
+  <li><strong>Eliminar:</strong> Supr. Ctrl+Z la recupera.</li>
+</ul>
+<h3>Atajos de teclado</h3>
+<table>
+  <thead><tr><th>Tecla</th><th>Acción</th></tr></thead>
+  <tbody>
+    <tr><td>/</td><td>Ir al buscador</td></tr>
+    <tr><td>↑ ↓</td><td>Cambiar la tarea seleccionada</td></tr>
+    <tr><td>Ctrl+↑ Ctrl+↓</td><td>Mover la tarea arriba o abajo</td></tr>
+    <tr><td>Ctrl+→ Ctrl+←</td><td>Indentar o desindentar</td></tr>
+    <tr><td>Espacio</td><td>Marcar o desmarcar</td></tr>
+    <tr><td>Enter, F2</td><td>Editar</td></tr>
+    <tr><td>Esc</td><td>Cancelar la edición</td></tr>
+    <tr><td>Supr</td><td>Eliminar</td></tr>
+    <tr><td>Ctrl+Z</td><td>Deshacer la eliminación</td></tr>
+    <tr><td>Ctrl+B</td><td>Panel de carpetas</td></tr>
+    <tr><td>Ctrl+rueda</td><td>Zoom (abre al 110 %)</td></tr>
+  </tbody>
+</table>
+<h3>Menú de archivos y carpetas</h3>
+<ul>
+  <li><strong>Abrir en el editor:</strong> abre el <code>.wip</code> en Notepad++ si está instalado; si no, en el Bloc de notas.</li>
+  <li><strong>Mostrar en el Explorador / Abrir en el Explorador.</strong></li>
+  <li><strong>Agregar ícono…:</strong> copia un <code>.svg</code> (hasta 2 MB) a la carpeta como logo <code>.svg.wip</code>.</li>
+  <li><strong>Quitar «(wip)» del nombre:</strong> renombra <code>Informe (wip).docx</code> a <code>Informe.docx</code> cuando ya no hay trabajo pendiente.</li>
+</ul>
+<p>Los enlaces a programas o scripts (<code>.exe</code>, <code>.bat</code>, <code>.ps1</code> y similares) no se ejecutan: se muestran en su carpeta.</p>
+
+<h2 id="vencimientos">Vencimientos</h2>
+<p>Una tarea vence cuando lleva <code>dd:AAAA-MM-DD</code>, o <code>dd:AAAA-MM-DDTHH:MM</code> si tiene hora. La fecha se ve en rojo si ya pasó y en ámbar si es hoy o en los próximos 7 días.</p>
+<h3>Archivos con vencimiento en el nombre</h3>
+<p>Un documento cuyo nombre lleva <code>(wip dd AAAA-MM-DD)</code> crea su propia tarea. Por ejemplo, al guardar <code>Informe (wip dd 2026-12-31).docx</code>, WIP Folders agrega sola esta línea en el <code>.wip</code> de su carpeta, o en un <code>tareas.wip</code> nuevo si no hay ninguno:</p>
+<pre><code>- [ ] Responder [Informe.docx](…) dd:2026-12-31</code></pre>
+<p>También vale <code>(wip dd:2026-12-31)</code>. Cuando el trabajo termina, usa <strong>Quitar «(wip)» del nombre</strong> en el menú del archivo.</p>
+<h3>Google Calendar</h3>
+<p>El botón <strong>Google</strong> envía las tareas pendientes con vencimiento a un calendario propio, «WIP Tareas». La conexión se prepara una sola vez en Google Cloud; los pasos están en <code>GOOGLE-CALENDAR.md</code>.</p>
+<ul>
+  <li>Las tareas con hora avisan 30 minutos antes; las de todo el día usan las notificaciones que configures en ese calendario.</li>
+  <li>Los cambios se envían unos segundos después, con WIP Folders abierto en esa carpeta.</li>
+  <li>Al completar o borrar una tarea, su evento se quita.</li>
+  <li>Si mueves un evento en Google, cambia el <code>dd:</code> de su tarea. Se revisa cada 5 minutos y al volver a la ventana; si la fecha cambió en los dos lados, gana la del <code>.wip</code>.</li>
+  <li>El programa agrega <code>id:xxxxxxxx</code> a cada tarea enviada. No lo borres: sin él, el evento se crea de nuevo.</li>
+  <li><code>#nocal</code> en la tarea o en su encabezado la deja fuera del calendario.</li>
+  <li>Se sincroniza una sola carpeta (con sus subcarpetas) a la vez.</li>
+  <li>Antes de conectar y antes de cada cambio que llega de Google, los <code>.wip</code> se copian en <code>%LOCALAPPDATA%\WipFolders\respaldos</code> (se guardan las 50 últimas copias).</li>
+</ul>
+
+<h2 id="explorador">Desde el Explorador de Windows</h2>
+<p>Sin abrir WIP Folders se pueden crear listas y agregar tareas desde el Explorador. En Windows 11, estos menús están en <strong>Mostrar más opciones</strong> (o Mayús+F10).</p>
+<h3>Nuevo → Tareas (.wip)</h3>
+<p>Clic derecho en un espacio vacío de una carpeta → <strong>Nuevo → Tareas (.wip)</strong>. Se pide el nombre, que también será el título, y se crea el archivo con una primera tarea. Luego se abre en el editor de texto.</p>
+<h3>Menú WIP Folders de un archivo</h3>
+<p>Clic derecho en cualquier archivo que no sea <code>.wip</code> → <strong>WIP Folders</strong>, y elige una acción: <strong>Revisar</strong>, <strong>Leer</strong>, <strong>Responder</strong>, <strong>Firmar</strong> u <strong>Otra tarea…</strong>.</p>
+<p>Se abre un cuadro pequeño:</p>
+<ol>
+  <li><strong>Tarea:</strong> la acción elegida; se puede cambiar o escribir otra.</li>
+  <li><strong>Vence:</strong> marca la casilla y elige la fecha (por defecto, mañana).</li>
+  <li><strong>En el archivo:</strong> el <code>.wip</code> donde se agrega. Ofrece los de la carpeta del archivo y los de las carpetas de arriba, del más cercano al más lejano, más el último usado. Si no hay ninguno, propone un <code>Tareas.wip</code> nuevo. «Otro…» permite elegir cualquiera.</li>
+  <li>Abajo se ve la línea que se va a agregar. Pulsa <strong>Agregar</strong>.</li>
+</ol>
+<p>La tarea queda al final del <code>.wip</code> con un enlace al archivo:</p>
+<pre><code>- [ ] Revisar [Informe](trabajo/Informe.docx) dd:2026-12-20</code></pre>
+
+<h2 id="problemas">Solución de problemas</h2>
+<table>
+  <thead><tr><th>Situación</th><th>Qué hacer</th></tr></thead>
+  <tbody>
+    <tr><td>«Falta Microsoft Edge WebView2 Runtime»</td><td>Instálalo desde developer.microsoft.com/microsoft-edge/webview2 y vuelve a abrir el programa</td></tr>
+    <tr><td>«WIP Folders está abierto: ciérralo y repite» al instalar</td><td>Cierra todas sus ventanas y ejecuta de nuevo el instalador</td></tr>
+    <tr><td>«No se encontró wip-folders.html junto a WipFolders.exe»</td><td>En la versión portátil, deja los dos archivos en la misma carpeta</td></tr>
+    <tr><td>No aparecen los cambios hechos fuera</td><td>Pulsa <strong>Releer</strong>; algunas unidades de red no avisan de los cambios</td></tr>
+    <tr><td>Un <code>.wip</code> no aparece</td><td>Revisa que no esté en una carpeta que empieza por <code>.</code> o <code>$</code>, ni en <code>node_modules</code></td></tr>
+    <tr><td>Una carpeta abierta no se abre otra vez</td><td>Ya está en otra ventana, que pasa al frente</td></tr>
+    <tr><td>Un enlace a un programa solo muestra el archivo</td><td>Es a propósito: los ejecutables no se abren desde una tarea</td></tr>
+    <tr><td>Una tarea se duplicó en Google Calendar</td><td>Se borró su marca <code>id:</code>; elimina el evento sobrante en Google</td></tr>
+    <tr><td>Un cambio de Google estropeó un <code>.wip</code></td><td>Recupera la copia en <code>%LOCALAPPDATA%\WipFolders\respaldos</code></td></tr>
+    <tr><td>Google pide permiso cada 7 días</td><td>La aplicación de Google Cloud quedó «En prueba»: pásala a «En producción»</td></tr>
+    <tr><td>Los menús del Explorador no aparecen</td><td>En Windows 11 están en <strong>Mostrar más opciones</strong>; si faltan, reinstala</td></tr>
+  </tbody>
+</table>
+</main>
+</body>
+</html>

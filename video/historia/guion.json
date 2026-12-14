@@ -1,0 +1,37 @@
+[
+ {
+  "id": "trabajo",
+  "texto": "Estás trabajando en la carpeta de tu proyecto, y surge algo que no quieres olvidar.",
+  "habla": "Estás trabajando en la carpeta de tu proyecto, y surge algo que no quieres olvidar."
+ },
+ {
+  "id": "crear",
+  "texto": "Haz clic derecho, elige Nuevo, Tareas .wip, dale un nombre, y se abre en tu editor de texto.",
+  "habla": "Haz clic derecho, elige Nuevo, Tareas punto uip, dale un nombre, y se abre en tu editor de texto."
+ },
+ {
+  "id": "editar",
+  "texto": "Un archivo .wip es texto plano, con la sintaxis estándar de las listas de tareas: casillas, subtareas, etiquetas para personas y proyectos, prioridades y fechas.",
+  "habla": "Un archivo punto uip es texto plano, con la sintaxis estándar de las listas de tareas: casillas, subtareas, etiquetas para personas y proyectos, prioridades y fechas."
+ },
+ {
+  "id": "doble",
+  "texto": "Ahora, haz doble clic en el archivo. En lugar de tu editor, se abre WIP Folders, con tus tareas ordenadas.",
+  "habla": "Ahora, haz doble clic en el archivo. En lugar de tu editor, se abre Uip Folders, con tus tareas ordenadas."
+ },
+ {
+  "id": "outliner",
+  "texto": "Y no se queda ahí: recorre todas tus subcarpetas, encuentra cada archivo .wip y cada archivo con «(wip)» en su nombre, y los reúne en un solo outliner.",
+  "habla": "Y no se queda ahí: recorre todas tus subcarpetas, encuentra cada archivo punto uip y cada archivo con uip en su nombre, y los reúne en un solo áutlainer."
+ },
+ {
+  "id": "google",
+  "texto": "Conecta Google Calendar, y tus tareas con fecha llegan a tu celular con alarma. Si mueves el evento, tu archivo también cambia.",
+  "habla": "Conecta Google Calendar, y tus tareas con fecha llegan a tu celular con alarma. Si mueves el evento, tu archivo también cambia."
+ },
+ {
+  "id": "cierre",
+  "texto": "WIP Folders no interrumpe tu forma de trabajar. Tus archivos son siempre tuyos, en texto plano. Es open source, y nunca te cobrará nada. WIP Folders: tus tareas, en tus carpetas.",
+  "habla": "Uip Folders no interrumpe tu forma de trabajar. Tus archivos son siempre tuyos, en texto plano. Es óupen sors, y nunca te cobrará nada. Uip Folders: tus tareas, en tus carpetas."
+ }
+]

@@ -1,0 +1,47 @@
+[
+ {
+  "id": "caos",
+  "texto": "Your tasks are everywhere: scattered notes, emails, and apps that don't talk to each other.",
+  "habla": "Your tasks are everywhere: scattered notes, emails, and apps that don't talk to each other."
+ },
+ {
+  "id": "idea",
+  "texto": "WIP Folders starts from a simple idea: your tasks live in text files, inside the same folders where you already work.",
+  "habla": "Whip Folders starts from a simple idea: your tasks live in text files, inside the same folders where you already work."
+ },
+ {
+  "id": "formato",
+  "texto": "A .wip file is plain text. One checkbox per task, indented subtasks, people with @, projects with #, priorities, and due dates.",
+  "habla": "A dot whip file is plain text. One checkbox per task, indented subtasks, people with at signs, projects with hashtags, priorities, and due dates."
+ },
+ {
+  "id": "nuevo",
+  "texto": "Something new? Right-click any folder, choose New, Tasks .wip, give it a name, and it opens ready to write.",
+  "habla": "Something new? Right-click any folder, choose New, Tasks dot whip, give it a name, and it opens ready to write."
+ },
+ {
+  "id": "arbol",
+  "texto": "Open a folder with WIP Folders: it scans every subfolder, however deep, finds every .wip file, and brings them together in a single tree, with what's pending and what's done in plain sight.",
+  "habla": "Open a folder with Whip Folders: it scans every subfolder, however deep, finds every dot whip file, and brings them together in a single tree, with what's pending and what's done in plain sight."
+ },
+ {
+  "id": "filtros",
+  "texto": "Search, filter by person or project, or see only what's overdue. Check off, edit, and move tasks without leaving the window.",
+  "habla": "Search, filter by person or project, or see only what's overdue. Check off, edit, and move tasks without leaving the window."
+ },
+ {
+  "id": "archivos",
+  "texto": "A document waiting on you? Add “(wip)” to its name, with a date, and it shows up in the list like any other task.",
+  "habla": "A document waiting on you? Add whip to its name, with a date, and it shows up in the list like any other task."
+ },
+ {
+  "id": "google",
+  "texto": "Connect Google Calendar, and your dated tasks reach your phone with an alarm. Move the event, and your file changes too.",
+  "habla": "Connect Google Calendar, and your dated tasks reach your phone with an alarm. Move the event, and your file changes too."
+ },
+ {
+  "id": "cierre",
+  "texto": "No subscriptions, no locked-in formats: your tasks are yours. WIP Folders. Your work in progress, in your folders.",
+  "habla": "No subscriptions, no locked-in formats: your tasks are yours. Whip Folders. Your work in progress, in your folders."
+ }
+]
