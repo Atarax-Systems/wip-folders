@@ -48,7 +48,7 @@ namespace WipFolders
                 else if (File.Exists(destino)) { archivo = Path.GetFullPath(destino); raiz = Path.GetDirectoryName(archivo); }
                 else
                 {
-                    MessageBox.Show("No existe:\n\n" + destino, "WIP Folders", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    MessageBox.Show(Idioma.T("No existe:\n\n", "Not found:\n\n") + destino, "WIP Folders", MessageBoxButtons.OK, MessageBoxIcon.Error);
                     return 1;
                 }
             }
@@ -59,7 +59,7 @@ namespace WipFolders
             }
             else
             {
-                raiz = Ventana.UltimaCarpeta() ?? SelectorCarpeta.Pedir(IntPtr.Zero, "WIP Folders: elige la carpeta de tus tareas", null);
+                raiz = Ventana.UltimaCarpeta() ?? SelectorCarpeta.Pedir(IntPtr.Zero, Idioma.T("WIP Folders: elige la carpeta de tus tareas", "WIP Folders: choose your tasks folder"), null);
                 if (raiz == null) return 0;
             }
             raiz = Ventana.Normalizar(raiz);
@@ -251,8 +251,7 @@ namespace WipFolders
             base.OnLoad(e);
             if (!instalado && !File.Exists(Path.Combine(raiz, Html)))
             {
-                MessageBox.Show(this, "No se encontró «" + Html + "» junto a WipFolders.exe, en:\n\n" + raiz +
-                    "\n\nEl programa muestra ese archivo: deja los dos en la misma carpeta.", "WIP Folders",
+                MessageBox.Show(this, string.Format(Idioma.T("No se encontró «{0}» junto a WipFolders.exe, en:\n\n{1}\n\nEl programa muestra ese archivo: deja los dos en la misma carpeta.", "“{0}” was not found next to WipFolders.exe, in:\n\n{1}\n\nThe program shows that file: keep both in the same folder."), Html, raiz), "WIP Folders",
                     MessageBoxButtons.OK, MessageBoxIcon.Error);
                 Close();
                 return;
@@ -264,6 +263,7 @@ namespace WipFolders
                 lectura = EmpezarLectura(carpeta);
                 PrepararDatos();
                 preferencias = new Preferencias(Path.Combine(datos, "preferencias.json"));
+                Idioma.Archivo = Path.Combine(datos, "preferencias.json");
                 CoreWebView2Environment.SetLoaderDllFolderPath(datos);
                 var entorno = await CoreWebView2Environment.CreateAsync(null, Path.Combine(datos, "WebView2"));
                 controlador = await entorno.CreateCoreWebView2ControllerAsync(Handle);
@@ -287,14 +287,13 @@ namespace WipFolders
             }
             catch (WebView2RuntimeNotFoundException)
             {
-                MessageBox.Show(this, "Falta Microsoft Edge WebView2 Runtime, que este programa necesita.\n\n" +
-                    "Se instala desde https://developer.microsoft.com/microsoft-edge/webview2/", "WIP Folders",
+                MessageBox.Show(this, Idioma.T("Falta Microsoft Edge WebView2 Runtime, que este programa necesita.\n\nSe instala desde https://developer.microsoft.com/microsoft-edge/webview2/", "This program needs Microsoft Edge WebView2 Runtime, which is missing.\n\nInstall it from https://developer.microsoft.com/microsoft-edge/webview2/"), "WIP Folders",
                     MessageBoxButtons.OK, MessageBoxIcon.Error);
                 Close();
             }
             catch (Exception ex)
             {
-                MessageBox.Show(this, "No se pudo iniciar la ventana:\n\n" + ex.Message, "WIP Folders",
+                MessageBox.Show(this, Idioma.T("No se pudo iniciar la ventana:\n\n", "The window could not start:\n\n") + ex.Message, "WIP Folders",
                     MessageBoxButtons.OK, MessageBoxIcon.Error);
                 Close();
             }
@@ -319,7 +318,7 @@ namespace WipFolders
         /* «Otra carpeta…»: devuelve si cambió (el HTML se recarga). */
         bool CambiarCarpeta()
         {
-            var r = SelectorCarpeta.Pedir(Handle, "Elige la carpeta de tus tareas", raiz);
+            var r = SelectorCarpeta.Pedir(Handle, Idioma.T("Elige la carpeta de tus tareas", "Choose your tasks folder"), raiz);
             if (r == null) return false;
             r = Normalizar(r);
             if (r.Equals(raiz, StringComparison.OrdinalIgnoreCase)) return false;
@@ -552,7 +551,7 @@ namespace WipFolders
             var gen = parar;
             if (gen == null || !accesos.TryGetValue(rel, out var destino))
             {
-                ResponderError(id, new ErrorArchivo("NotFoundError", "No es un acceso directo de esta carpeta."));
+                ResponderError(id, new ErrorArchivo("NotFoundError", Idioma.T("No es un acceso directo de esta carpeta.", "It is not a shortcut of this folder.")));
                 return;
             }
             CortarAcceso(rel);              // si ya se estaba recorriendo, empieza de nuevo
@@ -664,8 +663,8 @@ namespace WipFolders
                     if (Texto(m, "otra") == "si" || !(bool)((Dictionary<string, object>)google.Estado(raiz))["configurado"])
                         using (var d = new OpenFileDialog())
                         {
-                            d.Title = "La credencial que descargaste de Google Cloud";
-                            d.Filter = "Credencial de Google (*.json)|*.json";
+                            d.Title = Idioma.T("La credencial que descargaste de Google Cloud", "The credential you downloaded from Google Cloud");
+                            d.Filter = Idioma.T("Credencial de Google (*.json)|*.json", "Google credential (*.json)|*.json");
                             d.RestoreDirectory = true;
                             if (d.ShowDialog(this) != DialogResult.OK) return null;
                             credencial = d.FileName;
@@ -698,7 +697,7 @@ namespace WipFolders
                 }
 
                 default:
-                    throw new ErrorArchivo("NotSupportedError", "Operación desconocida: " + op);
+                    throw new ErrorArchivo("NotSupportedError", Idioma.T("Operación desconocida: ", "Unknown operation: ") + op);
             }
         }
 
@@ -774,6 +773,7 @@ namespace WipFolders
 
                 case "preferencia":
                     preferencias.Poner(Texto(m, "clave"), Texto(m, "valor"));
+                    if (Texto(m, "clave") == Idioma.Clave) Idioma.Cambio();
                     _ = DarPreferencias();
                     return null;
 
@@ -789,16 +789,16 @@ namespace WipFolders
                 case "existe":
                 {
                     var r = Resolver(Texto(m, "ruta"));
-                    if (Directory.Exists(r)) throw new ErrorArchivo("TypeMismatchError", "Es una carpeta.");
-                    if (!File.Exists(r)) throw new ErrorArchivo("NotFoundError", "No existe el archivo.");
+                    if (Directory.Exists(r)) throw new ErrorArchivo("TypeMismatchError", Idioma.T("Es una carpeta.", "It is a folder."));
+                    if (!File.Exists(r)) throw new ErrorArchivo("NotFoundError", Idioma.T("No existe el archivo.", "The file does not exist."));
                     return null;
                 }
 
                 case "crear":
                 {
                     var r = ResolverWip(Texto(m, "ruta"));
-                    if (EsLogo(r)) throw new ErrorArchivo("SecurityError", "Los logos no se modifican.");
-                    if (Directory.Exists(r)) throw new ErrorArchivo("TypeMismatchError", "Ya hay una carpeta con ese nombre.");
+                    if (EsLogo(r)) throw new ErrorArchivo("SecurityError", Idioma.T("Los logos no se modifican.", "Logos are not modified."));
+                    if (Directory.Exists(r)) throw new ErrorArchivo("TypeMismatchError", Idioma.T("Ya hay una carpeta con ese nombre.", "There is already a folder with that name."));
                     if (!File.Exists(r)) using (new FileStream(r, FileMode.CreateNew)) { }
                     return null;
                 }
@@ -806,7 +806,7 @@ namespace WipFolders
                 case "leer":
                 {
                     var r = ResolverWip(Texto(m, "ruta"));
-                    if (!File.Exists(r)) throw new ErrorArchivo("NotFoundError", "No existe el archivo.");
+                    if (!File.Exists(r)) throw new ErrorArchivo("NotFoundError", Idioma.T("No existe el archivo.", "The file does not exist."));
                     byte[] bytes;
                     using (var s = new FileStream(r, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
                     using (var ms = new MemoryStream()) { s.CopyTo(ms); bytes = ms.ToArray(); }
@@ -816,8 +816,8 @@ namespace WipFolders
                 case "escribir":
                 {
                     var r = ResolverWip(Texto(m, "ruta"));
-                    if (EsLogo(r)) throw new ErrorArchivo("SecurityError", "Los logos no se modifican.");
-                    if (!File.Exists(r)) throw new ErrorArchivo("NotFoundError", "No existe el archivo.");
+                    if (EsLogo(r)) throw new ErrorArchivo("SecurityError", Idioma.T("Los logos no se modifican.", "Logos are not modified."));
+                    if (!File.Exists(r)) throw new ErrorArchivo("NotFoundError", Idioma.T("No existe el archivo.", "The file does not exist."));
                     // Se escribe en un temporal y se reemplaza: si algo falla, el .wip queda como estaba.
                     var tmp = r + "." + Guid.NewGuid().ToString("N").Substring(0, 8) + ".tmp";
                     File.WriteAllText(tmp, Texto(m, "texto") ?? "", new UTF8Encoding(false));
@@ -831,14 +831,14 @@ namespace WipFolders
                     var r = Resolver(Texto(m, "ruta"));
                     if (File.Exists(r)) Process.Start("explorer.exe", "/select,\"" + r + "\"");
                     else if (Directory.Exists(r)) Process.Start("explorer.exe", "\"" + r + "\"");
-                    else throw new ErrorArchivo("NotFoundError", "No existe.");
+                    else throw new ErrorArchivo("NotFoundError", Idioma.T("No existe.", "It does not exist."));
                     return null;
                 }
 
                 case "editor":
                 {
                     var r = ResolverWip(Texto(m, "ruta"));
-                    if (!File.Exists(r)) throw new ErrorArchivo("NotFoundError", "No existe el archivo.");
+                    if (!File.Exists(r)) throw new ErrorArchivo("NotFoundError", Idioma.T("No existe el archivo.", "The file does not exist."));
                     Editor.Abrir(r);
                     return null;
                 }
@@ -859,7 +859,7 @@ namespace WipFolders
                     return RenombrarMarca(Resolver(Texto(m, "ruta")), Texto(m, "nombre"));
 
                 default:
-                    throw new ErrorArchivo("NotSupportedError", "Operación desconocida: " + op);
+                    throw new ErrorArchivo("NotSupportedError", Idioma.T("Operación desconocida: ", "Unknown operation: ") + op);
             }
         }
 
@@ -870,9 +870,9 @@ namespace WipFolders
             var carpeta = Path.GetDirectoryName(wip);
             using (var d = new OpenFileDialog())
             {
-                d.Title = "Link a archivo";
+                d.Title = Idioma.T("Link a archivo", "Link to file");
                 d.InitialDirectory = carpeta;
-                d.Filter = "Todos los archivos (*.*)|*.*";
+                d.Filter = Idioma.T("Todos los archivos (*.*)|*.*", "All files (*.*)|*.*");
                 d.CheckFileExists = true;
                 d.RestoreDirectory = true;
                 if (d.ShowDialog(this) != DialogResult.OK) return null;
@@ -886,22 +886,22 @@ namespace WipFolders
            Devuelve { nombre, base64 } para mostrarlo enseguida, o null si se cancela. */
         object AgregarLogo(string carpeta)
         {
-            if (!Directory.Exists(carpeta)) throw new ErrorArchivo("NotFoundError", "No existe la carpeta.");
+            if (!Directory.Exists(carpeta)) throw new ErrorArchivo("NotFoundError", Idioma.T("No existe la carpeta.", "The folder does not exist."));
             string origen;
             using (var d = new OpenFileDialog())
             {
-                d.Title = "Agregar ícono a la carpeta";
+                d.Title = Idioma.T("Agregar ícono a la carpeta", "Add icon to folder");
                 d.InitialDirectory = carpeta;
-                d.Filter = "Imágenes SVG (*.svg)|*.svg";
+                d.Filter = Idioma.T("Imágenes SVG (*.svg)|*.svg", "SVG images (*.svg)|*.svg");
                 d.CheckFileExists = true;
                 d.RestoreDirectory = true;
                 if (d.ShowDialog(this) != DialogResult.OK) return null;
                 origen = d.FileName;
             }
             var bytes = File.ReadAllBytes(origen);
-            if (bytes.Length > 2 * 1024 * 1024) throw new ErrorArchivo("Error", "«" + Path.GetFileName(origen) + "» pesa más de 2 MB.");
+            if (bytes.Length > 2 * 1024 * 1024) throw new ErrorArchivo("Error", string.Format(Idioma.T("«{0}» pesa más de 2 MB.", "“{0}” is larger than 2 MB."), Path.GetFileName(origen)));
             if (Encoding.UTF8.GetString(bytes).IndexOf("<svg", StringComparison.OrdinalIgnoreCase) < 0)
-                throw new ErrorArchivo("Error", "«" + Path.GetFileName(origen) + "» no es un SVG.");
+                throw new ErrorArchivo("Error", string.Format(Idioma.T("«{0}» no es un SVG.", "“{0}” is not an SVG."), Path.GetFileName(origen)));
             var nombreBase = Path.GetFileNameWithoutExtension(origen);
             var nombre = nombreBase + ".svg.wip";
             for (int n = 2; File.Exists(Path.Combine(carpeta, nombre)) || Directory.Exists(Path.Combine(carpeta, nombre)); n++)
@@ -914,7 +914,7 @@ namespace WipFolders
         object ElegirCarpeta(string wip)
         {
             var carpeta = Path.GetDirectoryName(wip);
-            var r = SelectorCarpeta.Pedir(Handle, "Link a carpeta", carpeta);
+            var r = SelectorCarpeta.Pedir(Handle, Idioma.T("Link a carpeta", "Link to folder"), carpeta);
             if (r == null) return null;
             r = Path.GetFullPath(r);
             if (r.Length > 3) r = r.TrimEnd('\\');
@@ -959,7 +959,7 @@ namespace WipFolders
             destino = (destino ?? "").Trim();
             if (destino.StartsWith("file:", StringComparison.OrdinalIgnoreCase))
             {
-                if (!Uri.TryCreate(destino, UriKind.Absolute, out var u) || !u.IsFile) throw new ErrorArchivo("SyntaxError", "La dirección no es válida.");
+                if (!Uri.TryCreate(destino, UriKind.Absolute, out var u) || !u.IsFile) throw new ErrorArchivo("SyntaxError", Idioma.T("La dirección no es válida.", "The address is not valid."));
                 destino = u.LocalPath;
             }
             destino = destino.Replace('/', '\\');
@@ -967,10 +967,10 @@ namespace WipFolders
             // «C:\…» sí; otros protocolos (mailto:, ms-…:), flujos de datos y «C:x» (relativa a la unidad), no.
             var conUnidad = dos == 1 && char.IsLetter(destino[0]) && destino.Length > 2 && destino[2] == '\\';
             if (destino.Length == 0 || (dos >= 0 && !conUnidad) || destino.StartsWith(@"\\?\") || destino.StartsWith(@"\\.\"))
-                throw new ErrorArchivo("SecurityError", "La ruta no es válida.");
+                throw new ErrorArchivo("SecurityError", Idioma.T("La ruta no es válida.", "The path is not valid."));
             string completa;
             try { completa = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(wip), destino)); }
-            catch (ArgumentException) { throw new ErrorArchivo("SyntaxError", "La ruta no es válida."); }
+            catch (ArgumentException) { throw new ErrorArchivo("SyntaxError", Idioma.T("La ruta no es válida.", "The path is not valid.")); }
             return completa.Length > 3 ? completa.TrimEnd('\\') : completa;
         }
 
@@ -984,7 +984,7 @@ namespace WipFolders
                 Process.Start("explorer.exe", "\"" + r + "\"");
                 return "carpeta";
             }
-            if (!File.Exists(r)) throw new ErrorArchivo("NotFoundError", "no existe «" + r + "».");
+            if (!File.Exists(r)) throw new ErrorArchivo("NotFoundError", string.Format(Idioma.T("no existe «{0}».", "“{0}” does not exist."), r));
             var bloqueado = EsEjecutable(r);
             if (!mostrar && !bloqueado)
             {
@@ -1003,12 +1003,12 @@ namespace WipFolders
         /* «Informe (wip).docx» → «Informe.docx». Devuelve el nombre nuevo, que nunca pisa otro archivo. */
         static string QuitarMarca(string ruta)
         {
-            if (!EsMarcado(ruta)) throw new ErrorArchivo("SecurityError", "El nombre no lleva «(wip)».");
-            if (!File.Exists(ruta)) throw new ErrorArchivo("NotFoundError", "el archivo ya no existe.");
+            if (!EsMarcado(ruta)) throw new ErrorArchivo("SecurityError", Idioma.T("El nombre no lleva «(wip)».", "The name has no “(wip)”."));
+            if (!File.Exists(ruta)) throw new ErrorArchivo("NotFoundError", Idioma.T("el archivo ya no existe.", "the file no longer exists."));
             // Se va también el separador de delante («Informe (wip)», «Informe_(wip)»), salvo que haga falta: «A (wip)B» → «A B».
             var nombre = Regex.Replace(Path.GetFileName(ruta), @"([ _\-]*)" + Marca + @"([\p{L}\p{N}]?)",
                 x => x.Groups[2].Length > 0 ? x.Groups[1].Value + x.Groups[2].Value : "", RegexOptions.IgnoreCase).Trim();
-            if (Path.GetFileNameWithoutExtension(nombre).Trim().Length == 0) throw new ErrorArchivo("Error", "el archivo se quedaría sin nombre.");
+            if (Path.GetFileNameWithoutExtension(nombre).Trim().Length == 0) throw new ErrorArchivo("Error", Idioma.T("el archivo se quedaría sin nombre.", "the file would be left without a name."));
             // Si ya existe, se numera como en el Explorador: «Informe (2).docx», «Informe (3).docx»…
             var carpeta = Path.GetDirectoryName(ruta);
             var sinExtension = Path.GetFileNameWithoutExtension(nombre);
@@ -1017,7 +1017,7 @@ namespace WipFolders
                 nombre = sinExtension + " (" + n + ")" + extension;
             var nueva = Path.Combine(carpeta, nombre);
             try { File.Move(ruta, nueva); }
-            catch (IOException ex) when ((ex.HResult & 0xFFFF) == 32) { throw new ErrorArchivo("Error", "está abierto en otro programa. Ciérralo y repite."); }
+            catch (IOException ex) when ((ex.HResult & 0xFFFF) == 32) { throw new ErrorArchivo("Error", Idioma.T("está abierto en otro programa. Ciérralo y repite.", "it is open in another program. Close it and try again.")); }
             return nombre;
         }
 
@@ -1025,17 +1025,17 @@ namespace WipFolders
            marcado y no pisar otro archivo. Devuelve el nombre nuevo. */
         static string RenombrarMarca(string ruta, string nombre)
         {
-            if (!EsMarcado(ruta)) throw new ErrorArchivo("SecurityError", "El nombre no lleva «(wip)».");
-            if (!File.Exists(ruta)) throw new ErrorArchivo("NotFoundError", "el archivo ya no existe.");
+            if (!EsMarcado(ruta)) throw new ErrorArchivo("SecurityError", Idioma.T("El nombre no lleva «(wip)».", "The name has no “(wip)”."));
+            if (!File.Exists(ruta)) throw new ErrorArchivo("NotFoundError", Idioma.T("el archivo ya no existe.", "the file no longer exists."));
             nombre = (nombre ?? "").Trim();
             if (nombre.Length == 0 || nombre.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 || !EsMarcado(nombre))
-                throw new ErrorArchivo("Error", "«" + nombre + "» no es un nombre válido.");
+                throw new ErrorArchivo("Error", string.Format(Idioma.T("«{0}» no es un nombre válido.", "“{0}” is not a valid name."), nombre));
             var nueva = Path.Combine(Path.GetDirectoryName(ruta), nombre);
             if (string.Equals(nueva, ruta, StringComparison.Ordinal)) return nombre;
             if (!string.Equals(nueva, ruta, StringComparison.OrdinalIgnoreCase) && (File.Exists(nueva) || Directory.Exists(nueva)))
-                throw new ErrorArchivo("Error", "ya hay un archivo llamado «" + nombre + "».");
+                throw new ErrorArchivo("Error", string.Format(Idioma.T("ya hay un archivo llamado «{0}».", "there is already a file named “{0}”."), nombre));
             try { File.Move(ruta, nueva); }
-            catch (IOException ex) when ((ex.HResult & 0xFFFF) == 32) { throw new ErrorArchivo("Error", "está abierto en otro programa. Ciérralo y repite."); }
+            catch (IOException ex) when ((ex.HResult & 0xFFFF) == 32) { throw new ErrorArchivo("Error", Idioma.T("está abierto en otro programa. Ciérralo y repite.", "it is open in another program. Close it and try again.")); }
             return nombre;
         }
 
@@ -1049,7 +1049,7 @@ namespace WipFolders
         string Resolver(string rel)
         {
             rel = (rel ?? "").Replace('/', '\\').Trim('\\');
-            if (rel.IndexOf(':') >= 0 || Path.IsPathRooted(rel)) throw new ErrorArchivo("SecurityError", "Ruta no permitida.");
+            if (rel.IndexOf(':') >= 0 || Path.IsPathRooted(rel)) throw new ErrorArchivo("SecurityError", Idioma.T("Ruta no permitida.", "Path not allowed."));
             string clave = null;
             foreach (var k in enlaces.Keys)
                 if ((rel.Equals(k, StringComparison.OrdinalIgnoreCase) || rel.StartsWith(k + "\\", StringComparison.OrdinalIgnoreCase))
@@ -1062,13 +1062,13 @@ namespace WipFolders
                 if (r.Equals(destino, StringComparison.OrdinalIgnoreCase)
                     || (Directory.Exists(destino) && r.StartsWith(destino.TrimEnd('\\') + "\\", StringComparison.OrdinalIgnoreCase)))
                     return r;
-                throw new ErrorArchivo("SecurityError", "Ruta fuera del acceso directo.");
+                throw new ErrorArchivo("SecurityError", Idioma.T("Ruta fuera del acceso directo.", "Path outside the shortcut."));
             }
             var completa = Normalizar(Path.Combine(raiz, rel));
             var dentro = completa.Equals(raiz, StringComparison.OrdinalIgnoreCase)
                 || completa.StartsWith(Prefijo, StringComparison.OrdinalIgnoreCase);
             if (!dentro || completa.StartsWith(datos, StringComparison.OrdinalIgnoreCase))
-                throw new ErrorArchivo("SecurityError", "Ruta fuera de la carpeta del programa.");
+                throw new ErrorArchivo("SecurityError", Idioma.T("Ruta fuera de la carpeta del programa.", "Path outside the program folder."));
             return completa;
         }
 

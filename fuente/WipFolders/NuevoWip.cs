@@ -44,7 +44,7 @@ namespace WipFolders
                 {
                     if (d.ShowDialog() != DialogResult.OK) return 0;
                     var archivo = Path.Combine(carpeta, d.Nombre + ".wip");
-                    var texto = "# " + d.Nombre + "\r\n\r\n- [ ] Primera tarea\r\n";
+                    var texto = "# " + d.Nombre + "\r\n\r\n- [ ] " + Idioma.T("Primera tarea", "First task") + "\r\n";
                     // CreateNew: si otro programa lo creó entretanto, no se pisa.
                     using (var s = new FileStream(archivo, FileMode.CreateNew))
                     using (var w = new StreamWriter(s, new UTF8Encoding(false))) w.Write(texto);
@@ -54,7 +54,7 @@ namespace WipFolders
             }
             catch (Exception ex)
             {
-                MessageBox.Show("No se pudo crear el archivo:\n\n" + ex.Message, "WIP Folders", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show(Idioma.T("No se pudo crear el archivo:\n\n", "The file could not be created:\n\n") + ex.Message, "WIP Folders", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 return 1;
             }
         }
@@ -71,18 +71,18 @@ namespace WipFolders
                 Font = SystemFonts.MessageBoxFont;
                 AutoScaleDimensions = new SizeF(96, 96);
                 AutoScaleMode = AutoScaleMode.Dpi;
-                Text = "Nuevo archivo .wip";
+                Text = Idioma.T("Nuevo archivo .wip", "New .wip file");
                 Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
                 FormBorderStyle = FormBorderStyle.FixedDialog;
                 MaximizeBox = MinimizeBox = false;
                 StartPosition = FormStartPosition.CenterScreen;
                 TopMost = true;
                 ClientSize = new Size(380, 116);
-                var rotulo = new Label { Text = "Nombre y título:", AutoSize = true, Location = new Point(14, 14) };
+                var rotulo = new Label { Text = Idioma.T("Nombre y título:", "Name and title:"), AutoSize = true, Location = new Point(14, 14) };
                 campo.SetBounds(16, 38, 348, 24);
-                campo.Text = Libre("Tareas");
-                var aceptar = new Button { Text = "Crear", Size = new Size(88, 28), Location = new Point(180, 76) };
-                var cancelar = new Button { Text = "Cancelar", Size = new Size(88, 28), Location = new Point(276, 76), DialogResult = DialogResult.Cancel };
+                campo.Text = Libre(Idioma.T("Tareas", "Tasks"));
+                var aceptar = new Button { Text = Idioma.T("Crear", "Create"), Size = new Size(88, 28), Location = new Point(180, 76) };
+                var cancelar = new Button { Text = Idioma.T("Cancelar", "Cancel"), Size = new Size(88, 28), Location = new Point(276, 76), DialogResult = DialogResult.Cancel };
                 aceptar.Click += (s, e) => Aceptar();
                 Controls.AddRange(new Control[] { rotulo, campo, aceptar, cancelar });
                 AcceptButton = aceptar;
@@ -102,8 +102,8 @@ namespace WipFolders
                 var n = campo.Text.Trim();
                 if (n.EndsWith(".wip", StringComparison.OrdinalIgnoreCase)) n = n.Substring(0, n.Length - 4);
                 n = n.TrimEnd(' ', '.');
-                var problema = n.Length == 0 ? "Escribe un nombre."
-                    : n.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 ? "El nombre no puede llevar \\ / : * ? \" < > |"
+                var problema = n.Length == 0 ? Idioma.T("Escribe un nombre.", "Type a name.")
+                    : n.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 ? Idioma.T("El nombre no puede llevar \\ / : * ? \" < > |", "The name cannot contain \\ / : * ? \" < > |")
                     : File.Exists(Path.Combine(carpeta, n + ".wip")) || Directory.Exists(Path.Combine(carpeta, n + ".wip")) ? "Ya existe «" + n + ".wip» en esta carpeta."
                     : null;
                 if (problema != null)

@@ -4,7 +4,7 @@ English · [Español](README.md)
 
 Gathers every task list stored in `.wip` files in a folder and its subfolders into a single window. Each `.wip` is plain text with Markdown-style checkboxes, kept right next to the documents it refers to. WIP Folders shows them as a folder tree and writes every change to its file instantly.
 
-The app's interface is in Spanish; the [English manual](https://atarax-systems.github.io/wip-folders/manual-wip-folders-en.html) gives the English meaning of each button and menu.
+The app is in English and Spanish: it follows your Windows language, and the **ES** / **EN** buttons next to the theme buttons switch it.
 
 ![WIP Folders showing the sample lists: folders on the left, tasks with tags and due dates](imagenes/captura-wip-folders.png)
 
@@ -16,7 +16,7 @@ Other versions and release notes: [Releases](https://github.com/Atarax-Systems/w
 
 ## Installation
 
-1. Double-click `WipFolders-Setup.exe`. It installs for your user only, without administrator rights. The installer follows your Windows language (English or Spanish).
+1. Double-click `WipFolders-Setup.exe`. It installs for your user only, without administrator rights. The installer and the app follow your Windows language (English or Spanish).
 2. If Windows shows **"Windows protected your PC"**, click **More info** and then **Run anyway**. The warning appears because the installer has no paid digital signature; the source code is right here for anyone to check.
 3. Leave **Copy the sample lists** checked (recommended): they go to `Documents\WIP Folders - ejemplo` and open when setup finishes. The samples are in Spanish.
 

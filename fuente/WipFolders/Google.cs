@@ -98,7 +98,7 @@ namespace WipFolders
                 cliente = Txt(c, "client_id");
                 secreto = Txt(c, "client_secret");
                 if (string.IsNullOrEmpty(cliente))
-                    throw new ErrorArchivo("Error", "ese archivo no es una credencial de Google de tipo «App de escritorio».");
+                    throw new ErrorArchivo("Error", Idioma.T("ese archivo no es una credencial de Google de tipo «App de escritorio».", "that file is not a Google credential of type “Desktop app”."));
             }
             else { Cargar(); cliente = Dato("cliente"); secreto = Dato("secreto"); }
 
@@ -134,7 +134,7 @@ namespace WipFolders
             if (!string.IsNullOrEmpty(secreto)) datos["client_secret"] = secreto;
             var r = await PedirClave(datos);
             var renovar = Txt(r, "refresh_token");
-            if (renovar == null) throw new ErrorArchivo("Error", "Google no dio un permiso duradero. Inténtalo otra vez.");
+            if (renovar == null) throw new ErrorArchivo("Error", Idioma.T("Google no dio un permiso duradero. Inténtalo otra vez.", "Google did not grant lasting access. Try again."));
             Cargar();
             acceso = null;
             d["cliente"] = cliente;
@@ -150,7 +150,7 @@ namespace WipFolders
             {
                 TcpClient c;
                 try { c = await escucha.AcceptTcpClientAsync(); }
-                catch (Exception) when (fin.IsCancellationRequested) { throw new ErrorArchivo("AbortError", "no se completó el permiso en el navegador."); }
+                catch (Exception) when (fin.IsCancellationRequested) { throw new ErrorArchivo("AbortError", Idioma.T("no se completó el permiso en el navegador.", "permission was not completed in the browser.")); }
                 using (c)
                 {
                     try
@@ -173,14 +173,14 @@ namespace WipFolders
                         var q = Consulta(partes[1]);
                         var bueno = q.TryGetValue("state", out var st) && st == estado;
                         var dado = bueno && q.TryGetValue("code", out var codigo) ? codigo : null;
-                        var mensaje = !bueno ? "Nada que ver aquí." : dado != null
-                            ? "Listo: ya puedes cerrar esta pestaña y volver a WIP Folders." : "No se dio el permiso. Puedes cerrar esta pestaña.";
+                        var mensaje = !bueno ? Idioma.T("Nada que ver aquí.", "Nothing to see here.") : dado != null
+                            ? Idioma.T("Listo: ya puedes cerrar esta pestaña y volver a WIP Folders.", "Done: you can close this tab and go back to WIP Folders.") : Idioma.T("No se dio el permiso. Puedes cerrar esta pestaña.", "Permission was not granted. You can close this tab.");
                         var cuerpo = Encoding.UTF8.GetBytes("<!DOCTYPE html><meta charset=utf-8><title>WIP Folders</title><p style=\"font:16px sans-serif;margin:3em\">" + mensaje);
                         var cab = Encoding.ASCII.GetBytes("HTTP/1.1 " + (bueno ? "200 OK" : "404 Not Found") +
                             "\r\nContent-Type: text/html; charset=utf-8\r\nConnection: close\r\nContent-Length: " + cuerpo.Length + "\r\n\r\n");
                         try { await s.WriteAsync(cab, 0, cab.Length); await s.WriteAsync(cuerpo, 0, cuerpo.Length); } catch (IOException) { }
                         if (dado != null) return dado;
-                        if (bueno) throw new ErrorArchivo("AbortError", "no diste el permiso en Google.");
+                        if (bueno) throw new ErrorArchivo("AbortError", Idioma.T("no diste el permiso en Google.", "you did not grant permission in Google."));
                     }
                     catch (IOException) { }     // la conexión se cortó
                 }
@@ -236,7 +236,7 @@ namespace WipFolders
             try
             {
                 Cargar();
-                if (!Activa(raiz)) throw new ErrorArchivo("NotAllowedError", "esta carpeta no se sincroniza con Google Calendar.");
+                if (!Activa(raiz)) throw new ErrorArchivo("NotAllowedError", Idioma.T("esta carpeta no se sincroniza con Google Calendar.", "this folder is not synced with Google Calendar."));
                 var pendientes = new Dictionary<string, Tarea>();
                 foreach (var t in tareas) pendientes[t.Id] = t;
                 int creados = 0, cambiados = 0, borrados = 0;
@@ -283,8 +283,8 @@ namespace WipFolders
                     { ["total"] = tareas.Count, ["creados"] = creados, ["cambiados"] = cambiados, ["borrados"] = borrados,
                       ["movidas"] = movidas, ["conflictos"] = conflictos };
             }
-            catch (HttpRequestException) { throw new ErrorArchivo("NetworkError", "no hay conexión con Google."); }
-            catch (TaskCanceledException) { throw new ErrorArchivo("NetworkError", "Google no responde."); }
+            catch (HttpRequestException) { throw new ErrorArchivo("NetworkError", Idioma.T("no hay conexión con Google.", "no connection to Google.")); }
+            catch (TaskCanceledException) { throw new ErrorArchivo("NetworkError", Idioma.T("Google no responde.", "Google is not responding.")); }
             finally { turno.Release(); }
         }
 
@@ -401,8 +401,8 @@ namespace WipFolders
                 Dictionary<string, object> x = null;
                 try { x = Dic(json.DeserializeObject(await r.Content.ReadAsStringAsync())); } catch (ArgumentException) { }
                 if (r.IsSuccessStatusCode && x != null) return x;
-                if (Txt(x, "error") == "invalid_grant") throw new ErrorArchivo("GoogleSinPermiso", "el permiso de Google caducó o se retiró. Vuelve a conectar.");
-                throw new ErrorArchivo("Error", "Google respondió: " + (Txt(x, "error_description") ?? Txt(x, "error") ?? ((int)r.StatusCode).ToString()));
+                if (Txt(x, "error") == "invalid_grant") throw new ErrorArchivo("GoogleSinPermiso", Idioma.T("el permiso de Google caducó o se retiró. Vuelve a conectar.", "Google access expired or was revoked. Connect again."));
+                throw new ErrorArchivo("Error", Idioma.T("Google respondió: ", "Google replied: ") + (Txt(x, "error_description") ?? Txt(x, "error") ?? ((int)r.StatusCode).ToString()));
             }
         }
 
@@ -441,7 +441,7 @@ namespace WipFolders
                 if (intento < 4 && (deprisa || (codigo >= 500 && metodo != "POST"))) { await Task.Delay(1000 << intento); continue; }
                 Dictionary<string, object> x = null;
                 try { x = Dic(Val(Dic(json.DeserializeObject(texto)), "error")); } catch (ArgumentException) { }
-                throw new ErrorGoogle(codigo, "Google respondió: " + (Txt(x, "message") ?? codigo.ToString()));
+                throw new ErrorGoogle(codigo, Idioma.T("Google respondió: ", "Google replied: ") + (Txt(x, "message") ?? codigo.ToString()));
             }
         }
 

@@ -41,7 +41,7 @@ Name: "en"; MessagesFile: "compiler:Default.isl"
 Name: "es"; MessagesFile: "compiler:Languages\Spanish.isl"
 
 [Messages]
-en.WelcomeLabel2=This will install [name/ver] for your user only, without administrator rights.%n%nClose WIP Folders if it is open before continuing.%n%nNote: the WIP Folders interface is in Spanish. The English manual explains every button.
+en.WelcomeLabel2=This will install [name/ver] for your user only, without administrator rights.%n%nClose WIP Folders if it is open before continuing.%n%nWIP Folders is in English and Spanish: it follows your Windows language, and the ES / EN buttons switch it.
 en.FinishedLabel=WIP Folders is installed. Open it from the Start menu or by double-clicking a .wip file.
 es.WelcomeLabel2=Se instalará [name/ver] para este usuario, sin permisos de administrador.%n%nCierra WIP Folders si está abierto antes de continuar.
 es.FinishedLabel=WIP Folders quedó instalado. Ábrelo desde el menú Inicio o con doble clic en un archivo .wip.

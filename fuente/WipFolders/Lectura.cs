@@ -199,7 +199,7 @@ namespace WipFolders
         {
             try
             {
-                if (new FileInfo(ruta).Length > LogoMax) return new object[] { nombre, "", "pesa más de 2 MB" };
+                if (new FileInfo(ruta).Length > LogoMax) return new object[] { nombre, "", Idioma.T("pesa más de 2 MB", "larger than 2 MB") };
                 return new object[] { nombre, Convert.ToBase64String(Bytes(ruta)), null };
             }
             catch (Exception ex) { return new object[] { nombre, "", ex.Message }; }

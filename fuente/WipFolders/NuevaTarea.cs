@@ -19,7 +19,7 @@ namespace WipFolders
             try
             {
                 ruta = Path.GetFullPath(ruta.Trim('"'));
-                if (!File.Exists(ruta)) throw new FileNotFoundException("No existe:\n" + ruta);
+                if (!File.Exists(ruta)) throw new FileNotFoundException(Idioma.T("No existe:\n", "Not found:\n") + ruta);
                 using (var d = new PedirTarea(accion, ruta))
                 {
                     if (d.ShowDialog() != DialogResult.OK) return 0;
@@ -30,7 +30,7 @@ namespace WipFolders
             }
             catch (Exception ex)
             {
-                MessageBox.Show("No se pudo agregar la tarea:\n\n" + ex.Message, "WIP Folders", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show(Idioma.T("No se pudo agregar la tarea:\n\n", "The task could not be added:\n\n") + ex.Message, "WIP Folders", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 return 1;
             }
         }
@@ -112,7 +112,9 @@ namespace WipFolders
             public string Wip { get; private set; }
             public DateTime? Vence { get; private set; }
 
-            static readonly string[] Acciones = { "Revisar", "Leer", "Responder", "Firmar", "Enviar", "Imprimir" };
+            static string[] Acciones => Idioma.En
+                ? new[] { "Review", "Read", "Reply", "Sign", "Send", "Print" }
+                : new[] { "Revisar", "Leer", "Responder", "Firmar", "Enviar", "Imprimir" };
 
             public PedirTarea(string accion, string archivo)
             {
@@ -120,7 +122,7 @@ namespace WipFolders
                 Font = SystemFonts.MessageBoxFont;
                 AutoScaleDimensions = new SizeF(96, 96);
                 AutoScaleMode = AutoScaleMode.Dpi;
-                Text = "WIP Folders: nueva tarea";
+                Text = Idioma.T("WIP Folders: nueva tarea", "WIP Folders: new task");
                 Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
                 FormBorderStyle = FormBorderStyle.FixedDialog;
                 MaximizeBox = MinimizeBox = false;
@@ -129,16 +131,16 @@ namespace WipFolders
                 ClientSize = new Size(500, 216);
 
                 var y = 12;
-                Controls.Add(new Label { Text = "Archivo:  " + Path.GetFileName(archivo), AutoEllipsis = true, Bounds = new Rectangle(14, y, 472, 20) });
+                Controls.Add(new Label { Text = Idioma.T("Archivo:  ", "File:  ") + Path.GetFileName(archivo), AutoEllipsis = true, Bounds = new Rectangle(14, y, 472, 20) });
                 y += 28;
-                Controls.Add(new Label { Text = "Tarea:", AutoSize = true, Location = new Point(14, y + 4) });
+                Controls.Add(new Label { Text = Idioma.T("Tarea:", "Task:"), AutoSize = true, Location = new Point(14, y + 4) });
                 texto.SetBounds(110, y, 376, 24);
                 texto.DropDownStyle = ComboBoxStyle.DropDown;
                 texto.Items.AddRange(Acciones);
                 texto.Text = accion ?? "";
                 Controls.Add(texto);
                 y += 34;
-                conFecha.Text = "Vence:";
+                conFecha.Text = Idioma.T("Vence:", "Due:");
                 conFecha.AutoSize = true;
                 conFecha.Location = new Point(14, y + 3);
                 fecha.SetBounds(110, y, 160, 24);
@@ -149,7 +151,7 @@ namespace WipFolders
                 fecha.ValueChanged += (s, e) => Mostrar();
                 Controls.AddRange(new Control[] { conFecha, fecha });
                 y += 34;
-                Controls.Add(new Label { Text = "En el archivo:", AutoSize = true, Location = new Point(14, y + 4) });
+                Controls.Add(new Label { Text = Idioma.T("En el archivo:", "In file:"), AutoSize = true, Location = new Point(14, y + 4) });
                 destino.SetBounds(110, y, 376, 24);
                 destino.DropDownStyle = ComboBoxStyle.DropDownList;
                 Controls.Add(destino);
@@ -159,8 +161,8 @@ namespace WipFolders
                 muestra.AutoEllipsis = true;
                 Controls.Add(muestra);
 
-                var aceptar = new Button { Text = "Agregar", Size = new Size(96, 28), Location = new Point(286, 176) };
-                var cancelar = new Button { Text = "Cancelar", Size = new Size(96, 28), Location = new Point(390, 176), DialogResult = DialogResult.Cancel };
+                var aceptar = new Button { Text = Idioma.T("Agregar", "Add"), Size = new Size(96, 28), Location = new Point(286, 176) };
+                var cancelar = new Button { Text = Idioma.T("Cancelar", "Cancel"), Size = new Size(96, 28), Location = new Point(390, 176), DialogResult = DialogResult.Cancel };
                 aceptar.Click += (s, e) => Aceptar();
                 Controls.AddRange(new Control[] { aceptar, cancelar });
                 AcceptButton = aceptar;
@@ -188,13 +190,13 @@ namespace WipFolders
                 {
                     rutas.AddRange(Candidatos(archivo));
                     if (ultimo != null && !rutas.Exists(r => r.Equals(ultimo, StringComparison.OrdinalIgnoreCase))) rutas.Add(ultimo);
-                    if (rutas.Count == 0) rutas.Add(Path.Combine(Path.GetDirectoryName(archivo), "Tareas.wip"));
+                    if (rutas.Count == 0) rutas.Add(Path.Combine(Path.GetDirectoryName(archivo), Idioma.T("Tareas.wip", "Tasks.wip")));
                 }
                 if (elegido != null && !rutas.Exists(r => r.Equals(elegido, StringComparison.OrdinalIgnoreCase))) rutas.Insert(0, elegido);
                 destino.BeginUpdate();
                 destino.Items.Clear();
                 foreach (var r in rutas) destino.Items.Add(Rotulo(r));
-                destino.Items.Add("Otro…");
+                destino.Items.Add(Idioma.T("Otro…", "Other…"));
                 destino.EndUpdate();
                 // El elegido; si no, el último usado si está cerca; si no, el más cercano.
                 var i = rutas.FindIndex(r => r.Equals(elegido ?? ultimo ?? "", StringComparison.OrdinalIgnoreCase));
@@ -203,15 +205,15 @@ namespace WipFolders
 
             /* «tareas.wip — D:\Proyecto», o «(nuevo)» si aún no existe. */
             static string Rotulo(string wip) =>
-                Path.GetFileName(wip) + (File.Exists(wip) ? "" : " (nuevo)") + "  —  " + Path.GetDirectoryName(wip);
+                Path.GetFileName(wip) + (File.Exists(wip) ? "" : Idioma.T(" (nuevo)", " (new)")) + "  —  " + Path.GetDirectoryName(wip);
 
             int anterior;
             void Otro()
             {
                 using (var d = new OpenFileDialog())
                 {
-                    d.Title = "Archivo de tareas";
-                    d.Filter = "Tareas (*.wip)|*.wip";
+                    d.Title = Idioma.T("Archivo de tareas", "Task file");
+                    d.Filter = Idioma.T("Tareas (*.wip)|*.wip", "Tasks (*.wip)|*.wip");
                     d.CheckFileExists = false;
                     d.InitialDirectory = Path.GetDirectoryName(archivo);
                     d.RestoreDirectory = true;
@@ -239,7 +241,7 @@ namespace WipFolders
                 var w = rutas[destino.SelectedIndex];
                 if (Ventana.EsLogo(w))
                 {
-                    MessageBox.Show(this, "Los logos («.svg.wip») no son listas de tareas.", Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    MessageBox.Show(this, Idioma.T("Los logos («.svg.wip») no son listas de tareas.", "Logos (“.svg.wip”) are not task lists."), Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
                     return;
                 }
                 Texto = t;

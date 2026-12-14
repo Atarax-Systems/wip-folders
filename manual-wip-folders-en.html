@@ -31,7 +31,7 @@
 <h1>WIP Folders Manual</h1>
 <p class="fecha">December 13, 2026</p>
 <p>Versión en español: <a href="manual-wip-folders.html">manual-wip-folders.html</a></p>
-<p>The WIP Folders interface is in Spanish only. In this manual, on-screen labels are given exactly as they appear, with an English gloss in parentheses the first time they are mentioned.</p>
+<p>The interface follows the Windows language (Spanish or English), and the <strong>ES</strong>/<strong>EN</strong> buttons next to the theme buttons switch it.</p>
 
 <nav>
 <ol>
@@ -56,17 +56,17 @@
 <ol>
   <li>Close WIP Folders if it is open.</li>
   <li>In PowerShell, from the program folder, run <code>pwsh -File fuente\instalar.ps1</code>. If you build from source, <code>pwsh -File fuente\construir.ps1</code> builds and installs in a single step.</li>
-  <li>When it finishes, «Instalado en …» (Installed in …) is shown.</li>
+  <li>When it finishes, the script prints «Instalado en …» (Installed in …); its messages are in Spanish.</li>
 </ol>
 <p>The installation adds:</p>
 <ul>
-  <li>a <strong>WIP Folders</strong> shortcut in the Start menu and an entry in <strong>Configuración → Aplicaciones</strong> (Settings → Apps);</li>
+  <li>a <strong>WIP Folders</strong> shortcut in the Start menu and an entry in <strong>Settings → Apps</strong>;</li>
   <li>the <code>.wip</code> file association, with its icon (unless you had already chosen another program for them);</li>
-  <li><strong>Nuevo → Tareas (.wip)</strong> (New → Tasks (.wip)) in the Explorer menu;</li>
+  <li><strong>New → Tasks (.wip)</strong> in the Explorer menu (<strong>Nuevo → Tareas (.wip)</strong> in Spanish);</li>
   <li>the <strong>WIP Folders</strong> submenu when you right-click any file (see below).</li>
 </ul>
 <h3>Uninstall</h3>
-<p>From <strong>Configuración → Aplicaciones → WIP Folders → Desinstalar</strong> (Settings → Apps → WIP Folders → Uninstall), or with <code>pwsh -File fuente\instalar.ps1 -Quitar</code>. This removes the program, its registry entries and its internal data (theme, last folder, Google connection). Your <code>.wip</code> files are not touched.</p>
+<p>From <strong>Settings → Apps → WIP Folders → Uninstall</strong>, or with <code>pwsh -File fuente\instalar.ps1 -Quitar</code>. This removes the program, its registry entries and its internal data (theme, language, last folder, Google connection). Your <code>.wip</code> files are not touched.</p>
 <h3>First launch</h3>
 <table>
   <thead><tr><th>How it is opened</th><th>Which folder it shows</th></tr></thead>
@@ -76,18 +76,18 @@
     <tr><td><code>WipFolders.exe</code> next to <code>wip-folders.html</code> (portable version)</td><td>The program's own folder</td></tr>
   </tbody>
 </table>
-<p>Each folder opens in a single window: if it is already open, that window is brought to the front. To switch folders, use <strong>Otra carpeta…</strong> (Another folder…).</p>
+<p>Each folder opens in a single window: if it is already open, that window is brought to the front. To switch folders, use <strong>Other folder…</strong>.</p>
 
 <h2 id="formato">The .wip file format</h2>
 <p>A <code>.wip</code> is UTF-8 text with one task per line. Subtasks are indented with spaces or tabs under their parent task.</p>
 <pre><code># Project Alpha #alfa
 
-- [ ] Finish the API design @sofia !alta dd:2026-12-31
+- [ ] Finish the API design @sofia !high dd:2026-12-31
   &gt; ana 2026-12-11: The payments part is still missing
   - [x] Define the resources
   - [ ] Review authentication
-- [ ] Review [General plan](planos/plano.pdf)
-- [ ] Update [Spreadsheet](&lt;D:\Proyecto\Cargas 2026.xlsx&gt;)</code></pre>
+- [ ] Review [General plan](drawings/plan.pdf)
+- [ ] Update [Spreadsheet](&lt;D:\Project\Loads 2026.xlsx&gt;)</code></pre>
 <table>
   <thead><tr><th>Element</th><th>Syntax</th><th>What it does</th></tr></thead>
   <tbody>
@@ -97,7 +97,7 @@
     <tr><td>Comment</td><td><code>&gt; text</code></td><td>Note on the task above</td></tr>
     <tr><td>Person</td><td><code>@name</code></td><td>Tag; one click filters by it</td></tr>
     <tr><td>Project</td><td><code>#name</code></td><td>Tag; one click filters by it</td></tr>
-    <tr><td>Priority</td><td><code>!alta</code>, <code>!media</code>, <code>!baja</code> or <code>!high</code>, <code>!medium</code>, <code>!low</code></td><td>Priority tag (<code>!urgent</code> also means high)</td></tr>
+    <tr><td>Priority</td><td><code>!high</code>, <code>!medium</code>, <code>!low</code> (the Spanish <code>!alta</code>, <code>!media</code>, <code>!baja</code> are also accepted)</td><td>Priority tag (<code>!urgent</code> also means high)</td></tr>
     <tr><td>Due date</td><td><code>dd:2026-12-31</code> or <code>dd:2026-12-31T14:30</code></td><td>Deadline, with or without a time</td></tr>
     <tr><td>Link</td><td><code>[text](path)</code></td><td>Opens a file or folder</td></tr>
     <tr><td>No calendar</td><td><code>#nocal</code></td><td>Not sent to Google Calendar</td></tr>
@@ -108,7 +108,7 @@
 <h3>Which files are read</h3>
 <ul>
   <li>All <code>.wip</code> files in the chosen folder and its subfolders, up to 40 levels deep.</li>
-  <li>Files of any type with <code>(wip)</code> in the name, such as <code>Informe (wip).docx</code>: they are listed and one click opens them.</li>
+  <li>Files of any type with <code>(wip)</code> in the name, such as <code>Report (wip).docx</code>: they are listed and one click opens them.</li>
   <li><code>.svg.wip</code> files, which are logos: they are shown next to their folder's name and are never modified.</li>
   <li>Shortcuts (<code>.lnk</code>) to other folders or other <code>.wip</code> files: they are scanned as if they were inside.</li>
 </ul>
@@ -121,14 +121,15 @@
   <thead><tr><th>Control</th><th>What it does</th></tr></thead>
   <tbody>
     <tr><td>Folder panel (Ctrl+B)</td><td>Shows or hides the folder tree; choosing a folder leaves only that one in view</td></tr>
-    <tr><td>Otra carpeta… (Another folder…)</td><td>Changes the root folder</td></tr>
-    <tr><td>Releer (Reload)</td><td>Rescans the folder; useful on network drives that do not report changes</td></tr>
+    <tr><td>Other folder…</td><td>Changes the root folder</td></tr>
+    <tr><td>Reload</td><td>Rescans the folder; useful on network drives that do not report changes</td></tr>
     <tr><td>Tags</td><td>Lists all tags grouped by type, to filter by several at once</td></tr>
     <tr><td>Google</td><td>Connects and syncs due dates with Google Calendar</td></tr>
     <tr><td>Search ( / )</td><td>Filters by text, <code>@person</code>, <code>#project</code>, <code>!priority</code> or file name. Typing <code>@</code>, <code>#</code> or <code>!</code> drops down the tags of that type (see below)</td></tr>
-    <tr><td>Ocultar completadas (Hide completed)</td><td>Hides checked tasks</td></tr>
-    <tr><td>Carpetas sin .wip (Folders without .wip)</td><td>Also shows folders that have no tasks</td></tr>
+    <tr><td>Hide completed</td><td>Hides checked tasks</td></tr>
+    <tr><td>Folders without .wip</td><td>Also shows folders that have no tasks</td></tr>
     <tr><td>Theme</td><td>Light, system or dark</td></tr>
+    <tr><td>ES / EN</td><td>Interface language, Spanish or English; the choice is remembered (by default, the Windows language)</td></tr>
   </tbody>
 </table>
 <h3>Search suggestions</h3>
@@ -140,14 +141,14 @@
 </ul>
 <h3>Working with tasks</h3>
 <ul>
-  <li><strong>Add:</strong> «Agregar tarea» (Add task) at the end of a file, or «Agregar subtarea» (Add subtask) under a task.</li>
+  <li><strong>Add:</strong> <strong>Add task</strong> at the end of a file, or <strong>Add subtask</strong> under a task.</li>
   <li><strong>Check:</strong> click the checkbox, or press Space with the task selected.</li>
   <li><strong>Edit:</strong> double-click, Enter or F2. Esc cancels.</li>
   <li><strong>Move:</strong> drag with the mouse. Dropping onto the middle of another task makes it a subtask of that task.</li>
-  <li><strong>Comment:</strong> «Agregar comentario…» (Add comment…) adds a <code>&gt;</code> line with your user name and the date.</li>
-  <li><strong>Due date:</strong> «Agregar vencimiento…» (Add due date…) opens a calendar with Hoy (Today), Mañana (Tomorrow) and +1 semana (+1 week) shortcuts.</li>
-  <li><strong>Tags:</strong> «Editar etiquetas…» (Edit tags…) shows the task's tags; × removes one and the field adds others, separated by spaces. A word without a sign takes the existing tag with that name (<code>scc</code> → <code>@scc</code>) or becomes <code>#word</code>. Enter with the field empty saves.</li>
-  <li><strong>Link:</strong> «Link a archivo…» (Link to file…) or «Link a carpeta…» (Link to folder…) inserts a link relative to the <code>.wip</code> folder.</li>
+  <li><strong>Comment:</strong> <strong>Add comment…</strong> adds a <code>&gt;</code> line with your user name and the date.</li>
+  <li><strong>Due date:</strong> <strong>Add due date…</strong> opens a calendar with <strong>Today</strong>, <strong>Tomorrow</strong> and <strong>+1 week</strong> shortcuts.</li>
+  <li><strong>Tags:</strong> <strong>Edit tags…</strong> shows the task's tags; × removes one and the field adds others, separated by spaces. A word without a sign takes the existing tag with that name (<code>scc</code> → <code>@scc</code>) or becomes <code>#word</code>. Enter with the field empty saves.</li>
+  <li><strong>Link:</strong> <strong>Link to file…</strong> or <strong>Link to folder…</strong> inserts a link relative to the <code>.wip</code> folder.</li>
   <li><strong>Delete:</strong> Del (Supr on Spanish keyboards). Ctrl+Z restores it.</li>
 </ul>
 <h3>Keyboard shortcuts</h3>
@@ -169,26 +170,26 @@
 </table>
 <h3>File and folder menu</h3>
 <ul>
-  <li><strong>Abrir en el editor</strong> (Open in the editor)<strong>:</strong> opens the <code>.wip</code> in Notepad++ if it is installed; otherwise, in Notepad.</li>
-  <li><strong>Mostrar en el Explorador / Abrir en el Explorador</strong> (Show in Explorer / Open in Explorer).</li>
-  <li><strong>Agregar ícono…</strong> (Add icon…)<strong>:</strong> copies an <code>.svg</code> (up to 2 MB) to the folder as a <code>.svg.wip</code> logo.</li>
-  <li><strong>Editar etiquetas…</strong> (Edit tags…)<strong>:</strong> same as for a task, but it changes the words in <code>(wip …)</code> in the file name, always without a sign. In the list the file is shown without the marker: <code>Informe.docx</code> with its tags and date beside it.</li>
-  <li><strong>Quitar «(wip)» del nombre</strong> (Remove “(wip)” from the name)<strong>:</strong> renames <code>Informe (wip).docx</code> to <code>Informe.docx</code> when there is no more pending work.</li>
+  <li><strong>Open in editor:</strong> opens the <code>.wip</code> in Notepad++ if it is installed; otherwise, in Notepad.</li>
+  <li><strong>Show in Explorer / Open in Explorer</strong>.</li>
+  <li><strong>Add icon…:</strong> copies an <code>.svg</code> (up to 2 MB) to the folder as a <code>.svg.wip</code> logo.</li>
+  <li><strong>Edit tags…:</strong> same as for a task, but it changes the words in <code>(wip …)</code> in the file name, always without a sign. In the list the file is shown without the marker: <code>Report.docx</code> with its tags and date beside it.</li>
+  <li><strong>Remove “(wip)” from name:</strong> renames <code>Report (wip).docx</code> to <code>Report.docx</code> when there is no more pending work.</li>
 </ul>
 <p>Links to programs or scripts (<code>.exe</code>, <code>.bat</code>, <code>.ps1</code> and similar) are not run: they are shown in their folder.</p>
 
 <h2 id="vencimientos">Due dates</h2>
 <p>A task has a due date when it carries <code>dd:YYYY-MM-DD</code>, or <code>dd:YYYY-MM-DDTHH:MM</code> if it has a time. The date is shown in red if it has passed and in amber if it is today or within the next 7 days.</p>
 <h3>Tags and due date in the file name</h3>
-<p>A document's <code>(wip …)</code> marker can carry tags and a due date, which are shown next to the file in the list and can be used for filtering. For example, <code>Informe (wip scc revisar dd-2026-12-31).docx</code> is shown with two tags and is due on December 31, 2026.</p>
+<p>A document's <code>(wip …)</code> marker can carry tags and a due date, which are shown next to the file in the list and can be used for filtering. For example, <code>Report (wip scc review dd-2026-12-31).docx</code> is shown with two tags and is due on December 31, 2026.</p>
 <ul>
   <li>Words are written without <code>@</code>, <code>#</code> or <code>!</code>.</li>
-  <li>A word without a sign takes the task tag with the same name: <code>scc</code> is <code>@scc</code> if some task uses <code>@scc</code>, and <code>alta</code> is <code>!alta</code>. If there is none, it becomes <code>#word</code>.</li>
+  <li>A word without a sign takes the task tag with the same name: <code>scc</code> is <code>@scc</code> if some task uses <code>@scc</code>, and <code>high</code> is <code>!high</code>. If there is none, it becomes <code>#word</code>.</li>
   <li>The date goes at the end, after <code>dd</code> and a hyphen or a space: <code>dd-2026-12-31</code> or <code>dd 2026-12-31</code>. <code>dd:2026-12-31</code> is also valid, but Windows does not allow colons in a file name.</li>
 </ul>
-<p>The name does not create tasks. When the work is done, use <strong>Quitar «(wip)» del nombre</strong> in the file menu.</p>
+<p>The name does not create tasks. When the work is done, use <strong>Remove “(wip)” from name</strong> in the file menu.</p>
 <h3>Google Calendar</h3>
-<p>The <strong>Google</strong> button sends pending tasks that have a due date to a dedicated calendar, «WIP Tareas» (WIP Tasks). The connection is set up once in Google Cloud; the steps are in <code>GOOGLE-CALENDAR.md</code> (in Spanish).</p>
+<p>The <strong>Google</strong> button sends pending tasks that have a due date to a dedicated calendar, “WIP Tareas” (the calendar keeps this Spanish name in both languages). The connection is set up once in Google Cloud; the steps are in <code>GOOGLE-CALENDAR.md</code> (in Spanish).</p>
 <ul>
   <li>Tasks with a time send a reminder 30 minutes before; all-day tasks use the notifications you configure on that calendar.</li>
   <li>Changes are sent a few seconds later, while WIP Folders is open on that folder.</li>
@@ -201,36 +202,37 @@
 </ul>
 
 <h2 id="explorador">From Windows Explorer</h2>
-<p>Without opening WIP Folders, you can create lists and add tasks from Explorer. In Windows 11, these menus are under <strong>Mostrar más opciones</strong> (Show more options) (or Shift+F10).</p>
-<h3>Nuevo → Tareas (.wip) (New → Tasks (.wip))</h3>
-<p>Right-click an empty area of a folder → <strong>Nuevo → Tareas (.wip)</strong>. You are asked for the name, which will also be the title, and the file is created with a first task. It then opens in the text editor.</p>
+<p>Without opening WIP Folders, you can create lists and add tasks from Explorer. In Windows 11, these menus are under <strong>Show more options</strong> (or Shift+F10).</p>
+<h3>New → Tasks (.wip)</h3>
+<p>Right-click an empty area of a folder → <strong>New → Tasks (.wip)</strong>. A dialog asks for the <strong>Name and title:</strong> the name is also the list's title. The file is created with a first task. It then opens in the text editor.</p>
 <h3>WIP Folders menu on a file</h3>
-<p>Right-click any file that is not a <code>.wip</code> → <strong>WIP Folders</strong>, and choose an action: <strong>Revisar</strong> (Review), <strong>Leer</strong> (Read), <strong>Responder</strong> (Reply), <strong>Firmar</strong> (Sign) or <strong>Otra tarea…</strong> (Other task…).</p>
+<p>Right-click any file that is not a <code>.wip</code> → <strong>WIP Folders</strong>, and choose an action: <strong>Review</strong>, <strong>Read</strong>, <strong>Reply</strong>, <strong>Sign</strong> or <strong>Other task...</strong></p>
 <p>A small dialog opens:</p>
 <ol>
-  <li><strong>Tarea</strong> (Task)<strong>:</strong> the chosen action; you can change it or type another.</li>
-  <li><strong>Vence</strong> (Due)<strong>:</strong> tick the checkbox and choose the date (tomorrow by default).</li>
-  <li><strong>En el archivo</strong> (In the file)<strong>:</strong> the <code>.wip</code> it is added to. It offers those in the file's folder and in the folders above, from nearest to farthest, plus the last one used. If there are none, it suggests a new <code>Tareas.wip</code>. «Otro…» (Other…) lets you pick any file.</li>
-  <li>The line to be added is shown at the bottom. Click <strong>Agregar</strong> (Add).</li>
+  <li><strong>Task:</strong> the chosen action; you can change it or type another.</li>
+  <li><strong>Due:</strong> tick the checkbox and choose the date (tomorrow by default).</li>
+  <li><strong>In file:</strong> the <code>.wip</code> it is added to. It offers those in the file's folder and in the folders above, from nearest to farthest, plus the last one used. If there are none, it suggests a new <code>Tasks.wip</code>. <strong>Other…</strong> lets you pick any file.</li>
+  <li>The line to be added is shown at the bottom. Click <strong>Add</strong>.</li>
 </ol>
 <p>The task is added at the end of the <code>.wip</code> with a link to the file:</p>
-<pre><code>- [ ] Revisar [Informe](trabajo/Informe.docx) dd:2026-12-20</code></pre>
+<pre><code>- [ ] Review [Report](work/Report.docx) dd:2026-12-20</code></pre>
+<p>The action word is written in the current language: with the interface in Spanish, the menu and the task say <code>Revisar</code>, <code>Leer</code>, <code>Responder</code>, <code>Firmar</code>.</p>
 
 <h2 id="problemas">Troubleshooting</h2>
 <table>
   <thead><tr><th>Situation</th><th>What to do</th></tr></thead>
   <tbody>
-    <tr><td>«Falta Microsoft Edge WebView2 Runtime» (Microsoft Edge WebView2 Runtime is missing)</td><td>Install it from developer.microsoft.com/microsoft-edge/webview2 and open the program again</td></tr>
-    <tr><td>«WIP Folders está abierto: ciérralo y repite» (WIP Folders is open: close it and try again) when installing</td><td>Close all its windows and run the installer again</td></tr>
-    <tr><td>«No se encontró wip-folders.html junto a WipFolders.exe» (wip-folders.html was not found next to WipFolders.exe)</td><td>In the portable version, keep both files in the same folder</td></tr>
-    <tr><td>Changes made elsewhere do not appear</td><td>Click <strong>Releer</strong> (Reload); some network drives do not report changes</td></tr>
+    <tr><td>“This program needs Microsoft Edge WebView2 Runtime, which is missing.”</td><td>Install it from developer.microsoft.com/microsoft-edge/webview2 and open the program again</td></tr>
+    <tr><td>“WIP Folders is open. Close it and click Back and then Next, or run the installer again.” when installing (with <code>instalar.ps1</code>, the Spanish message «WIP Folders esta abierto: cierralo y repite.», meaning “WIP Folders is open: close it and try again”)</td><td>Close all its windows and run the installer again</td></tr>
+    <tr><td>“wip-folders.html” was not found next to WipFolders.exe</td><td>In the portable version, keep both files in the same folder</td></tr>
+    <tr><td>Changes made elsewhere do not appear</td><td>Click <strong>Reload</strong>; some network drives do not report changes</td></tr>
     <tr><td>A <code>.wip</code> does not appear</td><td>Check that it is not in a folder starting with <code>.</code> or <code>$</code>, or in <code>node_modules</code></td></tr>
     <tr><td>A folder that is already open does not open again</td><td>It is already in another window, which is brought to the front</td></tr>
     <tr><td>A link to a program only shows the file</td><td>This is intentional: executables are not opened from a task</td></tr>
     <tr><td>A task was duplicated in Google Calendar</td><td>Its <code>id:</code> marker was deleted; delete the extra event in Google</td></tr>
     <tr><td>A change from Google broke a <code>.wip</code></td><td>Restore the copy from <code>%LOCALAPPDATA%\WipFolders\respaldos</code></td></tr>
-    <tr><td>Google asks for permission every 7 days</td><td>The Google Cloud app was left in «En prueba» (Testing): move it to «En producción» (In production)</td></tr>
-    <tr><td>The Explorer menus do not appear</td><td>In Windows 11 they are under <strong>Mostrar más opciones</strong>; if they are missing, reinstall</td></tr>
+    <tr><td>Google asks for permission every 7 days</td><td>The Google Cloud app was left in <strong>Testing</strong>: move it to <strong>In production</strong></td></tr>
+    <tr><td>The Explorer menus do not appear</td><td>In Windows 11 they are under <strong>Show more options</strong>; if they are missing, reinstall</td></tr>
   </tbody>
 </table>
 </main>

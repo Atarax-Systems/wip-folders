@@ -21,6 +21,13 @@ window.wipAlmacen = window.chrome && window.chrome.webview ? (() => {
   };
 })() : null;
 try { const t = (wipAlmacen || localStorage).getItem('wip-folders:tema'); if (t === 'claro' || t === 'oscuro') document.documentElement.dataset.tema = t; } catch (_) {}
+/* Idioma de la interfaz: el guardado ('es' o 'en') o, si no hay, el del navegador (español si empieza por «es», si no inglés). */
+window.wipIdioma = (() => {
+  let i = null;
+  try { i = (wipAlmacen || localStorage).getItem('wip-folders:idioma'); } catch (_) {}
+  return i === 'es' || i === 'en' ? i : /^es/i.test(navigator.language || '') ? 'es' : 'en';
+})();
+document.documentElement.lang = window.wipIdioma;
 </script>
 <style>
 /* Inter (SIL Open Font License 1.1, rsms.me/inter), subconjunto latino de Google Fonts, incrustada para no depender de la red. */
@@ -137,6 +144,7 @@ header { position: sticky; top: 0; z-index: 10; background: var(--panel); border
 .tema button:hover { color: var(--fg); background: var(--hover); }
 .tema button[aria-checked="true"] { background: var(--panel); color: var(--accent); box-shadow: 0 1px 2px #0000002a, 0 0 0 1px var(--line); }
 .tema svg { width: 14px; height: 14px; }
+.idioma button { font-size: 10.5px; font-weight: 600; letter-spacing: .02em; }
 .fila2 { display: flex; flex-wrap: wrap; gap: 4px; padding: 0 12px 7px; }
 .fila2[hidden] { display: none; }
 .chip { border-radius: 999px; padding: 0 8px; line-height: 20px; font-size: 12px; border: 1px solid var(--line);
@@ -375,29 +383,33 @@ a.enlace.archivo { cursor: pointer; text-decoration: underline; }
   <div class="fila1">
     <img class="logo-app" alt="" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAAYGSURBVHhe7ZtLTBtHAIZzzDHHHHMqhLYJxRiTVxdc9Va1UVRVUcGB5okxYBNIeDq4adSoeZQDShulcaNUjZD6EIcG5dFWqlS1BJNHE4iNAbMYDLZxwCQQDKTJVDNmjXd2d3bsYGJv+aXvZB/8/bszuzs7XrNmNatZTbxh6v2ZTEMgj2n0F+c3+C0Qps4rwShiR000IxG2HeFwL1HltmzBqWQjaA6zxRojm7fVyGbivy0hYZrYtVooaw60ahvGQ/mN4wDR4Efk1fui8AKmjmMM8XbtaIQdNZ4I24+OILYdGV6iehhsrXaHqQqz5fBQFCzIreQYRGhMrja1aaBks5Fdh//2l47W7CvRNga8WnMAaDnx5JJfoqI/mGPsMzFF7FrcI+YwTcF1WnOgA4mngrxxAORwVPQ7NEbHBtyJOkxTcIO2McCmqDxCXeYMqgz9ebibbNCRT3X58r4wsISy3nTcUTJoskvd054vHy4AZJc5WerJUWseNylMHqEqdTbjroKEL3UpMtvHIJ9t6AUqgyOkLu1Zjzvzgi53CpRHBZQ6QJbecRJ35iXfHLimVPlwAXYH7hwJmvmT8w5vWeQjHHwgfkVg6n25SpfP0tuBSv9wJ+6OwjT6dipdHlFiN+HuKEy9z7TS8rtOeMDFG0Fw8XoQ6M6MJl5ebwdv6R9acHeUxUfaFZM/0foIzD97AaLz1dXJhMqjAg4RClgp+coLfp44F1jIzuPuxMmXPJQuAC5crIS84ZxPcOSj03jZnzh5ugISJ7/n7BiYnn2OO/Oyr9mTOHlUQDepgMTJwwnv0ZN/cV9eOuxPEyzfAzaTCqCVLzjtBd/++hhYbz4GB1t8VPJjE89wX16GfAvgndrBhMpn0hVAlq+yBgRj+Ov2KUn5dxuGQZ9nnvd9PLCcDz4disi/d4wFNdYxcOan8TA/+gWc/sGHOHLBA94/NkAljwo4QCyALA9P+QmJ09h6c0ogzxx1g56hOfyrvDyZfQ4++twdkS87NwoGvfNgJLBAz/g8qLd6ZOUzD3aTCoBL12T5D0968d/Pi/XGFE++wzGLf4WX+YUXoPDUCO+0/7N7RihIYnwe0TsckpUPF3BfugCSPCS/bgR3EOTiYglXbdP4R7xAeeP5McGYvzswK5SUYlEe4hqbo5B/IF0AfFlBkudmejjxyUVuzMM0XPYJ5CFwzAtExYiSh1z5fYJCnqIAkjw327d3zeA+MeX4Fb+oPDfbV573iE54HKcw6qweoCnj7vRI8jIF0Mhzs327Lb4Svrk2SZRfjksdQR68uU+yAPiejk6em+3lxjme1j+mXqn8pv0UBdDKc7M9bQm/dD555fLhAu5JFxCrfBhWtoS/7U/B9mrXK5fftP8f6QLg6+l45LmVHKkSutlQ0sjLFhCvPLeSA8d4dOCRR/f3ySNPKgBuTIhfnlvF0Z0eAfqWUbCXe6xNLnmKAl5CPqErOcsjD17/5A6hAIXLv7H3LqGAKrdF6fLEAuAmJKXLyxegfHn5AmjkS1pGwfU708CDP6HFA/ZUJ8cwxm3nDPj+twBgKnto5MHGoi7pAmjkd302jFZskkE+mvZbk7LyGcW3CQXADYgy8hDzd/6kkw8zJytPWYC0PGTvlx6hTKyICJIQyuLMgdvOaVl5igLI8tyEd/bngFCKFhFBEkJZnDlw3zUDir/ol5XPKCIVYGJraeRTaLYXk5cuQFPJ7v4fyIN0XWct7o4Cd14rXX7jni6QXmjbjbujqKvZ9UqXRwUU3MrF3SPRmFwdSpZPK7R5cWdeNEaXRany6Tob5BLuzAscBjnG/pBC5UHGx53y/y5RV7ialSifrrO14a6iUZey63Mq+ryKki+0hV4r+kt8g6RYcsr7crPLnSFFyKMCOsQvfaRkG5y7UQkpLp+m6xS/86OJyuDIyzb0BlNSvtAWiuvI44F77FWlva0pJa+ztcU05mmiLu3JVOntl7L0Dm9Syhd2BtN0Xa1pBV2x/0kq1mSV2HPhpmO47xZxKJpuC9yJhTjAcZ8HfEMb5p4AuGaHA5/gRNF1WdJ1NtOKSK9GgfkPpdEPFsALZeEAAAAASUVORK5CYII=">
     <span class="marca">WIP <span>Folders</span></span>
-    <button id="btnLateral" type="button" hidden title="Panel de carpetas (Ctrl+B)" aria-label="Panel de carpetas" aria-controls="lateral"></button>
-    <button id="btnAbrir" class="primario" title="Abrir la carpeta donde está este HTML">Abrir su carpeta</button>
-    <button id="btnReleer" hidden title="Volver a escanear la carpeta (archivos .wip nuevos o borrados)">Releer</button>
-    <button id="btnTags" hidden title="Ver todos los tags agrupados por tipo">Tags</button>
+    <button id="btnLateral" type="button" hidden title="Panel de carpetas (Ctrl+B)" aria-label="Panel de carpetas" data-en-title="Folder panel (Ctrl+B)" data-en-aria-label="Folder panel" aria-controls="lateral"></button>
+    <button id="btnAbrir" class="primario" title="Abrir la carpeta donde está este HTML" data-en-title="Open the folder that contains this HTML" data-en="Open its folder">Abrir su carpeta</button>
+    <button id="btnReleer" hidden title="Volver a escanear la carpeta (archivos .wip nuevos o borrados)" data-en-title="Scan the folder again (new or deleted .wip files)" data-en="Reload">Releer</button>
+    <button id="btnTags" hidden title="Ver todos los tags agrupados por tipo" data-en-title="See all tags grouped by type">Tags</button>
     <button id="btnGoogle" hidden title="Google Calendar">Google</button>
     <div class="stats" id="stats"></div>
-    <input id="buscar" type="search" placeholder="Buscar texto, @etiqueta, #proyecto o archivo…   ( / )" autocomplete="off" role="combobox" aria-autocomplete="list" aria-controls="sugerencias" aria-expanded="false">
+    <input id="buscar" type="search" placeholder="Buscar texto, @etiqueta, #proyecto o archivo…   ( / )" data-en-placeholder="Search text, @tag, #project or file…   ( / )" autocomplete="off" role="combobox" aria-autocomplete="list" aria-controls="sugerencias" aria-expanded="false">
     <div id="sugerencias" role="listbox" hidden></div>
-    <label class="toggle"><input type="checkbox" id="ocultarHechas"> Ocultar completadas</label>
-    <label class="toggle" title="Mostrar también las carpetas que no contienen archivos .wip"><input type="checkbox" id="verVacias"> Carpetas sin .wip</label>
-    <span id="estado" class="estado">Sin carpeta</span>
-    <div class="tema" id="tema" role="radiogroup" aria-label="Tema">
-      <button type="button" data-tema="claro" role="radio" title="Tema claro"></button>
-      <button type="button" data-tema="auto" role="radio" title="Tema del sistema"></button>
-      <button type="button" data-tema="oscuro" role="radio" title="Tema oscuro"></button>
+    <label class="toggle" data-en="Hide completed"><input type="checkbox" id="ocultarHechas"> Ocultar completadas</label>
+    <label class="toggle" title="Mostrar también las carpetas que no contienen archivos .wip" data-en-title="Also show folders that contain no .wip files" data-en="Folders without .wip"><input type="checkbox" id="verVacias"> Carpetas sin .wip</label>
+    <span id="estado" class="estado" data-en="No folder">Sin carpeta</span>
+    <div class="tema" id="tema" role="radiogroup" aria-label="Tema" data-en-aria-label="Theme">
+      <button type="button" data-tema="claro" role="radio" title="Tema claro" data-en-title="Light theme"></button>
+      <button type="button" data-tema="auto" role="radio" title="Tema del sistema" data-en-title="System theme"></button>
+      <button type="button" data-tema="oscuro" role="radio" title="Tema oscuro" data-en-title="Dark theme"></button>
+    </div>
+    <div class="tema idioma" id="idioma" role="radiogroup" aria-label="Idioma" data-en-aria-label="Language">
+      <button type="button" data-idioma="es" role="radio" title="Español" lang="es">ES</button>
+      <button type="button" data-idioma="en" role="radio" title="English" lang="en">EN</button>
     </div>
   </div>
   <div class="fila2" id="chips" hidden></div>
 </header>
 <div id="cuerpo">
-  <aside id="lateral" hidden aria-label="Carpetas">
+  <aside id="lateral" hidden aria-label="Carpetas" data-en-aria-label="Folders">
     <div id="lateralArbol" role="tree"></div>
-    <div id="lateralAsa" title="Arrastrar para cambiar el ancho"></div>
+    <div id="lateralAsa" title="Arrastrar para cambiar el ancho" data-en-title="Drag to change the width"></div>
   </aside>
   <main id="arbol"></main>
 </div>
@@ -405,32 +417,32 @@ a.enlace.archivo { cursor: pointer; text-decoration: underline; }
   <form method="dialog" class="dlg">
     <div class="dlg-cab">
       <h2 id="tagsTitulo">Tags</h2>
-      <input id="tagsBuscar" type="search" placeholder="Buscar un tag…" autocomplete="off">
-      <button value="cerrar" class="dlg-cerrar" title="Cerrar (Esc)" aria-label="Cerrar">×</button>
+      <input id="tagsBuscar" type="search" placeholder="Buscar un tag…" data-en-placeholder="Search for a tag…" autocomplete="off">
+      <button value="cerrar" class="dlg-cerrar" title="Cerrar (Esc)" aria-label="Cerrar" data-en-title="Close (Esc)" data-en-aria-label="Close">×</button>
     </div>
     <div id="tagsCuerpo" class="dlg-cuerpo"></div>
     <div class="dlg-pie">
       <span id="tagsResumen"></span>
-      <button type="button" id="tagsLimpiar">Limpiar filtros</button>
-      <button value="cerrar" class="primario">Listo</button>
+      <button type="button" id="tagsLimpiar" data-en="Clear filters">Limpiar filtros</button>
+      <button value="cerrar" class="primario" data-en="Done">Listo</button>
     </div>
   </form>
 </dialog>
 <dialog id="dlgExcluidos" aria-labelledby="exclTitulo">
   <form method="dialog" class="dlg">
     <div class="dlg-cab">
-      <h2 id="exclTitulo">Accesos directos excluidos</h2>
+      <h2 id="exclTitulo" data-en="Excluded shortcuts">Accesos directos excluidos</h2>
       <span style="flex:1"></span>
-      <button value="cerrar" class="dlg-cerrar" title="Cerrar (Esc)" aria-label="Cerrar">×</button>
+      <button value="cerrar" class="dlg-cerrar" title="Cerrar (Esc)" aria-label="Cerrar" data-en-title="Close (Esc)" data-en-aria-label="Close">×</button>
     </div>
     <div class="dlg-cuerpo">
-      <p class="excl-nota">Los accesos directos que llevan a estos destinos no se recorren ni se muestran.</p>
+      <p class="excl-nota" data-en="Shortcuts that point to these targets are neither scanned nor shown.">Los accesos directos que llevan a estos destinos no se recorren ni se muestran.</p>
       <ul id="exclLista" class="excl-lista"></ul>
     </div>
     <div class="dlg-pie">
-      <input id="exclNueva" type="text" placeholder="Agregar un destino: C:\Carpeta o \\servidor\carpeta" autocomplete="off">
-      <button type="button" id="exclAgregar">Agregar</button>
-      <button value="cerrar" class="primario">Listo</button>
+      <input id="exclNueva" type="text" placeholder="Agregar un destino: C:\Carpeta o \\servidor\carpeta" data-en-placeholder="Add a target: C:\Folder or \\server\folder" autocomplete="off">
+      <button type="button" id="exclAgregar" data-en="Add">Agregar</button>
+      <button value="cerrar" class="primario" data-en="Done">Listo</button>
     </div>
   </form>
 </dialog>
@@ -440,6 +452,21 @@ a.enlace.archivo { cursor: pointer; text-decoration: underline; }
 (() => {
 'use strict';
 const almacen = window.wipAlmacen || localStorage;
+/* Idioma de la interfaz ('es' | 'en'), decidido en el <head>. T(español, inglés) elige el texto. */
+const IDIOMA = window.wipIdioma === 'en' ? 'en' : 'es';
+const EN = IDIOMA === 'en';
+const T = (es, en) => EN ? en : es;
+/* El marcado estático va en español; en inglés, data-en, data-en-title, data-en-placeholder y data-en-aria-label
+   llevan su traducción. En un elemento con hijos (p. ej. una etiqueta con su casilla) solo se cambia su último texto. */
+if (EN) {
+  for (const e of document.querySelectorAll('[data-en]')) {
+    if (!e.children.length) { e.textContent = e.dataset.en; continue; }
+    const tx = [...e.childNodes].filter(n => n.nodeType === 3 && n.nodeValue.trim()).pop();
+    if (tx) tx.nodeValue = ' ' + e.dataset.en;
+  }
+  for (const at of ['title', 'placeholder', 'aria-label'])
+    for (const e of document.querySelectorAll('[data-en-' + at + ']')) e.setAttribute(at, e.getAttribute('data-en-' + at));
+}
 
 /* =====================================================================
    Utilidades
@@ -452,8 +479,8 @@ function el(tag, clase, texto) {
   return e;
 }
 const norm = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
-const hora = d => d.toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-const comparar = (a, b) => a.localeCompare(b, 'es', { numeric: true, sensitivity: 'base' });
+const hora = d => d.toLocaleTimeString(IDIOMA, { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+const comparar = (a, b) => a.localeCompare(b, IDIOMA, { numeric: true, sensitivity: 'base' });
 function plural(n, uno, varios) { return n + ' ' + (n === 1 ? uno : varios); }
 
 /* Iconos de línea (24×24, trazo redondeado), dibujados aquí mismo: sin dependencias. */
@@ -606,7 +633,7 @@ const horaDe = token => (/^dd:.{10}T(.{5})$/.exec(token) || [])[1] || null;     
 /* Identidad de una tarea que está en Google Calendar: «id:» y 8 cifras hexadecimales, en su línea. No se muestra ni se edita. */
 const RE_ID = /(?:^|\s)id:([0-9a-f]{8})(?![\p{L}\p{N}_\-])/u;
 /* Filtros por vencimiento (chips especiales; no son etiquetas del texto). */
-const FILTROS_VENCE = { 'vence:vencidas': 'Vencidas', 'vence:hoy': 'Vencen hoy', 'vence:semana': 'Próximos 7 días' };
+const FILTROS_VENCE = { 'vence:vencidas': T('Vencidas', 'Overdue'), 'vence:hoy': T('Vencen hoy', 'Due today'), 'vence:semana': T('Próximos 7 días', 'Next 7 days') };
 
 function fechaLocal(iso) {
   const [a, m, d] = iso.split('-').map(Number);
@@ -627,11 +654,11 @@ function estadoVence(iso) {
 }
 function textoVence(iso) {
   const n = diasHasta(iso);
-  if (n == null) return 'Fecha no válida';
-  if (n === 0) return 'Vence hoy';
-  if (n === 1) return 'Vence mañana';
-  if (n === -1) return 'Venció ayer';
-  return n < 0 ? 'Venció hace ' + (-n) + ' días' : 'Vence en ' + n + ' días';
+  if (n == null) return T('Fecha no válida', 'Invalid date');
+  if (n === 0) return T('Vence hoy', 'Due today');
+  if (n === 1) return T('Vence mañana', 'Due tomorrow');
+  if (n === -1) return T('Venció ayer', 'Was due yesterday');
+  return n < 0 ? T('Venció hace ' + (-n) + ' días', 'Was due ' + (-n) + ' days ago') : T('Vence en ' + n + ' días', 'Due in ' + n + ' days');
 }
 const PRIORIDAD = { '!alta': 'alta', '!high': 'alta', '!urgente': 'alta', '!urgent': 'alta',
   '!media': 'media', '!medium': 'media', '!baja': 'baja', '!low': 'baja' };
@@ -1008,7 +1035,7 @@ async function cargarLeidos(archivos, leidos, puede, normalizar) {
         try { await escribirArchivo(a); normalizados++; }
         catch (e) { sinEscribir++; console.error(a.ruta, e); }
       }
-    } catch (e) { a.error = 'No se pudo leer: ' + e.message; a.lineas = []; analizar(a); }
+    } catch (e) { a.error = T('No se pudo leer: ', 'Could not read: ') + e.message; a.lineas = []; analizar(a); }
   });
   return { normalizados, sinEscribir };
 }
@@ -1088,7 +1115,7 @@ function volverARecorrer(c) {
 }
 function ignorarSiempre(c) {
   if (!estaExcluido(c)) { excluidos.push(c.enlace); guardarExcluidos(); }
-  const aviso_ = () => aviso('«' + c.nombre + '» no se volverá a recorrer.', 'info', { texto: 'Ver excluidos', fn: abrirExcluidos });
+  const aviso_ = () => aviso(T('«' + c.nombre + '» no se volverá a recorrer.', '“' + c.nombre + '” will no longer be scanned.'), 'info', { texto: T('Ver excluidos', 'See excluded'), fn: abrirExcluidos });
   if (!c.acceso) { aviso_(); cargarRaiz(S.raiz); return; }      // ya leído: sus tareas están a la vista, se lee todo de nuevo
   if (c.acceso === 'leyendo') anfitrion('ignorarAcceso', { ruta: c.ruta }).catch(() => {});
   c.acceso = 'ignorado';
@@ -1104,12 +1131,12 @@ let excluidosAlAbrir = '';
 function renderExcluidos() {
   const ul = $('#exclLista');
   ul.replaceChildren();
-  if (!excluidos.length) { ul.append(el('li', 'excl-vacio', 'No hay ninguno. Usa «Ignorar siempre» en un acceso directo, o agrega un destino abajo.')); return; }
+  if (!excluidos.length) { ul.append(el('li', 'excl-vacio', T('No hay ninguno. Usa «Ignorar siempre» en un acceso directo, o agrega un destino abajo.', 'None yet. Use “Always ignore” on a shortcut, or add a target below.'))); return; }
   for (const x of [...excluidos].sort(comparar)) {
     const li = el('li');
-    const b = el('button', '', 'Quitar');
+    const b = el('button', '', T('Quitar', 'Remove'));
     b.type = 'button';
-    b.title = 'Volver a recorrer los accesos directos que llevan aquí';
+    b.title = T('Volver a recorrer los accesos directos que llevan aquí', 'Scan the shortcuts that point here again');
     b.addEventListener('click', () => { excluidos = excluidos.filter(y => y !== x); guardarExcluidos(); renderExcluidos(); });
     li.append(el('span', '', x), b);
     ul.append(li);
@@ -1128,7 +1155,7 @@ function agregarExcluido() {
   if (v.length > 3) v = v.replace(/\\+$/, '');
   const inp = $('#exclNueva');
   if (!/^([a-z]:\\|\\\\[^\\]+\\[^\\]+)/i.test(v)) {
-    inp.setCustomValidity('Escribe una ruta completa, como C:\\Carpeta o \\\\servidor\\carpeta.');      // un aviso quedaría detrás de la ventana
+    inp.setCustomValidity(T('Escribe una ruta completa, como C:\\Carpeta o \\\\servidor\\carpeta.', 'Type a full path, such as C:\\Folder or \\\\server\\folder.'));      // un aviso quedaría detrás de la ventana
     inp.reportValidity();
     return;
   }
@@ -1139,7 +1166,7 @@ function agregarExcluido() {
 /* «Recorriendo… · Ignorar», «Ignorado · Recorrer» o «⚠ error · Reintentar», en la fila del acceso directo. */
 function estadoAcceso(c) {
   const d = el('span', 'acceso-estado' + (c.acceso === 'leyendo' ? ' leyendo' : ''),
-    c.acceso === 'leyendo' ? 'Recorriendo… ' : c.acceso === 'ignorado' ? 'Ignorado · ' : '');
+    c.acceso === 'leyendo' ? T('Recorriendo… ', 'Scanning… ') : c.acceso === 'ignorado' ? T('Ignorado · ', 'Ignored · ') : '');
   const enlace = (texto, titulo, fn) => {
     const b = el('button', 'acceso-accion', texto);
     b.type = 'button';
@@ -1147,10 +1174,10 @@ function estadoAcceso(c) {
     b.addEventListener('click', e => { e.stopPropagation(); fn(); });
     return b;
   };
-  if (c.acceso === 'leyendo') d.append(enlace('Ignorar', 'No esperar a este acceso directo esta vez', () => ignorarAcceso(c)));
-  else if (c.acceso === 'ignorado') d.append(enlace('Recorrer', 'Leer este acceso directo', () => volverARecorrer(c)));
-  else d.append(enlace('Reintentar', 'Volver a leer este acceso directo', () => { recorrerAcceso(c); render(); }));
-  d.append(' · ', enlace('Ignorar siempre', 'Quitarlo de la vista y no recorrerlo más (se puede deshacer en «Accesos directos excluidos»)', () => ignorarSiempre(c)));
+  if (c.acceso === 'leyendo') d.append(enlace(T('Ignorar', 'Ignore'), T('No esperar a este acceso directo esta vez', 'Do not wait for this shortcut this time'), () => ignorarAcceso(c)));
+  else if (c.acceso === 'ignorado') d.append(enlace(T('Recorrer', 'Scan'), T('Leer este acceso directo', 'Read this shortcut'), () => volverARecorrer(c)));
+  else d.append(enlace(T('Reintentar', 'Retry'), T('Volver a leer este acceso directo', 'Read this shortcut again'), () => { recorrerAcceso(c); render(); }));
+  d.append(' · ', enlace(T('Ignorar siempre', 'Always ignore'), T('Quitarlo de la vista y no recorrerlo más (se puede deshacer en «Accesos directos excluidos»)', 'Hide it and never scan it again (can be undone in “Excluded shortcuts”)'), () => ignorarSiempre(c)));
   return d;
 }
 
@@ -1198,15 +1225,17 @@ async function cargarRaiz(h, op = {}) {
     document.title = 'WIP Folders — ' + h.name;
     render();
     if (puede) estado(normalizados ? 'ok' : 'leido'); else estado('sinpermiso');
-    if (normalizados) aviso(plural(normalizados, 'archivo .wip normalizado', 'archivos .wip normalizados') + ' a formato [ ]', 'ok');
-    if (sinEscribir) aviso(plural(sinEscribir, 'archivo necesita', 'archivos necesitan') +
-      ' normalizarse pero falta permiso de escritura; se guardarán al conceder el permiso.', 'error');
-    if (!archivos.length && !raiz.totalMarcados && !raiz.totalLogos && !op.silencioso) aviso('No se encontraron archivos .wip en «' + h.name + '».');
+    if (normalizados) aviso(T(plural(normalizados, 'archivo .wip normalizado', 'archivos .wip normalizados') + ' a formato [ ]',
+      plural(normalizados, '.wip file', '.wip files') + ' normalized to [ ] format'), 'ok');
+    if (sinEscribir) aviso(T(plural(sinEscribir, 'archivo necesita', 'archivos necesitan') +
+      ' normalizarse pero falta permiso de escritura; se guardarán al conceder el permiso.',
+      plural(sinEscribir, 'file needs', 'files need') + ' normalizing but write permission is missing; they will be saved once it is granted.'), 'error');
+    if (!archivos.length && !raiz.totalMarcados && !raiz.totalLogos && !op.silencioso) aviso(T('No se encontraron archivos .wip en «' + h.name + '».', 'No .wip files found in “' + h.name + '”.'));
     if (HOST) recorrerAccesos(raiz);        // los accesos directos, después: lo local ya está a la vista
   } catch (e) {
     console.error(e);
     estado('error', e.message);
-    aviso('No se pudo leer la carpeta: ' + e.message, 'error');
+    aviso(T('No se pudo leer la carpeta: ', 'Could not read the folder: ') + e.message, 'error');
   } finally {
     S.cargando = false;
   }
@@ -1223,9 +1252,9 @@ async function escribirPendientes() {
       const d = await leerDisco(a.handle);
       if (d.texto !== a.textoDisco) prepararModelo(a, d);
       if (a.lineas.join(a.eol) !== a.textoDisco) { await escribirArchivo(a); n++; }
-    }).catch(e => aviso('No se pudo normalizar «' + a.ruta + '»: ' + e.message, 'error')));
+    }).catch(e => aviso(T('No se pudo normalizar «' + a.ruta + '»: ', 'Could not normalize “' + a.ruta + '”: ') + e.message, 'error')));
   }
-  if (n) { aviso(plural(n, 'archivo .wip normalizado', 'archivos .wip normalizados') + ' a formato [ ]', 'ok'); render(); }
+  if (n) { aviso(T(plural(n, 'archivo .wip normalizado', 'archivos .wip normalizados') + ' a formato [ ]', plural(n, '.wip file', '.wip files') + ' normalized to [ ] format'), 'ok'); render(); }
 }
 
 /* ---------- operaciones sobre un archivo, en cola y comprobando el disco ---------- */
@@ -1240,18 +1269,18 @@ function mutar(a, ref, fn) {
   const p = a.cola.then(async () => {
     if (!(await permisoEscritura(true))) {
       estado('sinpermiso');
-      aviso('Falta permiso de escritura en la carpeta. Haz clic en el aviso rojo de la barra para concederlo.', 'error');
+      aviso(T('Falta permiso de escritura en la carpeta. Haz clic en el aviso rojo de la barra para concederlo.', 'Write permission for the folder is missing. Click the red notice in the bar to grant it.'), 'error');
       return false;
     }
     const d = await leerDisco(a.handle);
     if (d.texto !== a.textoDisco) {
       prepararModelo(a, d);
-      aviso('«' + a.nombre + '» cambió fuera de la aplicación; se recargó antes de guardar.');
+      aviso(T('«' + a.nombre + '» cambió fuera de la aplicación; se recargó antes de guardar.', '“' + a.nombre + '” changed outside the app; it was reloaded before saving.'));
     }
     let idx = ref ? ref.linea : -1;
     if (ref && a.lineas[idx] !== ref.esperada) {
       idx = buscarUnica(a.lineas, ref.esperada);
-      if (idx < 0) { aviso('La tarea ya no está igual en «' + a.nombre + '». Revisa y repite la acción.', 'error'); return false; }
+      if (idx < 0) { aviso(T('La tarea ya no está igual en «' + a.nombre + '». Revisa y repite la acción.', 'The task has changed in “' + a.nombre + '”. Check it and try again.'), 'error'); return false; }
     }
     const copia = a.lineas.slice();
     if (fn(copia, idx) === false) return false;
@@ -1264,7 +1293,7 @@ function mutar(a, ref, fn) {
   }).catch(e => {
     console.error(e);
     estado('error', e.message);
-    aviso('No se pudo guardar «' + a.nombre + '»: ' + e.message, 'error');
+    aviso(T('No se pudo guardar «' + a.nombre + '»: ', 'Could not save “' + a.nombre + '”: ') + e.message, 'error');
     return false;
   });
   a.cola = p;
@@ -1311,17 +1340,18 @@ function eliminarTarea(a, t) {
       S.seleccion = { ruta: b.ruta, linea, esperada: (b === a ? L : b.lineas)[linea] };
     } else S.seleccion = null;
   }).then(ok => {
-    if (ok) aviso('Tarea eliminada' + (n ? ' (con ' + plural(n, 'subtarea', 'subtareas') + ')' : '') + ' · Ctrl+Z la recupera',
-      'info', { texto: 'Deshacer', fn: deshacer });
+    if (ok) aviso(T('Tarea eliminada' + (n ? ' (con ' + plural(n, 'subtarea', 'subtareas') + ')' : '') + ' · Ctrl+Z la recupera',
+      'Task deleted' + (n ? ' (with ' + plural(n, 'subtask', 'subtasks') + ')' : '') + ' · Ctrl+Z brings it back'),
+      'info', { texto: T('Deshacer', 'Undo'), fn: deshacer });
     return ok;
   });
 }
 
 function deshacer() {
   const u = DESHACER.pop();
-  if (!u) { aviso('No hay nada que deshacer.'); return; }
+  if (!u) { aviso(T('No hay nada que deshacer.', 'Nothing to undo.')); return; }
   const a = S.archivos.find(x => x.ruta === u.ruta);
-  if (!a) { aviso('«' + u.ruta + '» ya no está: no se puede deshacer.', 'error'); return; }
+  if (!a) { aviso(T('«' + u.ruta + '» ya no está: no se puede deshacer.', '“' + u.ruta + '” is gone: cannot undo.'), 'error'); return; }
   return mutar(a, null, L => {
     /* Vuelve a su sitio: entre las mismas líneas vecinas, aunque el archivo haya cambiado. */
     const encaja = k => (k === 0 ? u.antes === null : L[k - 1] === u.antes) && (k === L.length ? u.despues === null : L[k] === u.despues);
@@ -1329,12 +1359,12 @@ function deshacer() {
     if (!encaja(k)) {
       const ks = [];
       for (let j = 0; j <= L.length; j++) if (encaja(j)) ks.push(j);
-      if (ks.length !== 1) { aviso('El archivo cambió y no se sabe dónde volver a poner la tarea.', 'error'); return false; }
+      if (ks.length !== 1) { aviso(T('El archivo cambió y no se sabe dónde volver a poner la tarea.', 'The file changed and it is unclear where to put the task back.'), 'error'); return false; }
       k = ks[0];
     }
     L.splice(k, 0, ...u.bloque);
     S.seleccion = { ruta: a.ruta, linea: k, esperada: u.bloque[0] };
-  }).then(ok => { if (ok) aviso('Tarea recuperada', 'ok'); return ok; });
+  }).then(ok => { if (ok) aviso(T('Tarea recuperada', 'Task restored'), 'ok'); return ok; });
 }
 
 function eliminarLinea(a, linea, esperada) {
@@ -1371,7 +1401,7 @@ function agregarSubtarea(a, linea, esperada, texto) {
 function pedirAutor(cambiar) {
   const actual = almacen.getItem(LS + 'autor');
   if (actual != null && !cambiar) return actual;
-  const v = prompt('¿Con qué nombre firmas tus comentarios?', actual ?? S.usuario ?? '');
+  const v = prompt(T('¿Con qué nombre firmas tus comentarios?', 'What name do you sign your comments with?'), actual ?? S.usuario ?? '');
   if (v == null) return null;
   const autor = v.replace(/[:>\r\n]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40);
   almacen.setItem(LS + 'autor', autor);
@@ -1485,7 +1515,7 @@ function soltarTarea(a, t, y, donde) {
     const x = tareas.find(z => z.linea === idx);
     const iy = L[lineaY] === esperadaY ? lineaY : buscarUnica(L, esperadaY);
     const d = tareas.find(z => z.linea === iy);
-    if (!x || !d) { aviso('La tarea de destino ya no está igual en «' + a.nombre + '».', 'error'); return false; }
+    if (!x || !d) { aviso(T('La tarea de destino ya no está igual en «' + a.nombre + '».', 'The target task has changed in “' + a.nombre + '”.'), 'error'); return false; }
     for (let p = d; p; p = p.padre) if (p === x) return false;          // dentro de sí misma
     const [ini, fin] = bloqueDe(x);
     const largo = fin - ini + 1;
@@ -1590,7 +1620,7 @@ document.addEventListener('mousemove', e => {
     document.body.classList.add('arrastrando');
     ARR.fila.classList.add('origen-arrastre');
     ARR.marca = el('div', 'marca-arrastre');
-    ARR.fantasma = el('div', 'fantasma-arrastre', ARR.t.texto.trim() || '(sin texto)');
+    ARR.fantasma = el('div', 'fantasma-arrastre', ARR.t.texto.trim() || T('(sin texto)', '(no text)'));
     document.body.append(ARR.marca, ARR.fantasma);
     ARR.rueda = requestAnimationFrame(desplazarArrastre);
   }
@@ -1645,14 +1675,14 @@ async function agregarIcono(c) {
   try {
     if (HOST) r = await anfitrion('agregarLogo', { carpeta: c.ruta });
     else r = await agregarIconoNavegador(c);
-  } catch (e) { aviso('No se pudo agregar el ícono: ' + e.message, 'error'); return; }
+  } catch (e) { aviso(T('No se pudo agregar el ícono: ', 'Could not add the icon: ') + e.message, 'error'); return; }
   if (!r) return;
   c.logos = c.logos.filter(l => l.nombre !== r.nombre);
   c.logos.push(nuevoLogo(c, r.nombre, 'data:image/svg+xml;base64,' + r.base64, null));
   c.logos.sort((x, y) => comparar(x.nombre, y.nombre));
   recalcularTotales(S.arbol);
   render();
-  aviso('Ícono agregado: «' + r.nombre + '».', 'ok');
+  aviso(T('Ícono agregado: «' + r.nombre + '».', 'Icon added: “' + r.nombre + '”.'), 'ok');
 }
 function agregarIconoNavegador(c) {
   return new Promise((listo, falla) => {
@@ -1664,10 +1694,10 @@ function agregarIconoNavegador(c) {
       try {
         const f = inp.files[0];
         if (!f) return listo(null);
-        if (f.size > 2 * 1024 * 1024) throw new Error('«' + f.name + '» pesa más de 2 MB.');
+        if (f.size > 2 * 1024 * 1024) throw new Error(T('«' + f.name + '» pesa más de 2 MB.', '“' + f.name + '” is larger than 2 MB.'));
         const texto = await f.text();
-        if (!/<svg/i.test(texto)) throw new Error('«' + f.name + '» no es un SVG.');
-        if (!(await permisoEscritura(true))) throw new Error('falta permiso de escritura.');
+        if (!/<svg/i.test(texto)) throw new Error(T('«' + f.name + '» no es un SVG.', '“' + f.name + '” is not an SVG.'));
+        if (!(await permisoEscritura(true))) throw new Error(T('falta permiso de escritura.', 'write permission is missing.'));
         const base = f.name.replace(/\.svg$/i, '');
         let nombre = base + '.svg.wip';
         for (let n = 2; ; n++) {
@@ -1688,25 +1718,25 @@ function agregarIconoNavegador(c) {
 }
 
 async function crearArchivo(c) {
-  let nombre = prompt('Nombre del nuevo archivo .wip en «' + (c.ruta || c.nombre) + '»:', 'tareas');
+  let nombre = prompt(T('Nombre del nuevo archivo .wip en «' + (c.ruta || c.nombre) + '»:', 'Name of the new .wip file in “' + (c.ruta || c.nombre) + '”:'), T('tareas', 'tasks'));
   if (nombre == null) return;
   nombre = nombre.trim();
   if (!nombre) return;
   if (!/\.wip$/i.test(nombre)) nombre += '.wip';
-  if (esLogo(nombre)) { aviso('Los «.svg.wip» son íconos: usa «Agregar ícono…» en el menú de la carpeta.', 'error'); return; }
+  if (esLogo(nombre)) { aviso(T('Los «.svg.wip» son íconos: usa «Agregar ícono…» en el menú de la carpeta.', '“.svg.wip” files are icons: use “Add icon…” in the folder menu.'), 'error'); return; }
   const base = nombre.replace(/\.wip$/i, '');
   if (/[\\/:*?"<>|\x00-\x1f]/.test(nombre) || !base.trim() || /^\.+$/.test(base)) {
-    aviso('Nombre de archivo no válido: «' + nombre + '».', 'error');
+    aviso(T('Nombre de archivo no válido: «' + nombre + '».', 'Invalid file name: “' + nombre + '”.'), 'error');
     return;
   }
-  if (!(await permisoEscritura(true))) { estado('sinpermiso'); aviso('Falta permiso de escritura.', 'error'); return; }
+  if (!(await permisoEscritura(true))) { estado('sinpermiso'); aviso(T('Falta permiso de escritura.', 'Write permission is missing.'), 'error'); return; }
   try {
     await c.handle.getFileHandle(nombre);
-    aviso('Ya existe «' + nombre + '» en esa carpeta.', 'error');
+    aviso(T('Ya existe «' + nombre + '» en esa carpeta.', '“' + nombre + '” already exists in that folder.'), 'error');
     return;
   } catch (e) {
-    if (e.name === 'TypeMismatchError') { aviso('Ya hay una carpeta llamada «' + nombre + '».', 'error'); return; }
-    if (e.name !== 'NotFoundError') { aviso('No se pudo crear: ' + e.message, 'error'); return; }
+    if (e.name === 'TypeMismatchError') { aviso(T('Ya hay una carpeta llamada «' + nombre + '».', 'There is already a folder named “' + nombre + '”.'), 'error'); return; }
+    if (e.name !== 'NotFoundError') { aviso(T('No se pudo crear: ', 'Could not create: ') + e.message, 'error'); return; }
   }
   try {
     const h = await c.handle.getFileHandle(nombre, { create: true });
@@ -1723,10 +1753,10 @@ async function crearArchivo(c) {
     S.entrada = { tipo: 'tarea', ruta: a.ruta, valor: '' };
     S.enfocar = true;
     render();
-    aviso('Creado «' + a.ruta + '».', 'ok');
+    aviso(T('Creado «' + a.ruta + '».', 'Created “' + a.ruta + '”.'), 'ok');
   } catch (e) {
     estado('error', e.message);
-    aviso('No se pudo crear «' + nombre + '»: ' + e.message, 'error');
+    aviso(T('No se pudo crear «' + nombre + '»: ', 'Could not create “' + nombre + '”: ') + e.message, 'error');
   }
 }
 
@@ -1760,8 +1790,9 @@ async function revisarCambios() {
   if (borrados) recalcularTotales(S.arbol);
   if (cambiados || borrados) {
     render();
-    aviso([cambiados && plural(cambiados, 'archivo recargado', 'archivos recargados'),
-      borrados && plural(borrados, 'archivo ya no existe', 'archivos ya no existen')].filter(Boolean).join(' · ') + ' (cambios hechos fuera de la aplicación).');
+    aviso([cambiados && T(plural(cambiados, 'archivo recargado', 'archivos recargados'), plural(cambiados, 'file reloaded', 'files reloaded')),
+      borrados && T(plural(borrados, 'archivo ya no existe', 'archivos ya no existen'), plural(borrados, 'file no longer exists', 'files no longer exist'))]
+      .filter(Boolean).join(' · ') + T(' (cambios hechos fuera de la aplicación).', ' (changes made outside the app).'));
   }
 }
 
@@ -1773,13 +1804,14 @@ function estado(tipo, detalle) {
   e.className = 'estado ' + tipo;
   e.title = '';
   switch (tipo) {
-    case 'leyendo': e.textContent = 'Leyendo carpeta…'; break;
-    case 'leido': e.textContent = (HOST ? '✓ Leído ' : '✓ Permiso de escritura · leído ') + hora(new Date()); break;
-    case 'guardando': e.textContent = 'Guardando…'; break;
-    case 'ok': e.textContent = '✓ Guardado en disco · ' + hora(S.ultimoGuardado || new Date()); break;
-    case 'sinpermiso': e.textContent = '⚠ Sin permiso de escritura (clic para conceder)'; e.title = 'Los cambios no se pueden guardar hasta conceder el permiso'; break;
-    case 'error': e.textContent = '⚠ Error al guardar'; e.title = detalle || ''; break;
-    default: e.textContent = 'Sin carpeta';
+    case 'leyendo': e.textContent = T('Leyendo carpeta…', 'Reading folder…'); break;
+    case 'leido': e.textContent = (HOST ? T('✓ Leído ', '✓ Loaded ') : T('✓ Permiso de escritura · leído ', '✓ Write permission · loaded ')) + hora(new Date()); break;
+    case 'guardando': e.textContent = T('Guardando…', 'Saving…'); break;
+    case 'ok': e.textContent = T('✓ Guardado en disco · ', '✓ Saved to disk · ') + hora(S.ultimoGuardado || new Date()); break;
+    case 'sinpermiso': e.textContent = T('⚠ Sin permiso de escritura (clic para conceder)', '⚠ No write permission (click to grant)');
+      e.title = T('Los cambios no se pueden guardar hasta conceder el permiso', 'Changes cannot be saved until permission is granted'); break;
+    case 'error': e.textContent = T('⚠ Error al guardar', '⚠ Error while saving'); e.title = detalle || ''; break;
+    default: e.textContent = T('Sin carpeta', 'No folder');
   }
 }
 
@@ -1798,8 +1830,9 @@ function aviso(texto, tipo = 'info', accion = null) {
 function mostrarProgreso(p) {
   if (p.silencioso) return;
   const m = $('#arbol');
-  m.replaceChildren(el('div', 'portada', 'Escaneando… ' + plural(p.carpetas, 'carpeta', 'carpetas') +
-    ', ' + plural(p.archivos, 'archivo .wip', 'archivos .wip') + '.'));
+  m.replaceChildren(el('div', 'portada', T('Escaneando… ' + plural(p.carpetas, 'carpeta', 'carpetas') +
+    ', ' + plural(p.archivos, 'archivo .wip', 'archivos .wip') + '.',
+    'Scanning… ' + plural(p.carpetas, 'folder', 'folders') + ', ' + plural(p.archivos, '.wip file', '.wip files') + '.')));
 }
 
 function filtrosActivos() {
@@ -1830,7 +1863,7 @@ function evaluar(a, f) {
 /* =====================================================================
    Menú contextual (clic derecho sobre carpetas, archivos y tareas)
    ===================================================================== */
-const SOLO_PROGRAMA = 'Solo en WipFolders.exe: el navegador no puede abrir el Explorador ni el editor';
+const SOLO_PROGRAMA = T('Solo en WipFolders.exe: el navegador no puede abrir el Explorador ni el editor', 'Only in WipFolders.exe: the browser cannot open Explorer or the editor');
 let menuAbierto = null;
 
 function cerrarMenu() {
@@ -1859,8 +1892,9 @@ function abrirMenu(e, titulo, items) {
   }
   if (items.some(it => it && it.desactivado === SOLO_PROGRAMA)) {
     m.append(el('div', 'menu-sep'));
-    m.append(el('div', 'menu-nota', 'El Explorador y el editor solo se abren desde WipFolders.exe: ' +
-      'el navegador no puede hacerlo. Abre el .exe que está junto a este HTML.'));
+    m.append(el('div', 'menu-nota', T('El Explorador y el editor solo se abren desde WipFolders.exe: ' +
+      'el navegador no puede hacerlo. Abre el .exe que está junto a este HTML.',
+      'Explorer and the editor can only be opened from WipFolders.exe: the browser cannot do it. Open the .exe next to this HTML.')));
   }
   m.addEventListener('keydown', ev => {
     const bs = [...m.querySelectorAll('.menu-item:not(:disabled)')];
@@ -1885,7 +1919,8 @@ document.addEventListener('scroll', cerrarMenu, true);
 /* ---------- calendario: cambiar la fecha de una tarea ----------
    token: índice del token (de RE_TOKEN) en el texto de la tarea; null = su vencimiento dd:
    (o uno nuevo al final si no tiene). */
-const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+const MESES = EN ? ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+  : ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 const iso = f => f.getFullYear() + '-' + String(f.getMonth() + 1).padStart(2, '0') + '-' + String(f.getDate()).padStart(2, '0');
 
 function tokenFecha(texto, token) {          // { m, dd } del token pedido, si es una fecha
@@ -1928,12 +1963,12 @@ function abrirCalendario(e, a, t, token) {
   const m = el('div', 'menu calendario');
   m.setAttribute('role', 'dialog');
   m.tabIndex = -1;
-  m.append(el('div', 'menu-titulo', dd ? (x ? 'Vencimiento' : 'Agregar vencimiento') : 'Fecha'));
+  m.append(el('div', 'menu-titulo', dd ? (x ? T('Vencimiento', 'Due date') : T('Agregar vencimiento', 'Add due date')) : T('Fecha', 'Date')));
   const cab = el('div', 'cal-cab');
   const titulo = el('span', 'cal-mes');
   const nav = (txt, d, tit) => { const b = el('button', 'cal-nav', txt); b.type = 'button'; b.title = tit;
     b.addEventListener('click', () => { foco = new Date(foco.getFullYear(), foco.getMonth() + d, 1); pintar(); }); return b; };
-  cab.append(nav('‹', -1, 'Mes anterior (Re Pág)'), titulo, nav('›', 1, 'Mes siguiente (Av Pág)'));
+  cab.append(nav('‹', -1, T('Mes anterior (Re Pág)', 'Previous month (PgUp)')), titulo, nav('›', 1, T('Mes siguiente (Av Pág)', 'Next month (PgDn)')));
   const rejilla = el('div', 'cal-rejilla');
   const horaAntes = x && dd ? horaDe(x.m[0]) : null;
   const campoHora = el('input');
@@ -1946,7 +1981,7 @@ function abrirCalendario(e, a, t, token) {
   };
   function pintar() {
     titulo.textContent = MESES[foco.getMonth()] + ' ' + foco.getFullYear();
-    rejilla.replaceChildren(...['lu', 'ma', 'mi', 'ju', 'vi', 'sá', 'do'].map(d => el('span', 'cal-dia-sem', d)));
+    rejilla.replaceChildren(...(EN ? ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'] : ['lu', 'ma', 'mi', 'ju', 'vi', 'sá', 'do']).map(d => el('span', 'cal-dia-sem', d)));
     const primero = new Date(foco.getFullYear(), foco.getMonth(), 1);
     const desde = new Date(primero); desde.setDate(1 - (primero.getDay() + 6) % 7);
     for (let k = 0; k < 42; k++) {
@@ -1965,21 +2000,21 @@ function abrirCalendario(e, a, t, token) {
   const atajos = el('div', 'cal-atajos');
   const atajo = (txt, dias) => { const b = el('button', 'cal-atajo', txt); b.type = 'button';
     b.addEventListener('click', () => { const f = new Date(hoy); f.setDate(f.getDate() + dias); elegir(f); }); return b; };
-  atajos.append(atajo('Hoy', 0), atajo('Mañana', 1), atajo('+1 semana', 7));
+  atajos.append(atajo(T('Hoy', 'Today'), 0), atajo(T('Mañana', 'Tomorrow'), 1), atajo(T('+1 semana', '+1 week'), 7));
   if (x) {
-    const q = el('button', 'cal-atajo quitar', 'Quitar');
+    const q = el('button', 'cal-atajo quitar', T('Quitar', 'Remove'));
     q.type = 'button';
-    q.title = 'Quitar esta fecha de la tarea';
+    q.title = T('Quitar esta fecha de la tarea', 'Remove this date from the task');
     q.addEventListener('click', () => { cerrarMenu(); cambiarFecha(a, t, token, null); });
     atajos.append(q);
   }
   m.append(cab, rejilla);
   if (dd) {
-    const fila = el('label', 'cal-hora', 'Hora ');
-    const poner = el('button', 'cal-atajo', 'Aplicar');
+    const fila = el('label', 'cal-hora', T('Hora ', 'Time '));
+    const poner = el('button', 'cal-atajo', T('Aplicar', 'Apply'));
     poner.type = 'button';
     poner.addEventListener('click', () => elegir(actual || foco));
-    campoHora.title = 'Opcional; vacía, vence en el día';
+    campoHora.title = T('Opcional; vacía, vence en el día', 'Optional; if empty, due any time that day');
     campoHora.addEventListener('keydown', ev => {
       if (ev.key === 'Escape') return;
       ev.stopPropagation();                       // las flechas cambian la hora, no el día
@@ -2023,15 +2058,15 @@ async function copiar(texto, que) {
 
 function copiarRuta(rel) {
   const c = rutaCompleta(rel);
-  if (c) copiar(c, 'Ruta copiada');
-  else copiar(rel || S.raiz.name, 'Ruta relativa copiada');
+  if (c) copiar(c, T('Ruta copiada', 'Path copied'));
+  else copiar(rel || S.raiz.name, T('Ruta relativa copiada', 'Relative path copied'));
 }
 
 function enExplorador(rel) {
-  anfitrion('explorador', { ruta: rel }).catch(e => aviso('No se pudo abrir el Explorador: ' + e.message, 'error'));
+  anfitrion('explorador', { ruta: rel }).catch(e => aviso(T('No se pudo abrir el Explorador: ', 'Could not open Explorer: ') + e.message, 'error'));
 }
 function enEditor(rel) {
-  anfitrion('editor', { ruta: rel }).catch(e => aviso('No se pudo abrir el editor: ' + e.message, 'error'));
+  anfitrion('editor', { ruta: rel }).catch(e => aviso(T('No se pudo abrir el editor: ', 'Could not open the editor: ') + e.message, 'error'));
 }
 
 /* Enlaces a archivos: «destino» es como está escrito en la tarea; «ruta» es la del .wip que lo contiene. */
@@ -2053,17 +2088,17 @@ function rutaEnlace(ruta, destino) {
   return partes.join('\\');
 }
 async function abrirEnlace(ruta, destino, mostrar) {
-  if (!HOST) { copiar(rutaEnlace(ruta, destino), 'El navegador no puede abrir archivos; ruta copiada'); return; }
+  if (!HOST) { copiar(rutaEnlace(ruta, destino), T('El navegador no puede abrir archivos; ruta copiada', 'The browser cannot open files; path copied')); return; }
   try {
     const r = await anfitrion('abrir', { ruta, destino, mostrar: mostrar ? 'si' : '' });
-    if (r === 'bloqueado') aviso('Por seguridad, los programas y scripts no se abren desde un enlace: se muestra en su carpeta.');
-  } catch (e) { aviso('No se pudo abrir «' + destino + '»: ' + e.message, 'error'); }
+    if (r === 'bloqueado') aviso(T('Por seguridad, los programas y scripts no se abren desde un enlace: se muestra en su carpeta.', 'For safety, programs and scripts are not opened from a link: showing it in its folder instead.'));
+  } catch (e) { aviso(T('No se pudo abrir «' + destino + '»: ', 'Could not open “' + destino + '”: ') + e.message, 'error'); }
 }
 function enlaceArchivo(texto, ruta, destino) {
   const a = el('a', 'enlace archivo', texto);       // sin href: no es una página, lo abre el programa
   a.setAttribute('role', 'link');
   a.tabIndex = 0;
-  a.title = rutaEnlace(ruta, destino) + (HOST ? '' : '\n(clic: copiar la ruta)');
+  a.title = rutaEnlace(ruta, destino) + (HOST ? '' : T('\n(clic: copiar la ruta)', '\n(click: copy the path)'));
   a.prepend(icono('externo', 'ico-enlace'));
   const abrir = e => { e.preventDefault(); e.stopPropagation(); abrirEnlace(ruta, destino); };
   a.addEventListener('click', e => { if (e.detail <= 1) abrir(e); });
@@ -2075,12 +2110,12 @@ function enlaceArchivo(texto, ruta, destino) {
 /* marcado: es un archivo listado por llevar «(wip)» en el nombre, no un enlace de una tarea. */
 function menuEnlace(e, ruta, destino, marcado) {
   abrirMenu(e, destino, [
-    { texto: 'Abrir', icono: 'externo', accion: () => abrirEnlace(ruta, destino), desactivado: HOST ? null : SOLO_PROGRAMA },
-    { texto: 'Mostrar en el Explorador', icono: 'carpetaAbierta', accion: () => abrirEnlace(ruta, destino, true), desactivado: HOST ? null : SOLO_PROGRAMA },
+    { texto: T('Abrir', 'Open'), icono: 'externo', accion: () => abrirEnlace(ruta, destino), desactivado: HOST ? null : SOLO_PROGRAMA },
+    { texto: T('Mostrar en el Explorador', 'Show in Explorer'), icono: 'carpetaAbierta', accion: () => abrirEnlace(ruta, destino, true), desactivado: HOST ? null : SOLO_PROGRAMA },
     '-',
-    marcado && { texto: 'Editar etiquetas…', icono: 'etiqueta', accion: () => editarTagsMarcado(e, marcado), desactivado: HOST ? null : SOLO_PROGRAMA },
-    marcado && { texto: 'Quitar «(wip)» del nombre', icono: 'lapiz', accion: () => quitarMarca(ruta), desactivado: HOST ? null : SOLO_PROGRAMA },
-    { texto: 'Copiar ruta', icono: 'copiar', accion: () => copiar(rutaEnlace(ruta, destino), 'Ruta copiada') }
+    marcado && { texto: T('Editar etiquetas…', 'Edit tags…'), icono: 'etiqueta', accion: () => editarTagsMarcado(e, marcado), desactivado: HOST ? null : SOLO_PROGRAMA },
+    marcado && { texto: T('Quitar «(wip)» del nombre', 'Remove “(wip)” from name'), icono: 'lapiz', accion: () => quitarMarca(ruta), desactivado: HOST ? null : SOLO_PROGRAMA },
+    { texto: T('Copiar ruta', 'Copy path'), icono: 'copiar', accion: () => copiar(rutaEnlace(ruta, destino), T('Ruta copiada', 'Path copied')) }
   ]);
 }
 
@@ -2096,20 +2131,20 @@ function abrirEditorTags(e, titulo, actuales, alGuardar, enNombre) {
   const caja = el('div', 'et-lista');
   const inp = el('input', 'et-campo');
   inp.type = 'text';
-  inp.placeholder = 'Agregar: @persona #proyecto !alta';
+  inp.placeholder = T('Agregar: @persona #proyecto !alta', 'Add: @person #project !high');
   inp.setAttribute('list', 'etSugerencias');
   const sug = el('datalist');
   sug.id = 'etSugerencias';
   for (const x of contarTags().keys()) if (!x.startsWith('vence:')) sug.append(Object.assign(el('option'), { value: x }));
   const pintar = () => {
     caja.replaceChildren();
-    if (!lista.length) caja.append(el('span', 'et-vacio', 'Sin etiquetas'));
+    if (!lista.length) caja.append(el('span', 'et-vacio', T('Sin etiquetas', 'No tags')));
     for (const k of lista) {
       const ch = spanTag(k, false);
       ch.title = '';
       const x = el('button', 'et-quitar', '×');
       x.type = 'button';
-      x.title = 'Quitar ' + k;
+      x.title = T('Quitar ', 'Remove ') + k;
       x.addEventListener('click', ev => { ev.stopPropagation(); lista = lista.filter(y => y !== k); pintar(); inp.focus(); });
       ch.append(x);
       caja.append(ch);
@@ -2121,8 +2156,10 @@ function abrirEditorTags(e, titulo, actuales, alGuardar, enNombre) {
     for (let w of inp.value.split(/[\s,]+/).filter(Boolean)) {
       if (!/^[@#!]/.test(w)) w = tagDePalabra(w);           // como en los nombres: «scc» → @scc si existe, si no #scc
       if (!RE_NOMBRE_TAG.test(w) || (enNombre && /[\\/:*?"<>|]/.test(w))) {
-        aviso('«' + w + '» no es un tag válido: después de @, # o ! van letras, números, «_», «-»' +
-          (enNombre ? ' o «.»' : ', «/» o «.»') + ', sin espacios.', 'error');
+        aviso(T('«' + w + '» no es un tag válido: después de @, # o ! van letras, números, «_», «-»' +
+          (enNombre ? ' o «.»' : ', «/» o «.»') + ', sin espacios.',
+          '“' + w + '” is not a valid tag: after @, # or ! use letters, digits, “_”, “-”' +
+          (enNombre ? ' or “.”' : ', “/” or “.”') + ', no spaces.'), 'error');
         return null;
       }
       r.push(w);
@@ -2153,10 +2190,11 @@ function abrirEditorTags(e, titulo, actuales, alGuardar, enNombre) {
   });
   const botones = el('div', 'cal-atajos');
   const b = (txt, fn, clase) => { const x = el('button', 'cal-atajo' + (clase ? ' ' + clase : ''), txt); x.type = 'button'; x.addEventListener('click', fn); return x; };
-  botones.append(b('Guardar', guardar, 'et-guardar'), b('Cancelar', cerrarMenu));
+  botones.append(b(T('Guardar', 'Save'), guardar, 'et-guardar'), b(T('Cancelar', 'Cancel'), cerrarMenu));
   m.append(caja, inp, sug, botones);
-  if (enNombre) m.append(el('div', 'menu-nota', 'Se guardan sin @, # ni ! en el nombre del archivo, dentro de «(wip …)»; ' +
-    'cada palabra toma el tag que ya existe con ese nombre, o queda como #palabra.'));
+  if (enNombre) m.append(el('div', 'menu-nota', T('Se guardan sin @, # ni ! en el nombre del archivo, dentro de «(wip …)»; ' +
+    'cada palabra toma el tag que ya existe con ese nombre, o queda como #palabra.',
+    'They are saved without @, # or ! in the file name, inside “(wip …)”; each word takes the existing tag with that name, or becomes #word.')));
   pintar();
   document.body.append(m);
   const r = m.getBoundingClientRect();
@@ -2175,7 +2213,7 @@ function tagsDeLinea(l) {
 
 function editarTagsTarea(e, a, t, esperada) {
   const actuales = tagsDeLinea(esperada);
-  abrirEditorTags(e, 'Etiquetas de la tarea', actuales, (quedan, nuevos) => {
+  abrirEditorTags(e, T('Etiquetas de la tarea', 'Task tags'), actuales, (quedan, nuevos) => {
     const fuera = actuales.filter(k => !quedan.includes(k)).map(k => k.toLowerCase());
     mutar(a, { linea: t.linea, esperada }, (L, i) => {
       let l = L[i];
@@ -2191,11 +2229,11 @@ function editarTagsTarea(e, a, t, esperada) {
    sin @, # ni !: cada una se lee como dice tagDePalabra («scc» → @scc si existe, si no #scc). */
 function editarTagsMarcado(e, x) {
   const actuales = tagsMarcado(x);
-  abrirEditorTags(e, 'Etiquetas de «' + x.nombre + '»', actuales, async (quedan, nuevos) => {
+  abrirEditorTags(e, T('Etiquetas de «' + x.nombre + '»', 'Tags of “' + x.nombre + '”'), actuales, async (quedan, nuevos) => {
     const palabras = x.palabras.filter(p => quedan.includes(tagDePalabra(p))).map(p => p.replace(/^[@#!]/, ''));
     for (const k of nuevos) {
       const sin = k.slice(1);
-      if (/^dd\b/i.test(sin)) { aviso('«' + sin + '» no puede ir en el nombre: se leería como la fecha.', 'error'); return; }
+      if (/^dd\b/i.test(sin)) { aviso(T('«' + sin + '» no puede ir en el nombre: se leería como la fecha.', '“' + sin + '” cannot go in the name: it would be read as the date.'), 'error'); return; }
       if (!palabras.some(p => p.toLowerCase() === sin.toLowerCase())) palabras.push(sin);
     }
     const m = RE_MARCA_WIP.exec(x.nombre);
@@ -2205,8 +2243,8 @@ function editarTagsMarcado(e, x) {
     if (nombre === x.nombre) return;
     let nuevo;
     try { nuevo = await anfitrion('renombrarMarca', { ruta: x.ruta, nombre }); }
-    catch (err) { aviso('No se pudo cambiar el nombre: ' + err.message, 'error'); return; }
-    aviso('Ahora se llama «' + nuevo + '».', 'ok');
+    catch (err) { aviso(T('No se pudo cambiar el nombre: ', 'Could not rename: ') + err.message, 'error'); return; }
+    aviso(T('Ahora se llama «' + nuevo + '».', 'Now named “' + nuevo + '”.'), 'ok');
     const carpeta = x.ruta.split('/').slice(0, -1).join('/');
     const t = buscarTareaDe(x.ruta);
     if (t) await ajustarTareaResponder(t, (carpeta ? carpeta + '/' : '') + nuevo, null);
@@ -2216,8 +2254,8 @@ function editarTagsMarcado(e, x) {
 async function quitarMarca(ruta) {
   let nuevo;
   try { nuevo = await anfitrion('quitarMarca', { ruta }); }
-  catch (e) { aviso('No se pudo cambiar el nombre: ' + e.message, 'error'); return; }
-  aviso('Ahora se llama «' + nuevo + '».', 'ok');
+  catch (e) { aviso(T('No se pudo cambiar el nombre: ', 'Could not rename: ') + e.message, 'error'); return; }
+  aviso(T('Ahora se llama «' + nuevo + '».', 'Now named “' + nuevo + '”.'), 'ok');
   const carpeta = ruta.split('/').slice(0, -1).join('/');
   const x = buscarTareaDe(ruta);
   if (x) await ajustarTareaResponder(x, (carpeta ? carpeta + '/' : '') + nuevo, null);
@@ -2289,75 +2327,75 @@ function* carpetasDe(c) {
 async function enlazarArchivo(a, linea, esperada, carpeta) {
   let r;
   try { r = await anfitrion('elegir', { ruta: a.ruta, carpeta: carpeta ? 'si' : '' }); }
-  catch (e) { aviso('No se pudo elegir ' + (carpeta ? 'la carpeta' : 'el archivo') + ': ' + e.message, 'error'); return; }
+  catch (e) { aviso(T('No se pudo elegir ' + (carpeta ? 'la carpeta' : 'el archivo'), 'Could not pick the ' + (carpeta ? 'folder' : 'file')) + ': ' + e.message, 'error'); return; }
   if (!r) return;                                                   // cancelado
   const actual = S.archivos.find(x => x.ruta === a.ruta);           // pudo recargarse con el cuadro abierto
-  if (!actual) { aviso('«' + a.ruta + '» ya no está.', 'error'); return; }
+  if (!actual) { aviso(T('«' + a.ruta + '» ya no está.', '“' + a.ruta + '” is gone.'), 'error'); return; }
   const texto = r.nombre.replace(/\[/g, '(').replace(/\]/g, ')');
   const destino = /[\s()]/.test(r.destino) ? '<' + r.destino + '>' : r.destino;
   const ok = await mutar(actual, { linea, esperada }, (L, i) => {
     L[i] = L[i].trimEnd() + ' [' + texto + '](' + destino + ')';
   });
-  if (ok) aviso('Enlace agregado: ' + r.nombre, 'ok');
+  if (ok) aviso(T('Enlace agregado: ', 'Link added: ') + r.nombre, 'ok');
 }
 
 function menuCarpeta(e, c) {
   abrirMenu(e, c.ruta || c.nombre, [
-    !c.acceso && { texto: 'Abrir en el Explorador', icono: 'carpetaAbierta', accion: () => enExplorador(c.ruta), desactivado: HOST ? null : SOLO_PROGRAMA },
-    !c.acceso && { texto: 'Nuevo archivo .wip…', icono: 'archivoMas', accion: () => crearArchivo(c) },
-    !c.acceso && { texto: 'Agregar ícono…', icono: 'imagen', accion: () => agregarIcono(c) },
+    !c.acceso && { texto: T('Abrir en el Explorador', 'Open in Explorer'), icono: 'carpetaAbierta', accion: () => enExplorador(c.ruta), desactivado: HOST ? null : SOLO_PROGRAMA },
+    !c.acceso && { texto: T('Nuevo archivo .wip…', 'New .wip file…'), icono: 'archivoMas', accion: () => crearArchivo(c) },
+    !c.acceso && { texto: T('Agregar ícono…', 'Add icon…'), icono: 'imagen', accion: () => agregarIcono(c) },
     !c.acceso && '-',
-    !c.acceso && { texto: 'Copiar ruta', icono: 'copiar', accion: () => copiarRuta(c.ruta) },
+    !c.acceso && { texto: T('Copiar ruta', 'Copy path'), icono: 'copiar', accion: () => copiarRuta(c.ruta) },
     c.enlace && '-',
-    c.enlace && { texto: 'Ignorar siempre este acceso directo', icono: 'papelera', accion: () => ignorarSiempre(c) },
-    HOST && (c.enlace || !c.padre) && { texto: 'Accesos directos excluidos…', icono: 'externo', accion: abrirExcluidos }
+    c.enlace && { texto: T('Ignorar siempre este acceso directo', 'Always ignore this shortcut'), icono: 'papelera', accion: () => ignorarSiempre(c) },
+    HOST && (c.enlace || !c.padre) && { texto: T('Accesos directos excluidos…', 'Excluded shortcuts…'), icono: 'externo', accion: abrirExcluidos }
   ]);
 }
 
 function menuArchivo(e, a, k) {
   abrirMenu(e, a.ruta, [
-    { texto: 'Mostrar en el Explorador', icono: 'carpetaAbierta', accion: () => enExplorador(a.ruta), desactivado: HOST ? null : SOLO_PROGRAMA },
-    { texto: 'Abrir en el editor', icono: 'externo', accion: () => enEditor(a.ruta), desactivado: HOST ? null : SOLO_PROGRAMA },
+    { texto: T('Mostrar en el Explorador', 'Show in Explorer'), icono: 'carpetaAbierta', accion: () => enExplorador(a.ruta), desactivado: HOST ? null : SOLO_PROGRAMA },
+    { texto: T('Abrir en el editor', 'Open in editor'), icono: 'externo', accion: () => enEditor(a.ruta), desactivado: HOST ? null : SOLO_PROGRAMA },
     '-',
-    { texto: 'Agregar tarea', icono: 'mas', accion: () => {
+    { texto: T('Agregar tarea', 'Add task'), icono: 'mas', accion: () => {
       S.plegados.delete(k); guardarPlegados();
       abrirEntrada({ tipo: 'tarea', ruta: a.ruta, valor: '' });
     } },
-    { texto: 'Copiar ruta', icono: 'copiar', accion: () => copiarRuta(a.ruta) }
+    { texto: T('Copiar ruta', 'Copy path'), icono: 'copiar', accion: () => copiarRuta(a.ruta) }
   ]);
 }
 
 function menuTarea(e, a, t) {
   const esperada = a.lineas[t.linea];
   abrirMenu(e, a.nombre, [
-    { texto: t.hecho ? 'Marcar como pendiente' : 'Marcar como completada', icono: 'check', accion: () => alternar(a, t) },
-    { texto: 'Editar', icono: 'lapiz', accion: () => abrirEntrada({ tipo: 'editar', ruta: a.ruta, linea: t.linea, esperada, valor: t.texto, original: t.texto }) },
-    { texto: t.vence ? 'Cambiar el vencimiento…' : 'Agregar vencimiento…', icono: 'calendario', accion: () => abrirCalendario(e, a, t, null) },
-    { texto: 'Editar etiquetas…', icono: 'etiqueta', accion: () => editarTagsTarea(e, a, t, esperada) },
-    { texto: 'Agregar subtarea', icono: 'subtarea', accion: () => {
+    { texto: t.hecho ? T('Marcar como pendiente', 'Mark as open') : T('Marcar como completada', 'Mark as completed'), icono: 'check', accion: () => alternar(a, t) },
+    { texto: T('Editar', 'Edit'), icono: 'lapiz', accion: () => abrirEntrada({ tipo: 'editar', ruta: a.ruta, linea: t.linea, esperada, valor: t.texto, original: t.texto }) },
+    { texto: t.vence ? T('Cambiar el vencimiento…', 'Change due date…') : T('Agregar vencimiento…', 'Add due date…'), icono: 'calendario', accion: () => abrirCalendario(e, a, t, null) },
+    { texto: T('Editar etiquetas…', 'Edit tags…'), icono: 'etiqueta', accion: () => editarTagsTarea(e, a, t, esperada) },
+    { texto: T('Agregar subtarea', 'Add subtask'), icono: 'subtarea', accion: () => {
       S.plegados.delete(clave('t', a.ruta + ':' + t.texto)); guardarPlegados();
       abrirEntrada({ tipo: 'sub', ruta: a.ruta, linea: t.linea, esperada, valor: '' });
     } },
-    { texto: 'Agregar comentario…', icono: 'comentario', accion: () => comentar(a, t) },
-    { texto: 'Link a archivo…', icono: 'enlace', accion: () => enlazarArchivo(a, t.linea, esperada), desactivado: HOST ? null : SOLO_PROGRAMA },
-    { texto: 'Link a carpeta…', icono: 'carpetaAbierta', accion: () => enlazarArchivo(a, t.linea, esperada, true), desactivado: HOST ? null : SOLO_PROGRAMA },
-    { texto: 'Copiar texto', icono: 'copiar', accion: () => copiar(t.texto, 'Texto copiado') },
+    { texto: T('Agregar comentario…', 'Add comment…'), icono: 'comentario', accion: () => comentar(a, t) },
+    { texto: T('Link a archivo…', 'Link to file…'), icono: 'enlace', accion: () => enlazarArchivo(a, t.linea, esperada), desactivado: HOST ? null : SOLO_PROGRAMA },
+    { texto: T('Link a carpeta…', 'Link to folder…'), icono: 'carpetaAbierta', accion: () => enlazarArchivo(a, t.linea, esperada, true), desactivado: HOST ? null : SOLO_PROGRAMA },
+    { texto: T('Copiar texto', 'Copy text'), icono: 'copiar', accion: () => copiar(t.texto, T('Texto copiado', 'Text copied')) },
     '-',
-    { texto: 'Mostrar archivo en el Explorador', icono: 'carpetaAbierta', accion: () => enExplorador(a.ruta), desactivado: HOST ? null : SOLO_PROGRAMA },
-    { texto: 'Abrir archivo en el editor', icono: 'externo', accion: () => enEditor(a.ruta), desactivado: HOST ? null : SOLO_PROGRAMA },
+    { texto: T('Mostrar archivo en el Explorador', 'Show file in Explorer'), icono: 'carpetaAbierta', accion: () => enExplorador(a.ruta), desactivado: HOST ? null : SOLO_PROGRAMA },
+    { texto: T('Abrir archivo en el editor', 'Open file in editor'), icono: 'externo', accion: () => enEditor(a.ruta), desactivado: HOST ? null : SOLO_PROGRAMA },
     '-',
-    { texto: 'Eliminar tarea' + (t.hijos.length ? ' y sus subtareas' : '') + '   (Supr)', icono: 'papelera', accion: () => eliminarTarea(a, t) }
+    { texto: T('Eliminar tarea' + (t.hijos.length ? ' y sus subtareas' : '') + '   (Supr)', 'Delete task' + (t.hijos.length ? ' and its subtasks' : '') + '   (Del)'), icono: 'papelera', accion: () => eliminarTarea(a, t) }
   ]);
 }
 
 function menuComentario(e, a, n) {
   const esperada = a.lineas[n.linea];
-  abrirMenu(e, 'Comentario', [
-    { texto: 'Editar', icono: 'lapiz', accion: () => abrirEntrada({ tipo: 'editarComentario', ruta: a.ruta, linea: n.linea, esperada, valor: n.texto, original: n.texto }) },
-    { texto: 'Copiar texto', icono: 'copiar', accion: () => copiar(n.texto, 'Texto copiado') },
-    { texto: 'Cambiar mi nombre…', icono: 'comentario', accion: () => pedirAutor(true) },
+  abrirMenu(e, T('Comentario', 'Comment'), [
+    { texto: T('Editar', 'Edit'), icono: 'lapiz', accion: () => abrirEntrada({ tipo: 'editarComentario', ruta: a.ruta, linea: n.linea, esperada, valor: n.texto, original: n.texto }) },
+    { texto: T('Copiar texto', 'Copy text'), icono: 'copiar', accion: () => copiar(n.texto, T('Texto copiado', 'Text copied')) },
+    { texto: T('Cambiar mi nombre…', 'Change my name…'), icono: 'comentario', accion: () => pedirAutor(true) },
     '-',
-    { texto: 'Eliminar comentario', icono: 'papelera', accion: () => { if (confirm('¿Eliminar este comentario?\n\n' + n.texto)) eliminarLinea(a, n.linea, esperada); } }
+    { texto: T('Eliminar comentario', 'Delete comment'), icono: 'papelera', accion: () => { if (confirm(T('¿Eliminar este comentario?', 'Delete this comment?') + '\n\n' + n.texto)) eliminarLinea(a, n.linea, esperada); } }
   ]);
 }
 
@@ -2370,14 +2408,14 @@ function crearFila(clase, prof) {
 function caret(k, plegado) {
   const b = el('button', 'caret' + (plegado ? '' : ' abierto'));
   b.append(icono('chevron'));
-  b.title = (plegado ? 'Expandir' : 'Colapsar') + ' · clic derecho: colapsar a este nivel';
+  b.title = T((plegado ? 'Expandir' : 'Colapsar') + ' · clic derecho: colapsar a este nivel', (plegado ? 'Expand' : 'Collapse') + ' · right-click: collapse to this level');
   b.dataset.k = k;
   b.addEventListener('contextmenu', e => {
     e.stopPropagation();
     const prof = profDe(b);
-    abrirMenu(e, 'Nivel ' + (prof + 1), [
-      { texto: 'Colapsar a este nivel', icono: 'chevron', accion: () => colapsarANivel(prof, k) },
-      { texto: 'Expandir todo', icono: 'chevron', accion: () => colapsarANivel(Infinity, k) }
+    abrirMenu(e, T('Nivel ', 'Level ') + (prof + 1), [
+      { texto: T('Colapsar a este nivel', 'Collapse to this level'), icono: 'chevron', accion: () => colapsarANivel(prof, k) },
+      { texto: T('Expandir todo', 'Expand all'), icono: 'chevron', accion: () => colapsarANivel(Infinity, k) }
     ]);
   });
   b.addEventListener('click', e => {
@@ -2444,7 +2482,7 @@ function pintarTexto(texto, hecho, ruta) {
       s.append(icono('calendario', 'ico-vence'), m[5] + (h ? ' ' + h : ''));
       s.dataset.token = nTok;
       const n = diasHasta(m[5]);
-      s.title = textoVence(m[5]) + (h ? ' a las ' + h : '') + ' (' + m[0] + ')';
+      s.title = textoVence(m[5]) + (h ? T(' a las ', ' at ') + h : '') + ' (' + m[0] + ')';
       if (n == null) s.classList.add('invalida');
       else if (!hecho) s.classList.add(n < 0 ? 'vencida' : n === 0 ? 'hoy' : n <= 7 ? 'pronto' : 'futura');
       frag.append(s);
@@ -2463,7 +2501,7 @@ function spanTag(tag, editable) {
   const s = el('span', 'tag tag-' + { '@': 'at', '#': 'hash', '!': 'prio' }[tag[0]], tag);
   if (PRIORIDAD[k]) s.classList.add('prio-' + PRIORIDAD[k]);
   if (S.etiquetas.has(k)) s.classList.add('activa');
-  s.title = 'Filtrar por ' + tag + (editable ? '\nClic derecho: renombrar o quitar en todos los archivos' : '');
+  s.title = T('Filtrar por ', 'Filter by ') + tag + (editable ? T('\nClic derecho: renombrar o quitar en todos los archivos', '\nRight-click: rename or remove in all files') : '');
   s.addEventListener('click', e => { e.stopPropagation(); alternarEtiqueta(k); });
   if (editable) s.addEventListener('contextmenu', e => { e.preventDefault(); e.stopPropagation(); editarTag(k); });
   return s;
@@ -2473,10 +2511,10 @@ function spanTag(tag, editable) {
    Ventana «Tags»: todos los tags del árbol, agrupados por tipo
    ===================================================================== */
 const GRUPOS_TAGS = [
-  { titulo: 'Vencimientos', sigilo: 'dd:', clase: 'g-vence', es: k => k.startsWith('vence:') },
-  { titulo: 'Proyectos', sigilo: '#', clase: 'g-hash', es: k => k[0] === '#' },
-  { titulo: 'Personas y contextos', sigilo: '@', clase: 'g-at', es: k => k[0] === '@' },
-  { titulo: 'Prioridades', sigilo: '!', clase: 'g-prio', es: k => k[0] === '!' }
+  { titulo: T('Vencimientos', 'Due dates'), sigilo: 'dd:', clase: 'g-vence', es: k => k.startsWith('vence:') },
+  { titulo: T('Proyectos', 'Projects'), sigilo: '#', clase: 'g-hash', es: k => k[0] === '#' },
+  { titulo: T('Personas y contextos', 'People and contexts'), sigilo: '@', clase: 'g-at', es: k => k[0] === '@' },
+  { titulo: T('Prioridades', 'Priorities'), sigilo: '!', clase: 'g-prio', es: k => k[0] === '!' }
 ];
 const ORDEN_VENCE = ['vence:vencidas', 'vence:hoy', 'vence:semana'];
 const nombreTag = k => FILTROS_VENCE[k] || k;
@@ -2527,11 +2565,11 @@ function renderDialogoTags() {
       if (x.total !== x.pend) num.append(' / ' + x.total);
       b.append(el('span', 'tag-nombre', nombreTag(x.k)), num);
       const archivos = [...x.archivos];
-      b.title = plural(x.pend, 'pendiente', 'pendientes') + (x.total !== x.pend ? ' de ' + x.total : '') +
+      b.title = T(plural(x.pend, 'pendiente', 'pendientes') + (x.total !== x.pend ? ' de ' + x.total : ''), x.pend + ' open' + (x.total !== x.pend ? ' of ' + x.total : '')) +
         (archivos.length ? '\n' + archivos.slice(0, 8).join('\n') + (archivos.length > 8 ? '\n…' : '') : '');
       b.addEventListener('click', () => alternarEtiqueta(x.k));
       if (!x.k.startsWith('vence:')) {
-        b.title += '\n\nClic derecho: renombrar o quitar en todos los archivos';
+        b.title += T('\n\nClic derecho: renombrar o quitar en todos los archivos', '\n\nRight-click: rename or remove in all files');
         b.addEventListener('contextmenu', e => { e.preventDefault(); editarTag(x.k); });
       }
       rejilla.append(b);
@@ -2539,12 +2577,12 @@ function renderDialogoTags() {
     sec.append(h, rejilla);
     cuerpo.append(sec);
   }
-  if (!alguno) cuerpo.append(el('p', 'tags-vacio', filtro ? 'Ningún tag coincide con «' + $('#tagsBuscar').value.trim() + '».'
-    : 'Todavía no hay tags. Escribe #proyecto, @persona, !prioridad o dd:AAAA-MM-DD en una tarea.'));
+  if (!alguno) cuerpo.append(el('p', 'tags-vacio', filtro ? T('Ningún tag coincide con «' + $('#tagsBuscar').value.trim() + '».', 'No tag matches “' + $('#tagsBuscar').value.trim() + '”.')
+    : T('Todavía no hay tags. Escribe #proyecto, @persona, !prioridad o dd:AAAA-MM-DD en una tarea.', 'No tags yet. Type #project, @person, !priority or dd:YYYY-MM-DD in a task.')));
   $('#tagsLimpiar').disabled = !S.etiquetas.size;
   $('#tagsResumen').textContent = S.etiquetas.size
-    ? 'Filtrando por ' + [...S.etiquetas].map(nombreTag).join(' + ')
-    : 'Clic en un tag para filtrar las tareas · el número son las pendientes (/ total)';
+    ? T('Filtrando por ', 'Filtering by ') + [...S.etiquetas].map(nombreTag).join(' + ')
+    : T('Clic en un tag para filtrar las tareas · el número son las pendientes (/ total)', 'Click a tag to filter the tasks · the number is open tasks (/ total)');
 }
 
 function abrirDialogoTags() {
@@ -2561,7 +2599,8 @@ function actualizarBotonTags() {
   b.hidden = !S.arbol;
   b.querySelector('.insignia')?.remove();
   if (S.etiquetas.size) b.append(el('span', 'insignia', String(S.etiquetas.size)));
-  b.title = S.etiquetas.size ? 'Tags · ' + plural(S.etiquetas.size, 'filtro activo', 'filtros activos') : 'Ver todos los tags agrupados por tipo';
+  b.title = S.etiquetas.size ? 'Tags · ' + T(plural(S.etiquetas.size, 'filtro activo', 'filtros activos'), plural(S.etiquetas.size, 'active filter', 'active filters'))
+    : T('Ver todos los tags agrupados por tipo', 'See all tags grouped by type');
 }
 
 /* ---------- renombrar o quitar un tag en todos los .wip ----------
@@ -2579,23 +2618,23 @@ function cambiarTag(l, k, nuevo) {
 async function editarTag(k) {
   const archivos = S.archivos.filter(a => !a.error && a.lineas.some(l => cambiarTag(l, k, k + '_') !== l));
   if (!archivos.length) return;
-  const donde = plural(archivos.length, 'archivo', 'archivos');
-  let v = prompt('Renombrar ' + k + ' en ' + donde + '.\nDéjalo vacío para quitarlo de todas las tareas.', k);
+  const donde = T(plural(archivos.length, 'archivo', 'archivos'), plural(archivos.length, 'file', 'files'));
+  let v = prompt(T('Renombrar ' + k + ' en ' + donde + '.\nDéjalo vacío para quitarlo de todas las tareas.', 'Rename ' + k + ' in ' + donde + '.\nLeave it empty to remove it from all tasks.'), k);
   if (v == null) return;
   v = v.trim();
   if (v && !/^[@#!]/.test(v)) v = k[0] + v;
   if (v === k) return;
   if (v && !RE_NOMBRE_TAG.test(v)) {
-    aviso('«' + v + '» no es un tag válido: después de @, # o ! van letras, números, «_», «-», «/» o «.», sin espacios.', 'error');
+    aviso(T('«' + v + '» no es un tag válido: después de @, # o ! van letras, números, «_», «-», «/» o «.», sin espacios.', '“' + v + '” is not a valid tag: after @, # or ! use letters, digits, “_”, “-”, “/” or “.”, no spaces.'), 'error');
     return;
   }
-  if (!v && !confirm('Se quitará ' + k + ' de ' + donde + '. ¿Continuar?')) return;
+  if (!v && !confirm(T('Se quitará ' + k + ' de ' + donde + '. ¿Continuar?', k + ' will be removed from ' + donde + '. Continue?'))) return;
   let n = 0;
   for (const a of archivos) if (await mutar(a, null, L => { for (let i = 0; i < L.length; i++) L[i] = cambiarTag(L[i], k, v); })) n++;
   if (S.etiquetas.delete(k) && v) S.etiquetas.add(v.toLowerCase());
   render();
   renderDialogoTags();
-  if (n) aviso((v ? k + ' ahora es ' + v : 'Se quitó ' + k) + ' en ' + plural(n, 'archivo', 'archivos') + '.');
+  if (n) aviso(T((v ? k + ' ahora es ' + v : 'Se quitó ' + k) + ' en ' + plural(n, 'archivo', 'archivos') + '.', (v ? k + ' is now ' + v : 'Removed ' + k) + ' in ' + plural(n, 'file', 'files') + '.'));
 }
 
 function alternarEtiqueta(k) {
@@ -2675,7 +2714,7 @@ function renderTarea(a, t, prof, f, filas) {
     hacer: () => filaTarea(a, t, prof, k, dentro, plegado) });
   if (!plegado) for (const n of t.comentarios) ponerComentario(a, n, prof + 1, filas);
   if (en && en.tipo === 'comentar' && en.ruta === a.ruta && en.linea === t.linea) {
-    filas.push({ tipo: 'entrada', prof: prof + 1, alto: 24, fija: true, hacer: () => filaEntrada(prof + 1, en, 'Comentario… (Enter guarda, Esc cancela)', v => {
+    filas.push({ tipo: 'entrada', prof: prof + 1, alto: 24, fija: true, hacer: () => filaEntrada(prof + 1, en, T('Comentario… (Enter guarda, Esc cancela)', 'Comment… (Enter saves, Esc cancels)'), v => {
       const texto = v.trim();
       S.entrada = null;
       if (texto) agregarComentario(a, en.linea, en.esperada, texto); else render();
@@ -2683,7 +2722,7 @@ function renderTarea(a, t, prof, f, filas) {
   }
   if (!plegado) for (const h of t.hijos) renderTarea(a, h, prof + 1, f, filas);
   if (subAqui) {
-    filas.push({ tipo: 'entrada', prof: prof + 1, alto: 24, fija: true, hacer: () => filaEntrada(prof + 1, en, 'Nueva subtarea… (Enter guarda, Esc cancela)', (v, inp) => {
+    filas.push({ tipo: 'entrada', prof: prof + 1, alto: 24, fija: true, hacer: () => filaEntrada(prof + 1, en, T('Nueva subtarea… (Enter guarda, Esc cancela)', 'New subtask… (Enter saves, Esc cancels)'), (v, inp) => {
       const texto = v.trim();
       if (!texto) { S.entrada = null; render(); return; }
       inp.value = ''; en.valor = ''; S.enfocar = true;
@@ -2703,11 +2742,11 @@ function filaComentario(a, n, prof, en) {
   const fila = crearFila('f-comentario', prof);
   fila.append(el('span', 'caret vacio'));
   if (en) {
-    fila.append(crearEntrada(en, 'Comentario (vacío y Enter = eliminar)', v => {
+    fila.append(crearEntrada(en, T('Comentario (vacío y Enter = eliminar)', 'Comment (empty + Enter = delete)'), v => {
       const texto = v.trim();
       S.entrada = null;
       if (!texto) {
-        if (confirm('¿Eliminar este comentario?\n\n' + en.original)) eliminarLinea(a, en.linea, en.esperada);
+        if (confirm(T('¿Eliminar este comentario?', 'Delete this comment?') + '\n\n' + en.original)) eliminarLinea(a, en.linea, en.esperada);
         else render();
       } else if (texto === en.original.trim()) render();
       else editarComentario(a, en.linea, en.esperada, texto);
@@ -2719,12 +2758,12 @@ function filaComentario(a, n, prof, en) {
     if (autor) sp.append(el('b', 'autor', autor), ' ');
     if (m) sp.append(el('span', 'cuando', m[2]), ' ');
     sp.append(pintarTexto(m ? m[3] : s ? s[2] : n.texto, false, a.ruta));
-    sp.title = 'Doble clic para editar';
+    sp.title = T('Doble clic para editar', 'Double-click to edit');
     const editar = () => abrirEntrada({ tipo: 'editarComentario', ruta: a.ruta, linea: n.linea,
       esperada: a.lineas[n.linea], valor: n.texto, original: n.texto });
     sp.addEventListener('dblclick', e => { e.preventDefault(); window.getSelection()?.removeAllRanges(); editar(); });
     const acc = el('span', 'acciones');
-    acc.append(boton('', 'Editar (o doble clic sobre el texto)', editar, 'lapiz'));
+    acc.append(boton('', T('Editar (o doble clic sobre el texto)', 'Edit (or double-click the text)'), editar, 'lapiz'));
     fila.append(sp, acc);
   }
   fila.addEventListener('contextmenu', e => menuComentario(e, a, n));
@@ -2747,17 +2786,17 @@ function filaTarea(a, t, prof, k, hijosVis, plegado) {
   const cb = el('input');
   cb.type = 'checkbox';
   cb.checked = t.hecho;
-  cb.title = t.hecho ? 'Marcar como pendiente' : 'Marcar como completada';
+  cb.title = t.hecho ? T('Marcar como pendiente', 'Mark as open') : T('Marcar como completada', 'Mark as completed');
   cb.addEventListener('click', e => { e.preventDefault(); alternar(a, t); });
   fila.append(cb);
 
   const editando = en && en.tipo === 'editar' && en.ruta === a.ruta && en.linea === t.linea;
   if (editando) {
-    fila.append(crearEntrada(en, 'Texto de la tarea (vacío y Enter = eliminar)', (v) => {
+    fila.append(crearEntrada(en, T('Texto de la tarea (vacío y Enter = eliminar)', 'Task text (empty + Enter = delete)'), (v) => {
       const texto = v.trim();
       S.entrada = null;
       if (!texto) {
-        if (confirm('¿Eliminar esta tarea de «' + a.nombre + '»?\n\n' + en.original)) eliminarLinea(a, en.linea, en.esperada);
+        if (confirm(T('¿Eliminar esta tarea de «' + a.nombre + '»?', 'Delete this task from “' + a.nombre + '”?') + '\n\n' + en.original)) eliminarLinea(a, en.linea, en.esperada);
         else render();
       } else if (texto === en.original.trim()) render();
       else editarTexto(a, en.linea, en.esperada, texto);
@@ -2765,18 +2804,19 @@ function filaTarea(a, t, prof, k, hijosVis, plegado) {
   } else {
     const sp = el('span', 'texto');
     if (t.texto.trim()) sp.append(pintarTexto(t.texto, t.hecho, a.ruta));
-    else sp.append(el('span', 'vacio-txt', '(sin texto)'));
-    sp.title = 'Doble clic para editar';
+    else sp.append(el('span', 'vacio-txt', T('(sin texto)', '(no text)')));
+    sp.title = T('Doble clic para editar', 'Double-click to edit');
     const editar = () => abrirEntrada({ tipo: 'editar', ruta: a.ruta, linea: t.linea,
       esperada: a.lineas[t.linea], valor: t.texto, original: t.texto });
     sp.addEventListener('dblclick', e => { e.preventDefault(); window.getSelection()?.removeAllRanges(); editar(); });
     fila.append(sp);
     if (plegado) fila.append(el('span', 'pill', '+' + (contarDescendientes(t) + contarComentarios(t))));
     const acc = el('span', 'acciones');
-    acc.append(boton('Subtarea', 'Agregar una subtarea debajo de esta', () => {
+    acc.append(boton(T('Subtarea', 'Subtask'), T('Agregar una subtarea debajo de esta', 'Add a subtask below this one'), () => {
       S.plegados.delete(k); guardarPlegados();
       abrirEntrada({ tipo: 'sub', ruta: a.ruta, linea: t.linea, esperada: a.lineas[t.linea], valor: '' });
-    }, 'subtarea'), boton('', 'Agregar un comentario', () => comentar(a, t), 'comentario'), boton('', 'Editar (o doble clic sobre el texto)', editar, 'lapiz'));
+    }, 'subtarea'), boton('', T('Agregar un comentario', 'Add a comment'), () => comentar(a, t), 'comentario'),
+      boton('', T('Editar (o doble clic sobre el texto)', 'Edit (or double-click the text)'), editar, 'lapiz'));
     fila.append(acc);
   }
   fila.addEventListener('contextmenu', e => {
@@ -2798,15 +2838,15 @@ function filaArchivo(a, prof, k, plegado, pend, tot) {
   const relleno = el('i');
   relleno.style.width = (tot ? Math.round(100 * (tot - pend) / tot) : 0) + '%';
   barra.append(relleno);
-  barra.title = (tot - pend) + ' de ' + tot + ' completadas';
+  barra.title = (tot - pend) + T(' de ', ' of ') + tot + T(' completadas', ' completed');
   const acc = el('span', 'acciones');
-  acc.append(boton('Tarea', 'Agregar una tarea al final de ' + a.nombre, () => {
+  acc.append(boton(T('Tarea', 'Task'), T('Agregar una tarea al final de ', 'Add a task at the end of ') + a.nombre, () => {
     S.plegados.delete(k); guardarPlegados();
     abrirEntrada({ tipo: 'tarea', ruta: a.ruta, valor: '' });
   }, 'mas'));
   fila.append(caret(k, plegado), iconoArchivo('wip'), nombre);
-  if (a.enlace) { nombre.title = a.ruta + '\nAcceso directo a ' + a.enlace; fila.append(iconoAcceso(a.enlace)); }
-  fila.append(el('span', 'meta', tot ? (pend ? pend + ' pend. · ' : '✓ ') + (tot - pend) + '/' + tot : 'vacío'), barra, acc);
+  if (a.enlace) { nombre.title = a.ruta + T('\nAcceso directo a ', '\nShortcut to ') + a.enlace; fila.append(iconoAcceso(a.enlace)); }
+  fila.append(el('span', 'meta', tot ? (pend ? pend + T(' pend. · ', ' open · ') : '✓ ') + (tot - pend) + '/' + tot : T('vacío', 'empty')), barra, acc);
   fila.addEventListener('dblclick', e => { if (e.target === fila || e.target === nombre) fila.querySelector('.caret').click(); });
   fila.addEventListener('contextmenu', e => menuArchivo(e, a, k));
   return fila;
@@ -2819,9 +2859,9 @@ function filaTitulo(a, it, profTitulo, kt, conContenido, plegadoT, tareasSeccion
   if (plegadoT) {
     let n = 0;
     for (const t of tareasSeccion) { const cuenta = x => { if (!x.hecho) n++; x.hijos.forEach(cuenta); }; cuenta(t); }
-    if (n) ft.append(el('span', 'pill', n + ' pend.'));
+    if (n) ft.append(el('span', 'pill', n + T(' pend.', ' open')));
   }
-  ft.title = 'Encabezado ' + '#'.repeat(it.nivel) + (conContenido ? ' · doble clic para colapsar o expandir' : '');
+  ft.title = T('Encabezado ', 'Heading ') + '#'.repeat(it.nivel) + (conContenido ? T(' · doble clic para colapsar o expandir', ' · double-click to collapse or expand') : '');
   ft.addEventListener('dblclick', e => { if (!e.target.closest('button')) ft.querySelector('.caret:not(.vacio)')?.click(); });
   return ft;
 }
@@ -2876,11 +2916,11 @@ function renderArchivo(a, prof, f, filas) {
     }
     const nota = (clase, texto) => filas.push({ tipo: 'nota', prof: prof + 1, alto: 24, hacer: () => filaNota(clase, prof + 1, texto) });
     if (a.error) nota('f-error', a.error);
-    else if (!f.activo && !tot && !(en && en.tipo === 'tarea' && entradaAqui)) nota('f-aviso', 'Sin tareas: usa «+ Tarea».');
-    else if (!f.activo && tot && !pend && S.ocultarHechas) nota('f-aviso', '✓ Todas completadas (' + tot + ').');
+    else if (!f.activo && !tot && !(en && en.tipo === 'tarea' && entradaAqui)) nota('f-aviso', T('Sin tareas: usa «+ Tarea».', 'No tasks: use “+ Task”.'));
+    else if (!f.activo && tot && !pend && S.ocultarHechas) nota('f-aviso', T('✓ Todas completadas (', '✓ All completed (') + tot + ').');
     if (en && en.tipo === 'tarea' && entradaAqui) {
       const profEntrada = prof + 1 + niveles.length;
-      filas.push({ tipo: 'entrada', prof: profEntrada, alto: 24, fija: true, hacer: () => filaEntrada(profEntrada, en, 'Nueva tarea… (Enter guarda, Esc cancela)', (v, inp) => {
+      filas.push({ tipo: 'entrada', prof: profEntrada, alto: 24, fija: true, hacer: () => filaEntrada(profEntrada, en, T('Nueva tarea… (Enter guarda, Esc cancela)', 'New task… (Enter saves, Esc cancels)'), (v, inp) => {
         const texto = v.trim();
         if (!texto) { S.entrada = null; render(); return; }
         inp.value = ''; en.valor = ''; S.enfocar = true;
@@ -2913,10 +2953,12 @@ function renderCarpeta(c, prof, f, filas, cima = !c.padre) {
 /* «43 pend. · 56 archivos»: suma los .wip y los «(wip)»; el desglose, al pasar el ratón. */
 function metaCarpeta(c, pend) {
   const m = el('span', 'meta'), n = c.total + c.totalMarcados;
-  if (pend) m.append(el('b', '', pend), ' pend.');
-  if (n || !c.totalLogos) m.append((pend ? ' · ' : '') + plural(n, 'archivo', 'archivos'));
-  m.title = [pend && plural(pend, 'pendiente', 'pendientes'), c.total && plural(c.total, 'archivo .wip', 'archivos .wip'),
-    c.totalMarcados && plural(c.totalMarcados, 'archivo (wip)', 'archivos (wip)')].filter(Boolean).join('\n');
+  if (pend) m.append(el('b', '', pend), T(' pend.', ' open'));
+  if (n || !c.totalLogos) m.append((pend ? ' · ' : '') + T(plural(n, 'archivo', 'archivos'), plural(n, 'file', 'files')));
+  m.title = (EN ? [pend && pend + ' open', c.total && plural(c.total, '.wip file', '.wip files'),
+    c.totalMarcados && plural(c.totalMarcados, '(wip) file', '(wip) files')]
+    : [pend && plural(pend, 'pendiente', 'pendientes'), c.total && plural(c.total, 'archivo .wip', 'archivos .wip'),
+    c.totalMarcados && plural(c.totalMarcados, 'archivo (wip)', 'archivos (wip)')]).filter(Boolean).join('\n');
   return m;
 }
 
@@ -2924,7 +2966,7 @@ function metaCarpeta(c, pend) {
 function iconoAcceso(destino) {
   const i = icono('externo', 'ico ico-acceso');
   const t = document.createElementNS('http://www.w3.org/2000/svg', 'title');
-  t.textContent = 'Acceso directo a ' + destino;
+  t.textContent = T('Acceso directo a ', 'Shortcut to ') + destino;
   i.prepend(t);
   return i;
 }
@@ -2935,21 +2977,21 @@ function filaCarpeta(c, prof, k, plegado, logos) {
   const lado = logos ? el('div', 'lado') : fila;
   const pend = pendientesCarpeta(c);
   const acc = el('span', 'acciones');
-  acc.append(boton('.wip', 'Crear un archivo .wip nuevo en esta carpeta', () => crearArchivo(c), 'archivoMas'));
+  acc.append(boton('.wip', T('Crear un archivo .wip nuevo en esta carpeta', 'Create a new .wip file in this folder'), () => crearArchivo(c), 'archivoMas'));
   const nombre = el('span', 'nombre', c.nombre);
-  nombre.title = !c.padre ? 'Carpeta raíz' : c.ruta;
+  nombre.title = !c.padre ? T('Carpeta raíz', 'Root folder') : c.ruta;
   if (c.acceso) {                     // un acceso directo que aún no se leyó
     const car = caret(k, true);
     car.classList.add('vacio');
     lado.append(car, c.accesoWip ? iconoArchivo('wip') : icono('carpeta', 'ico ico-carpeta'), nombre, iconoAcceso(c.enlace));
-    nombre.title = 'Acceso directo a ' + c.enlace;
+    nombre.title = T('Acceso directo a ', 'Shortcut to ') + c.enlace;
     if (c.error) { const e = el('span', 'c-error', '⚠ ' + c.error); e.title = c.error; lado.append(e); }
     lado.append(estadoAcceso(c));
     fila.addEventListener('contextmenu', e => menuCarpeta(e, c));
     return fila;
   }
   lado.append(caret(k, plegado), icono(plegado ? 'carpeta' : 'carpetaAbierta', 'ico ico-carpeta'), nombre);
-  if (c.enlace) { nombre.title = 'Acceso directo a ' + c.enlace; lado.append(iconoAcceso(c.enlace)); }
+  if (c.enlace) { nombre.title = T('Acceso directo a ', 'Shortcut to ') + c.enlace; lado.append(iconoAcceso(c.enlace)); }
   lado.append(metaCarpeta(c, pend));
   if (c.error) { const e = el('span', 'c-error', '⚠ ' + c.error); e.title = c.error; lado.append(e); }
   lado.append(acc);
@@ -2988,15 +3030,15 @@ const estadoMarcado = x => x.vence ? estadoVence(x.vence) : null;
 function cajaLogos(c) {
   const fila = el('div', 'logos');
   for (const x of c.logos) {
-    const noSeVe = motivo => { const n = el('span', 'f-error', 'No se pudo mostrar «' + x.nombre + '»' + (motivo ? ': ' + motivo : '')); n.title = x.ruta; return n; };
+    const noSeVe = motivo => { const n = el('span', 'f-error', T('No se pudo mostrar «' + x.nombre + '»', 'Could not show “' + x.nombre + '”') + (motivo ? ': ' + motivo : '')); n.title = x.ruta; return n; };
     if (x.error) { fila.append(noSeVe(x.error)); continue; }
     const img = el('img');
     img.alt = x.nombre;
     img.title = x.nombre;
-    img.addEventListener('error', () => img.replaceWith(noSeVe('no es un SVG válido')));
+    img.addEventListener('error', () => img.replaceWith(noSeVe(T('no es un SVG válido', 'not a valid SVG'))));
     img.addEventListener('contextmenu', e => { e.stopPropagation(); abrirMenu(e, x.nombre, [      // antes que el de la carpeta
-      { texto: 'Mostrar en el Explorador', icono: 'carpetaAbierta', accion: () => enExplorador(x.ruta), desactivado: HOST ? null : SOLO_PROGRAMA },
-      { texto: 'Copiar ruta', icono: 'copiar', accion: () => copiarRuta(x.ruta) }
+      { texto: T('Mostrar en el Explorador', 'Show in Explorer'), icono: 'carpetaAbierta', accion: () => enExplorador(x.ruta), desactivado: HOST ? null : SOLO_PROGRAMA },
+      { texto: T('Copiar ruta', 'Copy path'), icono: 'copiar', accion: () => copiarRuta(x.ruta) }
     ]); });
     img.src = x.src;
     fila.append(img);
@@ -3032,7 +3074,7 @@ function renderStats() {
   let pend = 0, hechas = 0;
   for (const a of S.archivos) for (const t of a.tareas) t.hecho ? hechas++ : pend++;
   const pill = (clase, n, txt) => { const p = el('span', 'pill ' + clase); p.append(el('b', '', String(n)), txt); return p; };
-  st.append(pill('pend', pend, ' pendientes'), pill('hechas', hechas, ' completadas'), pill('', S.archivos.length, ' .wip'));
+  st.append(pill('pend', pend, T(' pendientes', ' open')), pill('hechas', hechas, T(' completadas', ' completed')), pill('', S.archivos.length, ' .wip'));
 }
 
 function renderChips() {
@@ -3053,12 +3095,12 @@ function renderChips() {
     if (esVence) ch.append(icono('calendario', 'ico-chip'));
     ch.append(esVence ? FILTROS_VENCE[k] : k);
     ch.append(el('small', '', String(n)));
-    ch.title = esVence ? 'Tareas pendientes: ' + FILTROS_VENCE[k].toLowerCase() : 'Filtrar por ' + k;
+    ch.title = esVence ? T('Tareas pendientes: ', 'Open tasks: ') + FILTROS_VENCE[k].toLowerCase() : T('Filtrar por ', 'Filter by ') + k;
     ch.addEventListener('click', () => alternarEtiqueta(k));
     c.append(ch);
   }
   if (S.etiquetas.size || S.consulta) {
-    const l = el('span', 'chip limpiar', '× Limpiar filtros');
+    const l = el('span', 'chip limpiar', T('× Limpiar filtros', '× Clear filters'));
     l.addEventListener('click', () => { S.etiquetas.clear(); S.consulta = ''; $('#buscar').value = ''; render(); });
     c.append(l);
   }
@@ -3067,14 +3109,19 @@ function renderChips() {
 
 function portada() {
   const d = el('div', 'portada');
-  d.append(el('h1', '', 'Outliner de archivos .wip'));
-  d.append(el('p', '', 'La carpeta raíz es la carpeta donde está este HTML' + (RUTA_LOCAL ? ' (' + RUTA_LOCAL + ')' : '') +
+  d.append(el('h1', '', T('Outliner de archivos .wip', 'Outliner for .wip files')));
+  d.append(el('p', '', T('La carpeta raíz es la carpeta donde está este HTML' + (RUTA_LOCAL ? ' (' + RUTA_LOCAL + ')' : '') +
     ': se buscan todos los archivos .wip en ella y en sus subcarpetas ' +
     '(se omiten las ocultas y node_modules). Las líneas sin casilla se convierten a «- [ ] » y se guardan en disco ' +
-    'al abrir. Cada cambio (marcar, editar, agregar) se escribe al instante en su archivo.'));
+    'al abrir. Cada cambio (marcar, editar, agregar) se escribe al instante en su archivo.',
+    'The root folder is the folder that contains this HTML' + (RUTA_LOCAL ? ' (' + RUTA_LOCAL + ')' : '') +
+    ': all .wip files in it and in its subfolders are found (hidden folders and node_modules are skipped). ' +
+    'Lines without a checkbox are converted to “- [ ] ” and saved to disk on opening. ' +
+    'Every change (checking, editing, adding) is written to its file right away.')));
   if (!('showDirectoryPicker' in window)) {
-    d.append(el('p', 'alerta', 'Este navegador no permite abrir carpetas locales (File System Access API). ' +
-      'Usa Chrome, Edge u Opera de escritorio.'));
+    d.append(el('p', 'alerta', T('Este navegador no permite abrir carpetas locales (File System Access API). ' +
+      'Usa Chrome, Edge u Opera de escritorio.',
+      'This browser cannot open local folders (File System Access API). Use desktop Chrome, Edge or Opera.')));
   }
   const b = el('div', 'botones');
   const b1 = el('button', 'primario', textoBotonAbrir());
@@ -3083,24 +3130,40 @@ function portada() {
   b.append(b1);
   d.append(b);
   if (!S.guardado) {
-    d.append(el('p', 'nota', 'La primera vez el navegador pide elegir la carpeta a mano (por seguridad, una página no puede ' +
+    d.append(el('p', 'nota', T('La primera vez el navegador pide elegir la carpeta a mano (por seguridad, una página no puede ' +
       'abrir su propia carpeta sin permiso): elige ' + (RUTA_LOCAL ? '«' + RUTA_LOCAL + '»' : 'la carpeta que contiene «' + NOMBRE_HTML + '»') +
-      '. Después basta un clic, o ninguno si Chrome ofrece «Permitir en cada visita».'));
+      '. Después basta un clic, o ninguno si Chrome ofrece «Permitir en cada visita».',
+      'The first time, the browser asks you to pick the folder by hand (for security, a page cannot open its own folder ' +
+      'without permission): choose ' + (RUTA_LOCAL ? '“' + RUTA_LOCAL + '”' : 'the folder that contains “' + NOMBRE_HTML + '”') +
+      '. After that one click is enough, or none if Chrome offers “Allow on every visit”.')));
   }
-  d.append(el('p', '', 'Formato:'));
-  d.append(el('pre', '', '# Proyecto\n- [ ] Tarea pendiente @persona #proyecto !alta dd:2026-12-31\n  > ana 2026-12-11: Un comentario\n  - [x] Subtarea completada\n  - [ ] Otra subtarea\n\nLínea sin casilla  →  se guarda como «- [ ] Línea sin casilla»'));
-  d.append(el('p', '', '«dd:AAAA-MM-DD» marca la fecha de vencimiento (roja si ya pasó, ámbar si es hoy o en los ' +
-    'próximos 7 días); una fecha sin «dd:» es solo una mención. Con hora: «dd:2026-12-31T14:30».'));
-  if (HOST) d.append(el('p', '', 'El botón «Google» lleva los vencimientos a Google Calendar. Las tareas con #nocal, o bajo un encabezado con #nocal, no se envían.'));
-  d.append(el('p', '', '«[texto](ruta)» enlaza un archivo o una carpeta, con ruta absoluta o relativa a la carpeta del .wip; si lleva ' +
-    'espacios, entre < >: «[Planilla](<D:\\Mis datos\\cargas 2026.xlsx>)».'));
-  d.append(el('p', '', 'Los archivos de cualquier tipo con «(wip)» en el nombre, como «Informe (wip).docx», también se listan; un clic los abre. ' +
+  d.append(el('p', '', T('Formato:', 'Format:')));
+  d.append(el('pre', '', T('# Proyecto\n- [ ] Tarea pendiente @persona #proyecto !alta dd:2026-12-31\n  > ana 2026-12-11: Un comentario\n  - [x] Subtarea completada\n  - [ ] Otra subtarea\n\nLínea sin casilla  →  se guarda como «- [ ] Línea sin casilla»',
+    '# Project\n- [ ] Open task @person #project !high dd:2026-12-31\n  > ann 2026-12-11: A comment\n  - [x] Completed subtask\n  - [ ] Another subtask\n\nLine without a checkbox  →  saved as “- [ ] Line without a checkbox”')));
+  d.append(el('p', '', T('«dd:AAAA-MM-DD» marca la fecha de vencimiento (roja si ya pasó, ámbar si es hoy o en los ' +
+    'próximos 7 días); una fecha sin «dd:» es solo una mención. Con hora: «dd:2026-12-31T14:30».',
+    '“dd:YYYY-MM-DD” sets the due date (red if it has passed, amber if it is today or within the next 7 days); ' +
+    'a date without “dd:” is just a mention. With a time: “dd:2026-12-31T14:30”.')));
+  if (HOST) d.append(el('p', '', T('El botón «Google» lleva los vencimientos a Google Calendar. Las tareas con #nocal, o bajo un encabezado con #nocal, no se envían.',
+    'The “Google” button sends due dates to Google Calendar. Tasks with #nocal, or under a heading with #nocal, are not sent.')));
+  d.append(el('p', '', T('«[texto](ruta)» enlaza un archivo o una carpeta, con ruta absoluta o relativa a la carpeta del .wip; si lleva ' +
+    'espacios, entre < >: «[Planilla](<D:\\Mis datos\\cargas 2026.xlsx>)».',
+    '“[text](path)” links a file or a folder, with an absolute path or one relative to the .wip folder; if it has ' +
+    'spaces, wrap it in < >: “[Sheet](<D:\\My data\\loads 2026.xlsx>)”.')));
+  d.append(el('p', '', T('Los archivos de cualquier tipo con «(wip)» en el nombre, como «Informe (wip).docx», también se listan; un clic los abre. ' +
     'Las palabras de la marca son sus etiquetas y «dd» su vencimiento: «Informe (wip scc revisar dd-2026-12-31).docx». ' +
-    'Una palabra sin signo toma el tag de las tareas que se llama igual (@scc, !alta…); si no hay ninguno, queda como #palabra.'));
-  d.append(el('p', '', 'Una línea que empieza por «>» es un comentario de la tarea de arriba. Un archivo «.svg.wip» es un logo, que se muestra junto al nombre de su carpeta.'));
-  d.append(el('p', '', 'Atajos: «/» busca · clic selecciona una tarea; ↑ ↓ cambian la selección · Ctrl+↑ Ctrl+↓ la mueven · ' +
+    'Una palabra sin signo toma el tag de las tareas que se llama igual (@scc, !alta…); si no hay ninguno, queda como #palabra.',
+    'Files of any type with “(wip)” in the name, such as “Report (wip).docx”, are listed too; a click opens them. ' +
+    'The words in the mark are their tags and “dd” their due date: “Report (wip scc review dd-2026-12-31).docx”. ' +
+    'A word without a sign takes the task tag with the same name (@scc, !high…); if there is none, it becomes #word.')));
+  d.append(el('p', '', T('Una línea que empieza por «>» es un comentario de la tarea de arriba. Un archivo «.svg.wip» es un logo, que se muestra junto al nombre de su carpeta.',
+    'A line starting with “>” is a comment on the task above. A “.svg.wip” file is a logo, shown next to its folder name.')));
+  d.append(el('p', '', T('Atajos: «/» busca · clic selecciona una tarea; ↑ ↓ cambian la selección · Ctrl+↑ Ctrl+↓ la mueven · ' +
     'Ctrl+→ la indenta · Ctrl+← la desindenta · arrastrarla con el mouse la mueve (al centro de otra tarea: queda como su subtarea) · Espacio la marca · Supr la elimina (Ctrl+Z la recupera) · Enter o F2 (o doble clic) la edita · Esc cancela · ' +
-    'clic en una etiqueta filtra por ella.'));
+    'clic en una etiqueta filtra por ella.',
+    'Shortcuts: “/” searches · click selects a task; ↑ ↓ change the selection · Ctrl+↑ Ctrl+↓ move it · ' +
+    'Ctrl+→ indents it · Ctrl+← outdents it · dragging it with the mouse moves it (onto the middle of another task: it becomes its subtask) · Space checks it · Del deletes it (Ctrl+Z brings it back) · Enter or F2 (or double-click) edits it · Esc cancels · ' +
+    'clicking a tag filters by it.')));
   return d;
 }
 
@@ -3167,8 +3230,8 @@ function renderLateral() {
       renderLateral();
     });
     const nombre = el('span', 'l-nombre', c.nombre);
-    f.title = esRaiz ? 'Todas las carpetas' : c.ruta + (c.enlace ? '\nAcceso directo a ' + c.enlace : '') + (c.error ? '\n⚠ ' + c.error : '') +
-      (c.acceso === 'leyendo' ? '\nRecorriendo…' : c.acceso === 'ignorado' ? '\nIgnorado' : '');
+    f.title = esRaiz ? T('Todas las carpetas', 'All folders') : c.ruta + (c.enlace ? T('\nAcceso directo a ', '\nShortcut to ') + c.enlace : '') + (c.error ? '\n⚠ ' + c.error : '') +
+      (c.acceso === 'leyendo' ? T('\nRecorriendo…', '\nScanning…') : c.acceso === 'ignorado' ? T('\nIgnorado', '\nIgnored') : '');
     f.append(car, icono(abierta && subs.length ? 'carpetaAbierta' : 'carpeta', 'ico ico-carpeta'), nombre);
     if (c.enlace) f.append(iconoAcceso(c.enlace));
     if (c.acceso === 'leyendo') f.append(el('span', 'acceso-estado leyendo', ''));
@@ -3274,10 +3337,10 @@ function render() {
     S.filas = filas;
     if (filas.length) montarFilas(cont);
     else if (foco !== S.arbol) {
-      const d = el('div', 'portada foco-vacio', 'Nada coincide en «' + foco.nombre + '».');
-      d.append(boton('Ver todas las carpetas', '', () => elegirCarpeta(null)));
+      const d = el('div', 'portada foco-vacio', T('Nada coincide en «' + foco.nombre + '».', 'Nothing matches in “' + foco.nombre + '”.'));
+      d.append(boton(T('Ver todas las carpetas', 'See all folders'), '', () => elegirCarpeta(null)));
       cont.replaceChildren(d);
-    } else cont.replaceChildren(el('div', 'portada', 'Nada coincide con la búsqueda o las etiquetas elegidas.'));
+    } else cont.replaceChildren(el('div', 'portada', T('Nada coincide con la búsqueda o las etiquetas elegidas.', 'Nothing matches the search or the selected tags.')));
   }
   renderLateral();
   renderStats();
@@ -3315,7 +3378,8 @@ function pintarGoogle() {
   const b = $('#btnGoogle');
   b.hidden = false;
   b.classList.toggle('error', !!G.error);
-  b.title = 'Google Calendar: ' + (!G.conectado ? 'sin conectar' : !G.activa ? 'sincroniza otra carpeta' : G.error || G.ultimo || 'conectado');
+  b.title = 'Google Calendar: ' + (!G.conectado ? T('sin conectar', 'not connected') : !G.activa ? T('sincroniza otra carpeta', 'syncing another folder')
+    : G.error || G.ultimo || T('conectado', 'connected'));
 }
 
 function programarGoogle(ms = 3000) {
@@ -3346,7 +3410,7 @@ function idNuevo(usados) {
 function cambiarLineas(a, lista) {
   const p = a.cola.then(async () => {
     const d = await leerDisco(a.handle);
-    if (d.texto !== a.textoDisco) throw new Error('«' + a.nombre + '» cambió mientras se sincronizaba');
+    if (d.texto !== a.textoDisco) throw new Error(T('«' + a.nombre + '» cambió mientras se sincronizaba', '“' + a.nombre + '” changed while syncing'));
     const partes = d.texto.split(/(\r?\n)/);          // línea, fin de línea, línea…
     const nuevas = a.lineas.slice(), sel = S.seleccion;
     let n = 0;
@@ -3417,8 +3481,11 @@ async function traerDeGoogle(movidas, enviadas) {
   if (listas.length) {
     render();
     const legible = x => x.replace('T', ' ');
-    aviso('Desde Google Calendar: ' + (listas.length === 1 ? '«' + listas[0].titulo + '» pasa del ' + legible(listas[0].antes) + ' al ' + legible(listas[0].nueva)
-      : plural(listas.length, 'fecha cambiada', 'fechas cambiadas')), 'ok', { texto: 'Deshacer', fn: async () => {
+    aviso(T('Desde Google Calendar: ', 'From Google Calendar: ') + (listas.length === 1
+      ? T('«' + listas[0].titulo + '» pasa del ' + legible(listas[0].antes) + ' al ' + legible(listas[0].nueva),
+        '“' + listas[0].titulo + '” moves from ' + legible(listas[0].antes) + ' to ' + legible(listas[0].nueva))
+      : T(plural(listas.length, 'fecha cambiada', 'fechas cambiadas'), plural(listas.length, 'date changed', 'dates changed'))),
+      'ok', { texto: T('Deshacer', 'Undo'), fn: async () => {
       for (const h of listas) {
         const x = porIdGoogle(h.id);
         if (x && momentoGoogle(x.t.vence, x.t.hora) === h.nueva) await cambiarFecha(x.a, x.t, null, h.antes);
@@ -3431,7 +3498,7 @@ async function traerDeGoogle(movidas, enviadas) {
 
 /* El texto de la tarea sin fecha, y con los enlaces como se leen. */
 function tituloGoogle(t) {
-  return t.texto.replace(RE_TOKEN, (todo, web, fecha, sigilo, tag, dd, enlace) => dd ? '' : enlace || todo).replace(/\s+/g, ' ').trim() || '(sin texto)';
+  return t.texto.replace(RE_TOKEN, (todo, web, fecha, sigilo, tag, dd, enlace) => dd ? '' : enlace || todo).replace(/\s+/g, ' ').trim() || T('(sin texto)', '(no text)');
 }
 
 /* Una carpeta que no se pudo leer, o un acceso directo que aún se está recorriendo: sus tareas no están a la vista,
@@ -3449,7 +3516,7 @@ async function sincronizarGoogle(modo) {
     if (await ponerIds()) render();
     const tareas = tareasGoogle().filter(x => x.t.id).map(({ a, t }) => ({
       id: t.id, titulo: tituloGoogle(t), fecha: t.vence, hora: t.hora,
-      detalle: (t.padre ? 'De: ' + tituloGoogle(t.padre) + '\n' : '') + a.ruta
+      detalle: (t.padre ? T('De: ', 'From: ') + tituloGoogle(t.padre) + '\n' : '') + a.ruta
     }));
     const parcial = S.archivos.some(a => a.error) || carpetaConError(S.arbol);
     const firma = JSON.stringify([parcial, tareas]);
@@ -3466,10 +3533,10 @@ async function sincronizarGoogle(modo) {
     }
     for (const id of r.conflictos || []) {
       const x = porIdGoogle(id);
-      if (x) aviso('«' + tituloGoogle(x.t) + '» cambió de fecha aquí y en Google: queda la de aquí.');
+      if (x) aviso(T('«' + tituloGoogle(x.t) + '» cambió de fecha aquí y en Google: queda la de aquí.', 'The date of “' + tituloGoogle(x.t) + '” changed both here and in Google: keeping the one here.'));
     }
-    G.ultimo = plural(r.total, 'vencimiento', 'vencimientos') + ' · ' + hora(new Date());
-    if (manual) aviso('Google Calendar al día: ' + plural(r.total, 'vencimiento', 'vencimientos') + '.', 'ok');
+    G.ultimo = T(plural(r.total, 'vencimiento', 'vencimientos'), plural(r.total, 'due date', 'due dates')) + ' · ' + hora(new Date());
+    if (manual) aviso(T('Google Calendar al día: ' + plural(r.total, 'vencimiento', 'vencimientos') + '.', 'Google Calendar up to date: ' + plural(r.total, 'due date', 'due dates') + '.'), 'ok');
   } catch (e) {
     const nuevo = G.error !== e.message;
     G.error = e.message;
@@ -3495,27 +3562,32 @@ async function accionGoogle(op, args) {
 
 function menuGoogle(e) {
   const rutas = () => S.archivos.map(a => a.ruta);
-  const aviso1 = 'Los vencimientos pendientes de esta carpeta irán a tu Google Calendar, en el calendario «WIP Tareas»: ' +
+  const aviso1 = T('Los vencimientos pendientes de esta carpeta irán a tu Google Calendar, en el calendario «WIP Tareas»: ' +
     'el texto de la tarea, su fecha y su archivo.\n\nA esas tareas se les agrega un identificador («id:…») en su .wip, ' +
-    'que aquí no se ve. Antes se guarda una copia de todos los .wip.';
+    'que aquí no se ve. Antes se guarda una copia de todos los .wip.',
+    'The open due dates in this folder will go to your Google Calendar, in the “WIP Tareas” calendar: ' +
+    'the task text, its date and its file.\n\nThose tasks get an identifier (“id:…”) added in their .wip, ' +
+    'which is hidden here. A copy of all the .wip files is saved first.');
   const conectar = otra => {
-    if (confirm(aviso1 + '\n\nSe abrirá Google en el navegador para que des el permiso. ¿Continuar?'))
+    if (confirm(aviso1 + T('\n\nSe abrirá Google en el navegador para que des el permiso. ¿Continuar?', '\n\nGoogle will open in the browser so you can grant permission. Continue?')))
       accionGoogle('google.conectar', { rutas: rutas(), otra: otra ? 'si' : '' });
   };
   const items = !G.conectado ? [
-    { texto: 'Conectar…', icono: 'calendario', accion: () => conectar(false) },
-    G.configurado && { texto: 'Conectar con otra credencial…', icono: 'externo', accion: () => conectar(true) }
+    { texto: T('Conectar…', 'Connect…'), icono: 'calendario', accion: () => conectar(false) },
+    G.configurado && { texto: T('Conectar con otra credencial…', 'Connect with another credential…'), icono: 'externo', accion: () => conectar(true) }
   ] : [
     G.activa
-      ? { texto: 'Sincronizar ahora', icono: 'releer', accion: () => sincronizarGoogle(true) }
-      : { texto: 'Sincronizar esta carpeta', icono: 'releer', accion: () => {
-          if (confirm(aviso1 + '\n\nSustituye a «' + G.carpeta + '», cuyos eventos se quitarán del calendario. ¿Continuar?'))
+      ? { texto: T('Sincronizar ahora', 'Sync now'), icono: 'releer', accion: () => sincronizarGoogle(true) }
+      : { texto: T('Sincronizar esta carpeta', 'Sync this folder'), icono: 'releer', accion: () => {
+          if (confirm(aviso1 + T('\n\nSustituye a «' + G.carpeta + '», cuyos eventos se quitarán del calendario. ¿Continuar?',
+            '\n\nIt replaces “' + G.carpeta + '”, whose events will be removed from the calendar. Continue?')))
             accionGoogle('google.carpeta', { rutas: rutas() });
         } },
-    { texto: 'Volver a conectar…', icono: 'calendario', accion: () => conectar(false) },
+    { texto: T('Volver a conectar…', 'Reconnect…'), icono: 'calendario', accion: () => conectar(false) },
     '-',
-    { texto: 'Desconectar', icono: 'papelera', accion: () => {
-        if (confirm('Los vencimientos dejarán de ir a Google Calendar. Los eventos que ya están allí se quedan. ¿Desconectar?')) accionGoogle('google.desconectar');
+    { texto: T('Desconectar', 'Disconnect'), icono: 'papelera', accion: () => {
+        if (confirm(T('Los vencimientos dejarán de ir a Google Calendar. Los eventos que ya están allí se quedan. ¿Desconectar?',
+          'Due dates will stop going to Google Calendar. Events already there stay. Disconnect?'))) accionGoogle('google.desconectar');
       } }
   ];
   abrirMenu(e, 'Google Calendar', items);
@@ -3533,21 +3605,23 @@ async function contieneEsteHtml(h) {
 }
 
 async function abrirCarpeta() {
-  if (!('showDirectoryPicker' in window)) { aviso('Este navegador no permite abrir carpetas locales. Usa Chrome o Edge.', 'error'); return; }
+  if (!('showDirectoryPicker' in window)) { aviso(T('Este navegador no permite abrir carpetas locales. Usa Chrome o Edge.', 'This browser cannot open local folders. Use Chrome or Edge.'), 'error'); return; }
   const g = S.guardado;
   if (g) {
     let p = 'denied';
     try { p = await g.requestPermission({ mode: 'readwrite' }); } catch (_) { /* nada */ }
     if (p === 'granted' && await contieneEsteHtml(g)) { await cargarRaiz(g); return; }
-    if (p !== 'granted') { aviso('Sin permiso para «' + g.name + '». Vuelve a intentarlo.', 'error'); return; }
-    aviso('«' + g.name + '» ya no contiene este HTML (¿se movió?). Elige su carpeta otra vez.', 'error');
+    if (p !== 'granted') { aviso(T('Sin permiso para «' + g.name + '». Vuelve a intentarlo.', 'No permission for “' + g.name + '”. Try again.'), 'error'); return; }
+    aviso(T('«' + g.name + '» ya no contiene este HTML (¿se movió?). Elige su carpeta otra vez.', '“' + g.name + '” no longer contains this HTML (was it moved?). Choose its folder again.'), 'error');
   }
   let h;
   try { h = await window.showDirectoryPicker({ id: 'wip-raiz', mode: 'readwrite', startIn: g || 'documents' }); }
-  catch (e) { if (e.name !== 'AbortError') aviso('No se pudo abrir la carpeta: ' + e.message, 'error'); return; }
+  catch (e) { if (e.name !== 'AbortError') aviso(T('No se pudo abrir la carpeta: ', 'Could not open the folder: ') + e.message, 'error'); return; }
   if (!(await contieneEsteHtml(h))) {
-    aviso('«' + h.name + '» no es la carpeta de este HTML: elige ' +
-      (RUTA_LOCAL ? '«' + RUTA_LOCAL + '»' : 'la carpeta que contiene «' + NOMBRE_HTML + '»') + '.', 'error');
+    aviso(T('«' + h.name + '» no es la carpeta de este HTML: elige ' +
+      (RUTA_LOCAL ? '«' + RUTA_LOCAL + '»' : 'la carpeta que contiene «' + NOMBRE_HTML + '»') + '.',
+      '“' + h.name + '” is not the folder of this HTML: choose ' +
+      (RUTA_LOCAL ? '“' + RUTA_LOCAL + '”' : 'the folder that contains “' + NOMBRE_HTML + '”') + '.'), 'error');
     return;
   }
   try { await bdGuardar(CLAVE_RAIZ, h); S.guardado = h; actualizarBotonAbrir(); }
@@ -3556,7 +3630,7 @@ async function abrirCarpeta() {
 }
 
 function textoBotonAbrir() {
-  return S.guardado ? 'Abrir «' + S.guardado.name + '»' : 'Abrir su carpeta';
+  return S.guardado ? T('Abrir «' + S.guardado.name + '»', 'Open “' + S.guardado.name + '”') : T('Abrir su carpeta', 'Open its folder');
 }
 function actualizarBotonAbrir() {
   if (HOST) return;                  // en el programa lo maneja iniciar()
@@ -3568,7 +3642,7 @@ function actualizarBotonAbrir() {
 $('#btnAbrir').addEventListener('click', async () => {
   if (!HOST) return abrirCarpeta();
   try { if (await anfitrion('cambiarCarpeta')) location.reload(); }
-  catch (e) { aviso('No se pudo cambiar de carpeta: ' + e.message, 'error'); }
+  catch (e) { aviso(T('No se pudo cambiar de carpeta: ', 'Could not change folder: ') + e.message, 'error'); }
 });
 /* ---------- tema manual ---------- */
 const ICONO_TEMA = { claro: 'sol', auto: 'pantalla', oscuro: 'luna' };
@@ -3583,6 +3657,16 @@ for (const b of document.querySelectorAll('#tema button')) {
   b.addEventListener('click', () => aplicarTema(b.dataset.tema));
 }
 aplicarTema(almacen.getItem(LS + 'tema') || 'auto');
+
+/* ---------- idioma ---------- */
+/* Elegir uno lo guarda y recarga la página: en el programa, las preferencias se vuelven a inyectar al recargar. */
+for (const b of document.querySelectorAll('#idioma button')) {
+  b.setAttribute('aria-checked', String(b.dataset.idioma === IDIOMA));
+  b.addEventListener('click', () => {
+    almacen.setItem(LS + 'idioma', b.dataset.idioma);           // el ya activo también se guarda: deja de ser automático
+    if (b.dataset.idioma !== IDIOMA) location.reload();
+  });
+}
 
 $('#btnLateral').append(icono('panel', 'ico-boton'));
 $('#btnLateral').addEventListener('click', () => verLateral(!S.lateral));
@@ -3638,7 +3722,7 @@ $('#estado').addEventListener('click', async () => {
   if (await permisoEscritura(true)) {
     estado('leido');
     await escribirPendientes();
-  } else aviso('El permiso de escritura no se concedió.', 'error');
+  } else aviso(T('El permiso de escritura no se concedió.', 'Write permission was not granted.'), 'error');
 });
 
 const buscar = $('#buscar');
@@ -3693,7 +3777,7 @@ function pintarSugerencias() {
     if (j >= 0) nombre.append(cuerpo.slice(0, j), el('b', '', cuerpo.slice(j, j + SUG.resto.length)), cuerpo.slice(j + SUG.resto.length));
     else nombre.append(cuerpo);
     fila.append(nombre, el('span', 'sug-num', x.total === x.pend ? String(x.pend) : x.pend + ' / ' + x.total));
-    fila.title = plural(x.pend, 'pendiente', 'pendientes') + (x.total !== x.pend ? ' de ' + x.total : '');
+    fila.title = T(plural(x.pend, 'pendiente', 'pendientes') + (x.total !== x.pend ? ' de ' + x.total : ''), x.pend + ' open' + (x.total !== x.pend ? ' of ' + x.total : ''));
     fila.addEventListener('mousedown', e => { e.preventDefault(); elegirSugerencia(x); });   // antes del blur del buscador
     caja.append(fila);
   });
@@ -3800,15 +3884,15 @@ if (!HOST) {
       if (info.instalado) {
         const b = $('#btnAbrir');
         b.className = 'boton-ico';
-        b.replaceChildren(icono('carpetaAbierta', 'ico-boton'), el('span', '', 'Otra carpeta…'));
-        b.title = 'Ver otra carpeta (ahora: ' + info.raiz + ')';
+        b.replaceChildren(icono('carpetaAbierta', 'ico-boton'), el('span', '', T('Otra carpeta…', 'Other folder…')));
+        b.title = T('Ver otra carpeta (ahora: ', 'View another folder (now: ') + info.raiz + ')';
         b.hidden = false;
       }
       if (info.archivo) {
         const f = traerFila(x => x.tipo === 'archivo' && x.ruta === info.archivo, 'center');
         if (f) f.classList.add('recien');
       }
-    } catch (e) { estado('error', e.message); aviso('No se pudo leer la carpeta del programa: ' + e.message, 'error'); }
+    } catch (e) { estado('error', e.message); aviso(T('No se pudo leer la carpeta del programa: ', 'Could not read the program folder: ') + e.message, 'error'); }
     return;
   }
   if (!('showDirectoryPicker' in window)) $('#btnAbrir').disabled = true;

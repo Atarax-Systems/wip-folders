@@ -30,7 +30,13 @@ function Set-Clave([string]$clave, [hashtable]$valores) {
 function Remove-Clave([string]$clave) { if (Test-Path $clave) { Remove-Item $clave -Recurse -Force } }
 # Menu "WIP Folders" de todos los archivos. La clave es "*", que las rutas de PowerShell toman como comodin: va con .NET.
 $menu = 'Software\Classes\*\shell\WipFolders'
-$acciones = [ordered]@{ '1revisar' = 'Revisar'; '2leer' = 'Leer'; '3responder' = 'Responder'; '4firmar' = 'Firmar'; '5otra' = '' }
+# Idioma del menu (y del texto de la tarea): el elegido en WIP Folders o, si no, el de Windows. Idioma.cs lo cambia despues.
+$ingles = (Get-UICulture).TwoLetterISOLanguageName -ne 'es'
+try { $v = (Get-Content (Join-Path $env:LOCALAPPDATA 'WipFolders\preferencias.json') -Raw | ConvertFrom-Json).'wip-folders:idioma'; if ($v -eq 'en') { $ingles = $true } elseif ($v -eq 'es') { $ingles = $false } } catch { }
+$acciones = if ($ingles) { [ordered]@{ '1revisar' = 'Review'; '2leer' = 'Read'; '3responder' = 'Reply'; '4firmar' = 'Sign'; '5otra' = '' } }
+            else { [ordered]@{ '1revisar' = 'Revisar'; '2leer' = 'Leer'; '3responder' = 'Responder'; '4firmar' = 'Firmar'; '5otra' = '' } }
+if ($ingles) { $tipo = 'Tasks (.wip)' }
+$descripcion = if ($ingles) { 'Task lists in .wip files' } else { 'Listas de tareas en archivos .wip' }
 function Set-Menu {
     Remove-Menu
     $k = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey($menu)
@@ -40,7 +46,7 @@ function Set-Menu {
     foreach ($n in $acciones.Keys) {
         $a = $acciones[$n]
         $s = $k.CreateSubKey("shell\$n")
-        $s.SetValue('MUIVerb', $(if ($a) { $a } else { 'Otra tarea...' }))
+        $s.SetValue('MUIVerb', $(if ($a) { $a } elseif ($ingles) { 'Other task...' } else { 'Otra tarea...' }))
         if (-not $a) { $s.SetValue('CommandFlags', 0x20, 'DWord') }     # linea separadora antes
         $s.CreateSubKey('command').SetValue('', "`"$exe`" --tarea `"$a`" `"%1`"")
         $s.Close()
@@ -89,7 +95,7 @@ if ($Quitar) {
     Set-Clave "$apl\shell\open\command" @{ '' = $abrir }
     Set-Clave "$clases\.wip\OpenWithProgids" @{ $prog = '' }
     # En Configuracion > Aplicaciones predeterminadas.
-    Set-Clave 'HKCU:\Software\WipFolders\Capabilities' @{ ApplicationName = 'WIP Folders'; ApplicationDescription = 'Listas de tareas en archivos .wip'; ApplicationIcon = "$exe,0" }
+    Set-Clave 'HKCU:\Software\WipFolders\Capabilities' @{ ApplicationName = 'WIP Folders'; ApplicationDescription = $descripcion; ApplicationIcon = "$exe,0" }
     Set-Clave 'HKCU:\Software\WipFolders\Capabilities\FileAssociations' @{ '.wip' = $prog }
     Set-Clave 'HKCU:\Software\RegisteredApplications' @{ 'WIP Folders' = 'Software\WipFolders\Capabilities' }
     # "Nuevo > Tareas (.wip)": el nombre del menu sale del tipo predeterminado de la extension.
@@ -102,7 +108,7 @@ if ($Quitar) {
     Set-Menu
     # Menu Inicio.
     $l = (New-Object -ComObject WScript.Shell).CreateShortcut($acceso)
-    $l.TargetPath = $exe; $l.WorkingDirectory = $fija; $l.IconLocation = "$exe,0"; $l.Description = 'Listas de tareas en archivos .wip'
+    $l.TargetPath = $exe; $l.WorkingDirectory = $fija; $l.IconLocation = "$exe,0"; $l.Description = $descripcion
     $l.Save()
     # Configuracion > Aplicaciones.
     Set-Clave $desinst @{
