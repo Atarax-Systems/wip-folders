@@ -1,0 +1,54 @@
+# WIP Folders
+
+Reúne en una sola ventana todas las listas de tareas guardadas en archivos `.wip` de una carpeta y sus subcarpetas. Cada `.wip` es texto simple, con casillas al estilo Markdown, que vive junto a los documentos a los que se refiere. WIP Folders los muestra como un árbol de carpetas y escribe cada cambio al instante en su archivo.
+
+## Descarga
+
+**[⬇ Descargar WIP Folders 1.8.4 para Windows](https://github.com/Atarax-Systems/wip-folders/releases/download/v1.8.4/WipFolders-Setup-1.8.4.exe)** (2,5 MB)
+
+Otras versiones y novedades: [Releases](https://github.com/Atarax-Systems/wip-folders/releases).
+
+## Instalación
+
+1. Abre `WipFolders-Setup-1.8.4.exe` con doble clic. Se instala solo para tu usuario, sin permisos de administrador.
+2. Deja marcada la casilla **Copiar las listas de ejemplo** (recomendado): quedan en `Documentos\WIP Folders - ejemplo` y se abren al terminar.
+
+Requiere Windows 10 u 11 con [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2), que ya viene con Windows 11.
+
+Para desinstalar: Configuración → Aplicaciones → WIP Folders. Tus archivos `.wip` no se borran.
+
+## Así se ve un .wip
+
+```
+# Proyecto Alfa #alfa
+- [ ] Cerrar el diseño @ana !alta dd:2026-12-31
+  > ana 2026-12-11: Falta la parte de pagos
+  - [x] Definir los recursos
+- [ ] Revisar [Plano](planos/plano.pdf)
+```
+
+- `@persona`, `#proyecto`, `!prioridad`: etiquetas; un clic filtra por ellas.
+- `dd:2026-12-31`: vencimiento. Se puede enviar a Google Calendar.
+- Un archivo con `(wip …)` en el nombre, como `Informe (wip revisar dd-2026-12-31).docx`, aparece en la lista con sus etiquetas y su fecha.
+
+## Documentación
+
+- [Manual](manual-wip-folders.html)
+- [Cheat sheet (PDF)](cheat-sheet-wip-folders.pdf)
+- [Conectar Google Calendar](GOOGLE-CALENDAR.md)
+
+## Compilar desde el código
+
+Con el SDK de .NET y PowerShell 7:
+
+```powershell
+pwsh -File fuente\construir.ps1
+```
+
+Compila `WipFolders.exe` y lo instala en este equipo. Para generar el instalador, con [Inno Setup 6](https://jrsoftware.org/isinfo.php):
+
+```powershell
+ISCC.exe fuente\instalador.iss
+```
+
+El instalador queda en `instalador\WipFolders-Setup-<versión>.exe`.
