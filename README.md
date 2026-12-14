@@ -38,8 +38,8 @@ Para desinstalar: Configuración → Aplicaciones → WIP Folders. Tus archivos 
 
 ## Documentación
 
-- [Manual](manual-wip-folders.html) · [English](manual-wip-folders-en.html)
-- [Cheat sheet (PDF)](cheat-sheet-wip-folders.pdf) · [English](cheat-sheet-wip-folders-en.pdf)
+- [Manual](https://atarax-systems.github.io/wip-folders/manual-wip-folders.html) · [English](https://atarax-systems.github.io/wip-folders/manual-wip-folders-en.html)
+- [Cheat sheet (PDF)](https://atarax-systems.github.io/wip-folders/cheat-sheet-wip-folders.pdf) · [English](https://atarax-systems.github.io/wip-folders/cheat-sheet-wip-folders-en.pdf)
 - [Conectar Google Calendar](GOOGLE-CALENDAR.md)
 
 ## Compilar desde el código

@@ -4,7 +4,7 @@ English · [Español](README.md)
 
 Gathers every task list stored in `.wip` files in a folder and its subfolders into a single window. Each `.wip` is plain text with Markdown-style checkboxes, kept right next to the documents it refers to. WIP Folders shows them as a folder tree and writes every change to its file instantly.
 
-The app's interface is in Spanish; the [English manual](manual-wip-folders-en.html) gives the English meaning of each button and menu.
+The app's interface is in Spanish; the [English manual](https://atarax-systems.github.io/wip-folders/manual-wip-folders-en.html) gives the English meaning of each button and menu.
 
 ![WIP Folders showing the sample lists: folders on the left, tasks with tags and due dates](imagenes/captura-wip-folders.png)
 
@@ -40,8 +40,8 @@ To uninstall: Settings → Apps → WIP Folders. Your `.wip` files are not delet
 
 ## Documentation
 
-- [Manual](manual-wip-folders-en.html)
-- [Cheat sheet (PDF)](cheat-sheet-wip-folders-en.pdf)
+- [Manual](https://atarax-systems.github.io/wip-folders/manual-wip-folders-en.html)
+- [Cheat sheet (PDF)](https://atarax-systems.github.io/wip-folders/cheat-sheet-wip-folders-en.pdf)
 - [Connecting Google Calendar](GOOGLE-CALENDAR.md) (in Spanish)
 
 ## Building from source
