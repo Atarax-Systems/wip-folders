@@ -273,6 +273,7 @@ namespace WipFolders
                 web = controlador.CoreWebView2;
                 web.Settings.IsStatusBarEnabled = false;
                 web.Settings.IsZoomControlEnabled = true;
+                DialogoPagina.Conectar(web, this);
                 web.SetVirtualHostNameToFolderMapping(Host, instalado ? Path.Combine(datos, "pagina") : raiz, CoreWebView2HostResourceAccessKind.Deny);
                 web.WebMessageReceived += AlRecibirMensaje;
                 web.DocumentTitleChanged += (s, a) => Text = string.IsNullOrEmpty(web.DocumentTitle) ? "WIP Folders" : web.DocumentTitle;

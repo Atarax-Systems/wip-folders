@@ -104,7 +104,7 @@ namespace WipFolders
                 n = n.TrimEnd(' ', '.');
                 var problema = n.Length == 0 ? Idioma.T("Escribe un nombre.", "Type a name.")
                     : n.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 ? Idioma.T("El nombre no puede llevar \\ / : * ? \" < > |", "The name cannot contain \\ / : * ? \" < > |")
-                    : File.Exists(Path.Combine(carpeta, n + ".wip")) || Directory.Exists(Path.Combine(carpeta, n + ".wip")) ? "Ya existe «" + n + ".wip» en esta carpeta."
+                    : File.Exists(Path.Combine(carpeta, n + ".wip")) || Directory.Exists(Path.Combine(carpeta, n + ".wip")) ? string.Format(Idioma.T("Ya existe «{0}.wip» en esta carpeta.", "“{0}.wip” already exists in this folder."), n)
                     : null;
                 if (problema != null)
                 {
