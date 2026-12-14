@@ -3,7 +3,7 @@
 ; (WipFolders.exe, fuente\instalar.ps1 y fuente\WipFolders\wip.ico) y ejecuta instalar.ps1, que copia el programa
 ; a %LOCALAPPDATA%\Programs\WipFolders, registra los .wip y los menus, y crea su propia entrada en
 ; Configuracion > Aplicaciones (por eso Inno no instala desinstalador).
-; Compilar:  ISCC.exe fuente\instalador.iss   (antes, fuente\construir.ps1)  ->  instalador\WipFolders-Setup-<version>.exe
+; Compilar:  ISCC.exe fuente\instalador.iss   (antes, fuente\construir.ps1)  ->  instalador\WipFolders-Setup.exe (nombre fijo: el enlace releases/latest/download/WipFolders-Setup.exe del README apunta siempre a la ultima version)
 
 #define Exe "..\WipFolders.exe"
 #define Version GetVersionNumbersString(Exe)
@@ -28,7 +28,7 @@ DisableReadyPage=yes
 SetupIconFile=WipFolders\WipFolders.ico
 WizardStyle=modern
 OutputDir=..\instalador
-OutputBaseFilename=WipFolders-Setup-{#Corta}
+OutputBaseFilename=WipFolders-Setup
 Compression=lzma2
 SolidCompression=yes
 CloseApplications=no

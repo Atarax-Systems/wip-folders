@@ -4,13 +4,13 @@ Reúne en una sola ventana todas las listas de tareas guardadas en archivos `.wi
 
 ## Descarga
 
-**[⬇ Descargar WIP Folders 1.8.4 para Windows](https://github.com/Atarax-Systems/wip-folders/releases/download/v1.8.4/WipFolders-Setup-1.8.4.exe)** (2,5 MB)
+**[⬇ Descargar WIP Folders para Windows](https://github.com/Atarax-Systems/wip-folders/releases/latest/download/WipFolders-Setup.exe)** (última versión, 2,5 MB)
 
 Otras versiones y novedades: [Releases](https://github.com/Atarax-Systems/wip-folders/releases).
 
 ## Instalación
 
-1. Abre `WipFolders-Setup-1.8.4.exe` con doble clic. Se instala solo para tu usuario, sin permisos de administrador.
+1. Abre `WipFolders-Setup.exe` con doble clic. Se instala solo para tu usuario, sin permisos de administrador.
 2. Deja marcada la casilla **Copiar las listas de ejemplo** (recomendado): quedan en `Documentos\WIP Folders - ejemplo` y se abren al terminar.
 
 Requiere Windows 10 u 11 con [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2), que ya viene con Windows 11.
@@ -51,4 +51,4 @@ Compila `WipFolders.exe` y lo instala en este equipo. Para generar el instalador
 ISCC.exe fuente\instalador.iss
 ```
 
-El instalador queda en `instalador\WipFolders-Setup-<versión>.exe`.
+El instalador queda en `instalador\WipFolders-Setup.exe`. Al publicar una versión, súbelo con ese mismo nombre al release: el enlace de descarga apunta siempre al último.
