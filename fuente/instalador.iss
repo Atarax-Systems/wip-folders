@@ -1,0 +1,86 @@
+; Instalador de WIP Folders (Inno Setup 6): un solo .exe que se descarga y se abre con doble clic.
+; No hace nada por su cuenta: deja en una carpeta temporal lo mismo que hay en el proyecto
+; (WipFolders.exe, fuente\instalar.ps1 y fuente\WipFolders\wip.ico) y ejecuta instalar.ps1, que copia el programa
+; a %LOCALAPPDATA%\Programs\WipFolders, registra los .wip y los menus, y crea su propia entrada en
+; Configuracion > Aplicaciones (por eso Inno no instala desinstalador).
+; Compilar:  ISCC.exe fuente\instalador.iss   (antes, fuente\construir.ps1)  ->  instalador\WipFolders-Setup-<version>.exe
+
+#define Exe "..\WipFolders.exe"
+#define Version GetVersionNumbersString(Exe)
+#if Version == ""
+  #error Falta WipFolders.exe: ejecuta antes fuente\construir.ps1
+#endif
+; 1.8.4.0 -> 1.8.4
+#define Corta Copy(Version, 1, RPos(".", Version) - 1)
+#define Ejemplos "WIP Folders - ejemplo"
+
+[Setup]
+AppId=WipFolders
+AppName=WIP Folders
+AppVersion={#Corta}
+AppPublisher=Atarax Systems
+VersionInfoVersion={#Version}
+PrivilegesRequired=lowest
+CreateAppDir=no
+Uninstallable=no
+DisableWelcomePage=no
+DisableReadyPage=yes
+SetupIconFile=WipFolders\WipFolders.ico
+WizardStyle=modern
+OutputDir=..\instalador
+OutputBaseFilename=WipFolders-Setup-{#Corta}
+Compression=lzma2
+SolidCompression=yes
+CloseApplications=no
+
+[Languages]
+Name: "es"; MessagesFile: "compiler:Languages\Spanish.isl"
+
+[Messages]
+es.WelcomeLabel2=Se instalará [name/ver] para este usuario, sin permisos de administrador.%n%nCierra WIP Folders si está abierto antes de continuar.
+es.FinishedLabel=WIP Folders quedó instalado. Ábrelo desde el menú Inicio o con doble clic en un archivo .wip.
+
+[Tasks]
+Name: "ejemplos"; Description: "Copiar las listas de ejemplo en Documentos\{#Ejemplos} (recomendado: muestran tareas, etiquetas, vencimientos y logos de carpeta para conocer el programa; no se borran al desinstalar)"
+
+[Files]
+; La misma disposición que en el proyecto, porque instalar.ps1 busca el .exe en la carpeta de arriba.
+Source: "{#Exe}"; DestDir: "{tmp}\wip"; Flags: deleteafterinstall
+Source: "instalar.ps1"; DestDir: "{tmp}\wip\fuente"; Flags: deleteafterinstall
+Source: "WipFolders\wip.ico"; DestDir: "{tmp}\wip\fuente\WipFolders"; Flags: deleteafterinstall
+; Los ejemplos del proyecto, sin tareas.wip (privado, fuera de git). Un archivo que ya existe no se pisa:
+; si se reinstala, los cambios hechos en los ejemplos se conservan.
+Source: "..\ejemplo_wip\*"; Excludes: "\tareas.wip"; DestDir: "{userdocs}\{#Ejemplos}"; Tasks: ejemplos; Flags: recursesubdirs createallsubdirs onlyifdoesntexist uninsneveruninstall
+
+[Run]
+; Con los ejemplos, se abre su carpeta al terminar; sin ellos, abrir el programa queda como opción.
+Filename: "{localappdata}\Programs\WipFolders\WipFolders.exe"; Parameters: """{userdocs}\{#Ejemplos}"""; Description: "Abrir los ejemplos en WIP Folders"; Tasks: ejemplos; Flags: postinstall nowait skipifsilent
+Filename: "{localappdata}\Programs\WipFolders\WipFolders.exe"; Description: "Abrir WIP Folders"; Tasks: not ejemplos; Flags: postinstall nowait skipifsilent unchecked
+
+[Code]
+function PowerShell(const Argumentos: String; var Codigo: Integer): Boolean;
+begin
+  Result := Exec(ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe'),
+    '-NoProfile -ExecutionPolicy Bypass ' + Argumentos, '', SW_HIDE, ewWaitUntilTerminated, Codigo);
+end;
+
+{ Antes de copiar nada: con el programa abierto no se puede reemplazar el .exe. }
+function PrepareToInstall(var NecesitaReiniciar: Boolean): String;
+var
+  Codigo: Integer;
+begin
+  Result := '';
+  if PowerShell('-Command "if (Get-Process WipFolders -ErrorAction SilentlyContinue) { exit 3 }"', Codigo) and (Codigo = 3) then
+    Result := 'WIP Folders está abierto. Ciérralo y pulsa Atrás y luego Siguiente, o vuelve a ejecutar el instalador.';
+end;
+
+procedure CurStepChanged(Paso: TSetupStep);
+var
+  Codigo: Integer;
+begin
+  if Paso <> ssPostInstall then Exit;
+  WizardForm.StatusLabel.Caption := 'Registrando los archivos .wip y los menús...';
+  if not PowerShell('-File "' + ExpandConstant('{tmp}\wip\fuente\instalar.ps1') + '"', Codigo) or (Codigo <> 0) then
+    MsgBox('No se pudo completar la instalación (código ' + IntToStr(Codigo) + '). ' +
+      'Si WIP Folders está abierto, ciérralo y vuelve a ejecutar el instalador.', mbError, MB_OK);
+end;
