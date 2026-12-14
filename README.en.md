@@ -6,7 +6,7 @@ Gathers every task list stored in `.wip` files in a folder and its subfolders in
 
 The app is in English and Spanish: it follows your Windows language, and the **ES** / **EN** buttons next to the theme buttons switch it.
 
-![WIP Folders showing the sample lists: folders on the left, tasks with tags and due dates](imagenes/captura-wip-folders.png)
+![WIP Folders showing the sample lists: folders on the left, tasks with tags and due dates](imagenes/screenshot-wip-folders.png)
 
 ## Download
 
