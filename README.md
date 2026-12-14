@@ -52,3 +52,7 @@ ISCC.exe fuente\instalador.iss
 ```
 
 El instalador queda en `instalador\WipFolders-Setup.exe`. Al publicar una versión, súbelo con ese mismo nombre al release: el enlace de descarga apunta siempre al último.
+
+## Licencia
+
+Código abierto con licencia [MIT](LICENSE): puedes usarlo, modificarlo y distribuirlo, manteniendo el aviso de autoría.
