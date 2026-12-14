@@ -192,7 +192,17 @@ namespace WipFolders
         Preferencias preferencias;
         readonly Google google = new Google(Path.Combine(DatosUsuario, "google.dat"));
         string guionPreferencias;   // el que se las da al HTML al cargarse
-        Task<string> lectura;       // la primera lectura de la carpeta, adelantada mientras arranca WebView2
+        Task<Lectura.Resultado> lectura;   // la primera lectura de la carpeta, adelantada mientras arranca WebView2
+        /* Accesos directos. La carpeta se lee sin seguirlos y el HTML pide después cada uno («leerAcceso»), que se puede
+           ignorar a medio camino («ignorarAcceso»). Todo se descarta al volver a leer la carpeta («parar» corta lo pendiente). */
+        System.Threading.CancellationTokenSource parar;
+        Dictionary<string, string> accesos = Mapa();       // ruta relativa (con «\») → destino, de todos los encontrados
+        Dictionary<string, string> enlaces = Mapa();       // lo mismo, de los ya leídos: Resolver() y Relativa() los usan
+        List<string> seguidas = new List<string>();        // la raíz y las carpetas de los accesos leídos (con «\» final)
+        readonly Dictionary<string, System.Threading.CancellationTokenSource> recorriendo =
+            new Dictionary<string, System.Threading.CancellationTokenSource>(StringComparer.OrdinalIgnoreCase);
+        readonly List<FileSystemWatcher> vigiasEnlaces = new List<FileSystemWatcher>();
+        static Dictionary<string, string> Mapa() => new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         bool leida;                 // el HTML ya recibió la carpeta: se le pueden mandar cambios
         CoreWebView2Controller controlador;
         CoreWebView2 web;
@@ -251,7 +261,7 @@ namespace WipFolders
             {
                 Vigilar();              // antes de leer, para no perder ningún cambio
                 var carpeta = raiz;
-                lectura = Task.Run(() => Lectura.Leer(carpeta));
+                lectura = EmpezarLectura(carpeta);
                 PrepararDatos();
                 preferencias = new Preferencias(Path.Combine(datos, "preferencias.json"));
                 CoreWebView2Environment.SetLoaderDllFolderPath(datos);
@@ -259,6 +269,7 @@ namespace WipFolders
                 controlador = await entorno.CreateCoreWebView2ControllerAsync(Handle);
                 controlador.DefaultBackgroundColor = BackColor;
                 controlador.Bounds = ClientRectangle;
+                controlador.ZoomFactor = 1.1;   // abre al 110 %; Ctrl+rueda lo sigue cambiando
                 web = controlador.CoreWebView2;
                 web.Settings.IsStatusBarEnabled = false;
                 web.Settings.IsZoomControlEnabled = true;
@@ -323,11 +334,12 @@ namespace WipFolders
             lectura = null;
             vigia?.Dispose();
             vigiaCarpetas?.Dispose();
+            OlvidarAccesos();
             raiz = r;
             archivo = null;
             Vigilar();              // antes de leer, para no perder ningún cambio
             // Como al arrancar: la carpeta se lee mientras el HTML se recarga, no después.
-            lectura = Task.Run(() => Lectura.Leer(r));
+            lectura = EmpezarLectura(r);
             RecordarCarpeta();
             return true;
         }
@@ -335,8 +347,10 @@ namespace WipFolders
         protected override void OnFormClosed(FormClosedEventArgs e)
         {
             turno?.Dispose();
+            parar?.Cancel();
             vigia?.Dispose();
             vigiaCarpetas?.Dispose();
+            lock (vigiasEnlaces) foreach (var v in vigiasEnlaces) v.Dispose();
             controlador?.Close();
             base.OnFormClosed(e);
         }
@@ -370,17 +384,59 @@ namespace WipFolders
            ------------------------------------------------------------------ */
         void Vigilar()
         {
-            try { CrearVigia(); }
+            try { vigia = CrearVigia(raiz); }
             catch (Exception) { vigia = null; }      // hay unidades de red que no avisan: queda «Releer»
-            try { CrearVigiaCarpetas(); }
+            try { vigiaCarpetas = CrearVigiaCarpetas(raiz); }
             catch (Exception) { vigiaCarpetas = null; }
         }
 
-        void CrearVigia()
+        /* Al volver a leer la carpeta, lo de los accesos directos se olvida. Lo que se estaba recorriendo ya lo cortó
+           EmpezarLectura(), que cancela «parar». */
+        void OlvidarAccesos()
         {
-            vigia = new FileSystemWatcher(raiz)
+            accesos = Mapa();
+            enlaces = Mapa();
+            seguidas = new List<string> { raiz.EndsWith("\\") ? raiz : raiz + "\\" };
+            recorriendo.Clear();
+            lock (vigiasEnlaces) { foreach (var v in vigiasEnlaces) v.Dispose(); vigiasEnlaces.Clear(); }
+        }
+
+        /* La carpeta (o el .wip) de un acceso directo ya leído también avisa; Relativa() pasa sus rutas a las del HTML.
+           Se prepara en otro hilo: preguntar por una carpeta de un servidor lento no debe congelar la ventana. */
+        void VigilarEnlace(string destino)
+        {
+            var lista = enlaces;
+            Task.Run(() =>
             {
-                IncludeSubdirectories = true,
+                var nuevos = new List<FileSystemWatcher>();
+                try
+                {
+                    if (Directory.Exists(destino))
+                    {
+                        nuevos.Add(CrearVigia(destino));
+                        nuevos.Add(CrearVigiaCarpetas(destino));
+                    }
+                    else
+                    {
+                        var v = CrearVigia(Path.GetDirectoryName(destino), false);       // un .wip: solo ese archivo
+                        v.Filter = Path.GetFileName(destino);
+                        nuevos.Add(v);
+                    }
+                }
+                catch (Exception) { }       // hay carpetas de red que no avisan: queda «Releer»
+                lock (vigiasEnlaces)
+                {
+                    if (IsDisposed || !enlaces.ContainsValue(destino) || (lista != enlaces && !lista.ContainsValue(destino))) foreach (var v in nuevos) v.Dispose();
+                    else vigiasEnlaces.AddRange(nuevos);
+                }
+            });
+        }
+
+        FileSystemWatcher CrearVigia(string carpeta, bool subcarpetas = true)
+        {
+            var vigia = new FileSystemWatcher(carpeta)
+            {
+                IncludeSubdirectories = subcarpetas,
                 NotifyFilter = NotifyFilters.FileName | NotifyFilters.LastWrite | NotifyFilters.Size,
                 InternalBufferSize = 64 * 1024
             };
@@ -390,13 +446,14 @@ namespace WipFolders
             vigia.Renamed += (s, e) => { Anotar(e.OldFullPath, EsMarcado(e.OldFullPath) || EsLogo(e.OldFullPath)); Anotar(e.FullPath, true); };
             vigia.Error += (s, e) => BeginInvoke((Action)(() => { nuevos.Add("*"); espera.Stop(); espera.Start(); }));
             vigia.EnableRaisingEvents = true;
+            return vigia;
         }
 
         /* Al mover, renombrar o borrar una carpeta, Windows no avisa de los archivos que lleva dentro. Va en un vigía aparte
            porque así todo lo que avisa es una carpeta: de una borrada ya no se puede preguntar qué era. */
-        void CrearVigiaCarpetas()
+        FileSystemWatcher CrearVigiaCarpetas(string carpeta)
         {
-            vigiaCarpetas = new FileSystemWatcher(raiz)
+            var vigiaCarpetas = new FileSystemWatcher(carpeta)
             {
                 IncludeSubdirectories = true,
                 NotifyFilter = NotifyFilters.DirectoryName,
@@ -407,6 +464,7 @@ namespace WipFolders
             vigiaCarpetas.Renamed += (s, e) => { AnotarCarpeta(e.OldFullPath); AnotarCarpeta(e.FullPath); };
             vigiaCarpetas.Error += (s, e) => { if (IsHandleCreated) BeginInvoke((Action)Reescanear); };
             vigiaCarpetas.EnableRaisingEvents = true;
+            return vigiaCarpetas;
         }
 
         void AnotarCarpeta(string ruta)
@@ -479,21 +537,102 @@ namespace WipFolders
             // El cuadro de archivos es modal: no se abre dentro del aviso de WebView2, sino al terminar de atenderlo.
             if (Texto(m, "op") == "elegir" || Texto(m, "op") == "cambiarCarpeta") BeginInvoke((Action)(() => Responder(m)));
             else if (Texto(m, "op") == "arbol") ResponderArbol(m);
+            else if (Texto(m, "op") == "leerAcceso") ResponderAcceso(m);
             else if ((Texto(m, "op") ?? "").StartsWith("google.")) BeginInvoke((Action)(() => ResponderGoogle(m)));
             else Responder(m);
+        }
+
+        /* Lee la carpeta (o el .wip) de un acceso directo. Responde { carpeta: {…como «arbol»} }, { archivo: […] },
+           { repetido: true } si lleva a algo ya leído, { noExiste: true } si su destino no existe, o { ignorado: true } si se ignoró (o se volvió a leer todo) mientras tanto. */
+        async void ResponderAcceso(Dictionary<string, object> m)
+        {
+            var id = m.TryGetValue("id", out var v) ? v : null;
+            var rel = (Texto(m, "ruta") ?? "").Replace('/', '\\').Trim('\\');
+            var gen = parar;
+            if (gen == null || !accesos.TryGetValue(rel, out var destino))
+            {
+                ResponderError(id, new ErrorArchivo("NotFoundError", "No es un acceso directo de esta carpeta."));
+                return;
+            }
+            CortarAcceso(rel);              // si ya se estaba recorriendo, empieza de nuevo
+            if (Lectura.Choca(destino, seguidas)) { Enviar(new Dictionary<string, object> { ["id"] = id, ["ok"] = true, ["datos"] = new Dictionary<string, object> { ["repetido"] = true } }); return; }
+            var marca = destino.EndsWith("\\") ? destino : destino + "\\";
+            seguidas.Add(marca);
+            var cts = System.Threading.CancellationTokenSource.CreateLinkedTokenSource(gen.Token);
+            recorriendo[rel] = cts;
+            var fuera = new List<string>(seguidas);
+            fuera.Remove(marca);
+            var nombre = rel.Substring(rel.LastIndexOf('\\') + 1);
+            var t = Task.Run<object>(() =>
+            {
+                // Si el destino ya no existe, el acceso directo no se muestra: «noExiste» (null aquí).
+                if (destino.EndsWith(".wip", StringComparison.OrdinalIgnoreCase))
+                    return File.Exists(destino) ? Lectura.LeerUnWip(destino, nombre) : null;
+                return Directory.Exists(destino) ? Lectura.Leer(destino, cts.Token, fuera) : null;
+            });
+            await Task.WhenAny(t, Task.Delay(System.Threading.Timeout.Infinite, cts.Token));
+            if (recorriendo.TryGetValue(rel, out var este) && este == cts) recorriendo.Remove(rel);
+            if (IsDisposed || web == null) return;
+            if (cts.IsCancellationRequested || gen != parar)         // CortarAcceso() ya quitó su marca
+            {
+                Enviar(new Dictionary<string, object> { ["id"] = id, ["ok"] = true, ["datos"] = new Dictionary<string, object> { ["ignorado"] = true } });
+                return;
+            }
+            object r;
+            try { r = t.Result; }
+            catch (AggregateException ex)
+            {
+                if (gen == parar) seguidas.Remove(marca);
+                ResponderError(id, ex.InnerException);
+                return;
+            }
+            if (r == null)
+            {
+                seguidas.Remove(marca);
+                Enviar(new Dictionary<string, object> { ["id"] = id, ["ok"] = true, ["datos"] = new Dictionary<string, object> { ["noExiste"] = true } });
+                return;
+            }
+            enlaces = new Dictionary<string, string>(enlaces, StringComparer.OrdinalIgnoreCase) { [rel] = destino };
+            VigilarEnlace(destino);
+            if (r is Lectura.Resultado res)
+            {
+                foreach (var x in res.Accesos) accesos[rel + "\\" + x.Key] = x.Value;
+                web.PostWebMessageAsJson("{\"id\":" + json.Serialize(id) + ",\"ok\":true,\"datos\":{\"carpeta\":" + res.Json + "}}");
+            }
+            else Enviar(new Dictionary<string, object> { ["id"] = id, ["ok"] = true, ["datos"] = new Dictionary<string, object> { ["archivo"] = r } });
+        }
+
+        /* Corta la lectura de un acceso directo en curso y quita su marca de «seguidas», para que se pueda volver a recorrer. */
+        void CortarAcceso(string rel)
+        {
+            if (!recorriendo.TryGetValue(rel, out var cts)) return;
+            cts.Cancel();
+            recorriendo.Remove(rel);
+            if (accesos.TryGetValue(rel, out var destino)) seguidas.Remove(destino.EndsWith("\\") ? destino : destino + "\\");
+        }
+
+        /* Una lectura nueva de toda la carpeta, sin seguir los accesos directos. */
+        Task<Lectura.Resultado> EmpezarLectura(string carpeta)
+        {
+            parar?.Cancel();
+            parar = new System.Threading.CancellationTokenSource();
+            var tope = parar.Token;
+            return Task.Run(() => Lectura.Leer(carpeta, tope, new string[0]));
         }
 
         /* Toda la carpeta de una vez. Se lee en otro hilo y el resultado ya viene en JSON. */
         async void ResponderArbol(Dictionary<string, object> m)
         {
             var carpeta = raiz;
-            var t = lectura ?? Task.Run(() => Lectura.Leer(carpeta));
+            var t = lectura ?? EmpezarLectura(carpeta);
             lectura = null;
-            string arbol;
+            Lectura.Resultado arbol;
             try { arbol = await t; }
             catch (Exception ex) { ResponderError(m["id"], ex); return; }
             if (carpeta != raiz || web == null || IsDisposed) return;       // mientras tanto se eligió otra carpeta o se cerró
-            web.PostWebMessageAsJson("{\"id\":" + json.Serialize(m["id"]) + ",\"ok\":true,\"datos\":" + arbol + "}");
+            OlvidarAccesos();
+            foreach (var x in arbol.Accesos) accesos[x.Key] = x.Value;
+            web.PostWebMessageAsJson("{\"id\":" + json.Serialize(m["id"]) + ",\"ok\":true,\"datos\":" + arbol.Json + "}");
             leida = true;
             if (nuevos.Count + cambiados.Count > 0) espera.Start();
         }
@@ -576,7 +715,7 @@ namespace WipFolders
             foreach (var x in (System.Collections.IEnumerable)m["rutas"])
             {
                 var r = ResolverWip(x as string);
-                var copia = Path.Combine(destino, r.Substring(Prefijo.Length));
+                var copia = Path.Combine(destino, (x as string).Replace('/', '\\').Trim('\\'));
                 Directory.CreateDirectory(Path.GetDirectoryName(copia));
                 File.Copy(r, copia, true);
             }
@@ -640,6 +779,12 @@ namespace WipFolders
                 case "cambiarCarpeta":
                     return CambiarCarpeta();
 
+                case "ignorarAcceso":           // «Ignorar» en un acceso directo que se está recorriendo
+                {
+                    CortarAcceso((Texto(m, "ruta") ?? "").Replace('/', '\\').Trim('\\'));
+                    return null;
+                }
+
                 case "existe":
                 {
                     var r = Resolver(Texto(m, "ruta"));
@@ -700,6 +845,9 @@ namespace WipFolders
                 case "elegir":
                     return Texto(m, "carpeta") == "si" ? ElegirCarpeta(ResolverWip(Texto(m, "ruta"))) : ElegirArchivo(ResolverWip(Texto(m, "ruta")));
 
+                case "agregarLogo":            // «Agregar ícono…» en el menú de una carpeta
+                    return AgregarLogo(Resolver(Texto(m, "carpeta")));
+
                 case "abrir":
                     return AbrirEnlace(Resolver(Texto(m, "ruta")), Texto(m, "destino"), Texto(m, "mostrar") == "si");
 
@@ -727,6 +875,35 @@ namespace WipFolders
                 var r = Path.GetFullPath(d.FileName);
                 return new Dictionary<string, object> { ["nombre"] = Path.GetFileName(r), ["destino"] = Destino(carpeta, r) };
             }
+        }
+
+        /* «Agregar ícono…»: pide un .svg y lo copia en la carpeta como «nombre.svg.wip» (si ya hay uno, «nombre (2).svg.wip»).
+           Es la única forma en que el programa escribe un logo: se copia tal cual, y la página lo dibuja como imagen.
+           Devuelve { nombre, base64 } para mostrarlo enseguida, o null si se cancela. */
+        object AgregarLogo(string carpeta)
+        {
+            if (!Directory.Exists(carpeta)) throw new ErrorArchivo("NotFoundError", "No existe la carpeta.");
+            string origen;
+            using (var d = new OpenFileDialog())
+            {
+                d.Title = "Agregar ícono a la carpeta";
+                d.InitialDirectory = carpeta;
+                d.Filter = "Imágenes SVG (*.svg)|*.svg";
+                d.CheckFileExists = true;
+                d.RestoreDirectory = true;
+                if (d.ShowDialog(this) != DialogResult.OK) return null;
+                origen = d.FileName;
+            }
+            var bytes = File.ReadAllBytes(origen);
+            if (bytes.Length > 2 * 1024 * 1024) throw new ErrorArchivo("Error", "«" + Path.GetFileName(origen) + "» pesa más de 2 MB.");
+            if (Encoding.UTF8.GetString(bytes).IndexOf("<svg", StringComparison.OrdinalIgnoreCase) < 0)
+                throw new ErrorArchivo("Error", "«" + Path.GetFileName(origen) + "» no es un SVG.");
+            var nombreBase = Path.GetFileNameWithoutExtension(origen);
+            var nombre = nombreBase + ".svg.wip";
+            for (int n = 2; File.Exists(Path.Combine(carpeta, nombre)) || Directory.Exists(Path.Combine(carpeta, nombre)); n++)
+                nombre = nombreBase + " (" + n + ").svg.wip";
+            using (var f = new FileStream(Path.Combine(carpeta, nombre), FileMode.CreateNew)) f.Write(bytes, 0, bytes.Length);
+            return new Dictionary<string, object> { ["nombre"] = nombre, ["base64"] = Convert.ToBase64String(bytes) };
         }
 
         /* Lo mismo con una carpeta. */
@@ -845,11 +1022,26 @@ namespace WipFolders
         internal static double Modificado(string ruta) =>
             Math.Floor((File.GetLastWriteTimeUtc(ruta) - new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc)).TotalMilliseconds);
 
-        /* Ruta relativa del HTML («a/b.wip») → ruta completa, que debe quedar dentro de la raíz. */
+        /* Ruta relativa del HTML («a/b.wip») → ruta completa, que debe quedar dentro de la raíz o, si pasa por un acceso
+           directo, dentro de la carpeta a la que lleva (o ser el .wip al que lleva). */
         string Resolver(string rel)
         {
             rel = (rel ?? "").Replace('/', '\\').Trim('\\');
             if (rel.IndexOf(':') >= 0 || Path.IsPathRooted(rel)) throw new ErrorArchivo("SecurityError", "Ruta no permitida.");
+            string clave = null;
+            foreach (var k in enlaces.Keys)
+                if ((rel.Equals(k, StringComparison.OrdinalIgnoreCase) || rel.StartsWith(k + "\\", StringComparison.OrdinalIgnoreCase))
+                    && (clave == null || k.Length > clave.Length)) clave = k;
+            if (clave != null)
+            {
+                var destino = enlaces[clave];
+                var resto = rel.Substring(clave.Length).Trim('\\');
+                var r = Normalizar(resto.Length == 0 ? destino : Path.Combine(destino, resto));
+                if (r.Equals(destino, StringComparison.OrdinalIgnoreCase)
+                    || (Directory.Exists(destino) && r.StartsWith(destino.TrimEnd('\\') + "\\", StringComparison.OrdinalIgnoreCase)))
+                    return r;
+                throw new ErrorArchivo("SecurityError", "Ruta fuera del acceso directo.");
+            }
             var completa = Normalizar(Path.Combine(raiz, rel));
             var dentro = completa.Equals(raiz, StringComparison.OrdinalIgnoreCase)
                 || completa.StartsWith(Prefijo, StringComparison.OrdinalIgnoreCase);
@@ -866,11 +1058,19 @@ namespace WipFolders
             return r;
         }
 
+        /* Ruta completa → la relativa del HTML, también dentro de un acceso directo (o null si no está a la vista). */
         string Relativa(string completa)
         {
             completa = Path.GetFullPath(completa);
-            if (!completa.StartsWith(Prefijo, StringComparison.OrdinalIgnoreCase)) return null;
-            return completa.Substring(Prefijo.Length).Replace('\\', '/');
+            if (completa.StartsWith(Prefijo, StringComparison.OrdinalIgnoreCase)) return completa.Substring(Prefijo.Length).Replace('\\', '/');
+            foreach (var e in enlaces)
+            {
+                var d = e.Value.TrimEnd('\\');
+                if (completa.Equals(d, StringComparison.OrdinalIgnoreCase)) return e.Key.Replace('\\', '/');
+                if (completa.StartsWith(d + "\\", StringComparison.OrdinalIgnoreCase))
+                    return (e.Key + completa.Substring(d.Length)).Replace('\\', '/');
+            }
+            return null;
         }
     }
 }
