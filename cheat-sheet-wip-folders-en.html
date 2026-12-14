@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>WIP Folders — Cheat sheet (English)</title>
+<style>
+  @page { size: A4 landscape; margin: 9mm 10mm; }
+  :root { --marino: #0b2e6b; --azul: #1565c0; --celeste: #4fc3f7; --hielo: #e6f6fd; --borde: #b3e1f7; --texto: #10213f; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 7.7pt/1.3 "Segoe UI", system-ui, sans-serif; color: var(--texto);
+         -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  header { display: flex; align-items: center; justify-content: space-between;
+           background: linear-gradient(90deg, #cdeefc, var(--hielo)); border: 1px solid var(--borde);
+           border-left: 6px solid var(--azul); color: var(--marino); padding: 7px 14px; border-radius: 8px; margin-bottom: 8px; }
+  header h1 { margin: 0; font-size: 17pt; letter-spacing: .3px; }
+  header h1 span { font-weight: 300; color: var(--azul); }
+  header p { margin: 0; font-size: 8pt; color: #3a5a86; text-align: right; }
+  header a { color: var(--azul); font-weight: 600; text-decoration: none; }
+  .cols { display: flex; gap: 9px; align-items: flex-start; } .col { flex: 1; min-width: 0; }
+  section { break-inside: avoid; background: var(--hielo); border: 1px solid var(--borde);
+            border-top: 3px solid var(--azul); border-radius: 6px; padding: 6px 8px 7px; margin: 0 0 8px; }
+  h2 { margin: 0 0 4px; font-size: 10.5pt; color: var(--marino); }
+  h2::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%;
+               background: var(--celeste); margin-right: 6px; vertical-align: 1px; }
+  p { margin: 3px 0; }
+  ul { margin: 3px 0 0; padding-left: 13px; }
+  li { margin: 1.5px 0; }
+  li::marker { color: var(--azul); }
+  code { font: 8pt Consolas, "Cascadia Mono", monospace; color: var(--marino); background: #fff;
+         border: 1px solid var(--borde); border-radius: 3px; padding: 0 3px; white-space: nowrap; }
+  pre { margin: 4px 0; background: #fff; color: var(--texto); border: 1px solid var(--borde); border-left: 3px solid var(--celeste); border-radius: 5px; padding: 5px 7px;
+        font: 7.3pt/1.4 Consolas, "Cascadia Mono", monospace; white-space: pre; overflow: hidden; }
+  pre .t { color: var(--azul); font-weight: 600; } pre .k { color: #0277bd; } pre .c { color: #5f7fa8; }
+  table { width: 100%; border-collapse: collapse; margin: 3px 0; background: #fff; border-radius: 4px; overflow: hidden; }
+  th { background: #cdeefc; color: var(--marino); border-bottom: 2px solid var(--celeste); text-align: left; font-weight: 600; padding: 2.5px 5px; font-size: 8pt; }
+  td { padding: 2.5px 5px; border-top: 1px solid #d5eefa; vertical-align: top; }
+  tr:nth-child(even) td { background: #f3fbfe; }
+  td code { white-space: normal; }
+  .k1 { width: 38%; }
+  kbd { font: 600 7.8pt "Segoe UI", sans-serif; color: var(--marino); background: #fff; border: 1px solid var(--celeste);
+        border-bottom-width: 2px; border-radius: 3px; padding: 0 3px; white-space: nowrap; }
+  .rojo { color: #c62828; font-weight: 600; } .ambar { color: #e08a00; font-weight: 600; }
+  .nota { font-size: 7.8pt; color: #3a5a86; }
+  .es { color: #3a5a86; font-style: italic; }
+</style>
+</head>
+<body>
+<header>
+  <h1>WIP Folders <span>· Cheat sheet</span></h1>
+  <p>Tasks in <b>.wip</b> files next to your documents · December 2026 · UI labels in Spanish, <i>English in italics</i><br>Free download: <a href="https://github.com/Atarax-Systems/wip-folders/releases/latest/download/WipFolders-Setup.exe">github.com/Atarax-Systems/wip-folders</a></p>
+</header>
+<div class="cols">
+<div class="col">
+<section>
+  <h2>.wip files</h2>
+  <p>UTF-8 text, one task per line; subtasks are indented under their parent task.</p>
+<pre><span class="t"># Project Alpha</span> <span class="k">#alpha</span>
+- [ ] Finish the design <span class="k">@ana !high</span> <span class="t">dd:2026-12-31</span>
+  <span class="c">&gt; ana 2026-12-11: Payments part still missing</span>
+  - [x] Define the resources
+- [ ] Review [Plan](plans/plan.pdf)
+- [ ] Update [Sheet](&lt;D:\Site\Loads 2026.xlsx&gt;)</pre>
+  <table>
+    <tr><th class="k1">Element</th><th>Syntax</th></tr>
+    <tr><td>Heading</td><td><code># Title</code></td></tr>
+    <tr><td>Open task</td><td><code>- [ ] text</code></td></tr>
+    <tr><td>Completed task</td><td><code>- [x] text</code></td></tr>
+    <tr><td>Comment</td><td><code>&gt; text</code></td></tr>
+    <tr><td>Link</td><td><code>[text](path)</code>; with spaces or parentheses, <code>(&lt;path&gt;)</code></td></tr>
+    <tr><td>Keep out of Google Calendar</td><td><code>#nocal</code></td></tr>
+  </table>
+  <p class="nota">It reads the .wip files in the folder and subfolders, files with <code>(wip)</code> in their name, <code>.svg.wip</code> logos and <code>.lnk</code> shortcuts. Folders starting with <code>.</code> or <code>$</code> and <code>node_modules</code> are skipped.</p>
+</section>
+<section>
+  <h2>Tags</h2>
+  <p>Click a tag to filter by it. A tag on a <code>#</code> heading applies to its whole section.</p>
+  <table>
+    <tr><th>Sign</th><th>Type</th><th>Example</th></tr>
+    <tr><td><code>@</code></td><td>Person</td><td><code>@ana</code></td></tr>
+    <tr><td><code>#</code></td><td>Project, action or context</td><td><code>#alpha</code> <code>#review</code> <code>#office</code></td></tr>
+    <tr><td><code>!</code></td><td>Priority</td><td><code>!high</code> <code>!medium</code> <code>!low</code></td></tr>
+  </table>
+  <p class="nota">Also accepted: <code>!urgent</code> = high; Spanish <code>!alta</code> <code>!urgente</code> = high · <code>!media</code> = medium · <code>!baja</code> = low.</p>
+</section>
+</div>
+<div class="col">
+<section>
+  <h2>Files with "(wip …)" in the name</h2>
+  <p>They appear in the list with their tags and due date. The name does not create tasks.</p>
+  <table>
+    <tr><th>Name on disk</th><th>Shown as</th></tr>
+    <tr><td><code>Report (wip).docx</code></td><td>Report.docx</td></tr>
+    <tr><td><code>Report (wip scc review).docx</code></td><td>Report.docx @scc #review</td></tr>
+    <tr><td><code>Report (wip review dd-2026-12-31).docx</code></td><td>Report.docx #review 2026-12-31</td></tr>
+    <tr><td><code>Plan (wip high).pdf</code></td><td>Plan.pdf !high</td></tr>
+  </table>
+  <ul>
+    <li>Words go without <code>@</code>, <code>#</code> or <code>!</code>.</li>
+    <li>They take the tag of tasks with the same name (<code>scc</code> → <code>@scc</code>); priorities become <code>!high</code>; anything else, <code>#word</code>.</li>
+    <li>Date at the end: <code>dd-2026-12-31</code> or <code>dd 2026-12-31</code> (Windows does not allow <code>:</code>).</li>
+    <li>Right-click → <b>Editar etiquetas…</b> <span class="es">(Edit tags)</span> renames the file; <b>Quitar «(wip)» del nombre</b> <span class="es">(Remove "(wip)" from name)</span> cleans it when done.</li>
+  </ul>
+</section>
+<section>
+  <h2>Right-click menus</h2>
+  <table>
+    <tr><th class="k1">On</th><th>Options</th></tr>
+    <tr><td>A task</td><td>Agregar subtarea <span class="es">(Add subtask)</span>, Agregar comentario… <span class="es">(Add comment)</span>, Agregar vencimiento… <span class="es">(Add due date)</span>, Editar etiquetas… <span class="es">(Edit tags)</span>, Link a archivo… / carpeta… <span class="es">(Link to file / folder)</span></td></tr>
+    <tr><td>A task's tag</td><td>Change or remove it</td></tr>
+    <tr><td>A file or folder</td><td>Abrir en el editor <span class="es">(Open in editor)</span>, Mostrar en el Explorador <span class="es">(Show in Explorer)</span>, Agregar ícono… <span class="es">(Add icon)</span></td></tr>
+    <tr><td>A "(wip …)" file</td><td>Editar etiquetas… <span class="es">(Edit tags)</span>, Quitar «(wip)» del nombre <span class="es">(Remove "(wip)")</span></td></tr>
+    <tr><td>A file in Explorer</td><td>WIP Folders → Revisar, Leer, Responder, Firmar, Otra tarea… <span class="es">(Review, Read, Reply, Sign, Other task)</span>: adds the task with a link, in a nearby .wip</td></tr>
+    <tr><td>Folder in Explorer</td><td>Nuevo → Tareas (.wip) <span class="es">(New → Tasks)</span></td></tr>
+  </table>
+  <p class="nota">On Windows 11, the Explorer menus are under "Show more options" (<kbd>Shift</kbd>+<kbd>F10</kbd>).</p>
+</section>
+</div>
+<div class="col">
+<section>
+  <h2>Due dates</h2>
+  <p>A task is due with <code>dd:2026-12-31</code>, or with a time <code>dd:2026-12-31T14:30</code>. A date without <code>dd:</code> is just a mention.</p>
+  <ul>
+    <li><span class="rojo">Red</span>: overdue · <span class="ambar">Amber</span>: today or within 7 days.</li>
+    <li><b>Agregar vencimiento…</b> <span class="es">(Add due date)</span> opens a calendar with Hoy, Mañana, +1 semana <span class="es">(Today, Tomorrow, +1 week)</span>.</li>
+    <li>With <b>Google</b> connected, open tasks with <code>dd:</code> go to the "WIP Tareas" calendar. Don't delete the <code>id:xxxxxxxx</code> added to the task.</li>
+  </ul>
+</section>
+<section>
+  <h2>Search and filters</h2>
+  <ul>
+    <li><kbd>/</kbd> jumps to search: text, tag or file name.</li>
+    <li>Typing <code>@</code>, <code>#</code> or <code>!</code> lists the tags with their open tasks (<code>6 / 9</code> if some are done).</li>
+    <li><kbd>↑</kbd> <kbd>↓</kbd> and <kbd>Enter</kbd> or <kbd>Tab</kbd> pick one. <kbd>Esc</kbd> closes the list; another <kbd>Esc</kbd> clears the search.</li>
+    <li><b>Tags</b> lists every tag by type, to filter by several.</li>
+    <li><b>Ocultar completadas</b> <span class="es">(Hide completed)</span> and <b>Carpetas sin .wip</b> <span class="es">(Folders without .wip)</span> change what is shown; <b>Releer</b> <span class="es">(Reload)</span> rescans.</li>
+  </ul>
+</section>
+<section>
+  <h2>Keyboard and mouse</h2>
+  <table>
+    <tr><th class="k1">Key or gesture</th><th>Action</th></tr>
+    <tr><td><kbd>/</kbd></td><td>Go to search</td></tr>
+    <tr><td><kbd>↑</kbd> <kbd>↓</kbd></td><td>Change the selected task</td></tr>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>↑</kbd> <kbd>↓</kbd></td><td>Move the task up or down</td></tr>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>→</kbd> <kbd>←</kbd></td><td>Indent or outdent</td></tr>
+    <tr><td><kbd>Space</kbd></td><td>Check or uncheck</td></tr>
+    <tr><td><kbd>Enter</kbd>, <kbd>F2</kbd>, double-click</td><td>Edit</td></tr>
+    <tr><td><kbd>Esc</kbd></td><td>Cancel editing</td></tr>
+    <tr><td><kbd>Del</kbd></td><td>Delete</td></tr>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>Z</kbd></td><td>Undo the deletion</td></tr>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>B</kbd></td><td>Folder panel</td></tr>
+    <tr><td><kbd>Ctrl</kbd>+wheel</td><td>Zoom</td></tr>
+    <tr><td>Drag</td><td>Move; dropping on the middle of another task makes it a subtask</td></tr>
+  </table>
+</section>
+</div>
+</div>
+</body>
+</html>

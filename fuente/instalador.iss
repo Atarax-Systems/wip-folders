@@ -32,16 +32,36 @@ OutputBaseFilename=WipFolders-Setup
 Compression=lzma2
 SolidCompression=yes
 CloseApplications=no
+; Idioma segun Windows: espanol si Windows esta en espanol; si no, ingles. Solo pregunta si no hay coincidencia.
+ShowLanguageDialog=auto
 
 [Languages]
+; El primero es el predeterminado cuando Windows no esta ni en ingles ni en espanol.
+Name: "en"; MessagesFile: "compiler:Default.isl"
 Name: "es"; MessagesFile: "compiler:Languages\Spanish.isl"
 
 [Messages]
+en.WelcomeLabel2=This will install [name/ver] for your user only, without administrator rights.%n%nClose WIP Folders if it is open before continuing.%n%nNote: the WIP Folders interface is in Spanish. The English manual explains every button.
+en.FinishedLabel=WIP Folders is installed. Open it from the Start menu or by double-clicking a .wip file.
 es.WelcomeLabel2=Se instalará [name/ver] para este usuario, sin permisos de administrador.%n%nCierra WIP Folders si está abierto antes de continuar.
 es.FinishedLabel=WIP Folders quedó instalado. Ábrelo desde el menú Inicio o con doble clic en un archivo .wip.
 
+[CustomMessages]
+en.TareaEjemplos=Copy the sample lists to Documents\{#Ejemplos} (recommended: they show tasks, tags, due dates and folder logos so you can get to know the program; in Spanish; not deleted on uninstall)
+es.TareaEjemplos=Copiar las listas de ejemplo en Documentos\{#Ejemplos} (recomendado: muestran tareas, etiquetas, vencimientos y logos de carpeta para conocer el programa; no se borran al desinstalar)
+en.AbrirEjemplos=Open the samples in WIP Folders
+es.AbrirEjemplos=Abrir los ejemplos en WIP Folders
+en.AbrirPrograma=Open WIP Folders
+es.AbrirPrograma=Abrir WIP Folders
+en.Abierto=WIP Folders is open. Close it and click Back and then Next, or run the installer again.
+es.Abierto=WIP Folders está abierto. Ciérralo y pulsa Atrás y luego Siguiente, o vuelve a ejecutar el instalador.
+en.Registrando=Registering .wip files and menus...
+es.Registrando=Registrando los archivos .wip y los menús...
+en.Fallo=Setup could not be completed (code %1). If WIP Folders is open, close it and run the installer again.
+es.Fallo=No se pudo completar la instalación (código %1). Si WIP Folders está abierto, ciérralo y vuelve a ejecutar el instalador.
+
 [Tasks]
-Name: "ejemplos"; Description: "Copiar las listas de ejemplo en Documentos\{#Ejemplos} (recomendado: muestran tareas, etiquetas, vencimientos y logos de carpeta para conocer el programa; no se borran al desinstalar)"
+Name: "ejemplos"; Description: "{cm:TareaEjemplos}"
 
 [Files]
 ; La misma disposición que en el proyecto, porque instalar.ps1 busca el .exe en la carpeta de arriba.
@@ -54,8 +74,8 @@ Source: "..\ejemplo_wip\*"; Excludes: "\tareas.wip"; DestDir: "{userdocs}\{#Ejem
 
 [Run]
 ; Con los ejemplos, se abre su carpeta al terminar; sin ellos, abrir el programa queda como opción.
-Filename: "{localappdata}\Programs\WipFolders\WipFolders.exe"; Parameters: """{userdocs}\{#Ejemplos}"""; Description: "Abrir los ejemplos en WIP Folders"; Tasks: ejemplos; Flags: postinstall nowait skipifsilent
-Filename: "{localappdata}\Programs\WipFolders\WipFolders.exe"; Description: "Abrir WIP Folders"; Tasks: not ejemplos; Flags: postinstall nowait skipifsilent unchecked
+Filename: "{localappdata}\Programs\WipFolders\WipFolders.exe"; Parameters: """{userdocs}\{#Ejemplos}"""; Description: "{cm:AbrirEjemplos}"; Tasks: ejemplos; Flags: postinstall nowait skipifsilent
+Filename: "{localappdata}\Programs\WipFolders\WipFolders.exe"; Description: "{cm:AbrirPrograma}"; Tasks: not ejemplos; Flags: postinstall nowait skipifsilent unchecked
 
 [Code]
 function PowerShell(const Argumentos: String; var Codigo: Integer): Boolean;
@@ -71,7 +91,7 @@ var
 begin
   Result := '';
   if PowerShell('-Command "if (Get-Process WipFolders -ErrorAction SilentlyContinue) { exit 3 }"', Codigo) and (Codigo = 3) then
-    Result := 'WIP Folders está abierto. Ciérralo y pulsa Atrás y luego Siguiente, o vuelve a ejecutar el instalador.';
+    Result := CustomMessage('Abierto');
 end;
 
 procedure CurStepChanged(Paso: TSetupStep);
@@ -79,8 +99,7 @@ var
   Codigo: Integer;
 begin
   if Paso <> ssPostInstall then Exit;
-  WizardForm.StatusLabel.Caption := 'Registrando los archivos .wip y los menús...';
+  WizardForm.StatusLabel.Caption := CustomMessage('Registrando');
   if not PowerShell('-File "' + ExpandConstant('{tmp}\wip\fuente\instalar.ps1') + '"', Codigo) or (Codigo <> 0) then
-    MsgBox('No se pudo completar la instalación (código ' + IntToStr(Codigo) + '). ' +
-      'Si WIP Folders está abierto, ciérralo y vuelve a ejecutar el instalador.', mbError, MB_OK);
+    MsgBox(FmtMessage(CustomMessage('Fallo'), [IntToStr(Codigo)]), mbError, MB_OK);
 end;

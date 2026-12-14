@@ -1,5 +1,7 @@
 # WIP Folders
 
+[English](README.en.md) · Español
+
 Reúne en una sola ventana todas las listas de tareas guardadas en archivos `.wip` de una carpeta y sus subcarpetas. Cada `.wip` es texto simple, con casillas al estilo Markdown, que vive junto a los documentos a los que se refiere. WIP Folders los muestra como un árbol de carpetas y escribe cada cambio al instante en su archivo.
 
 ![WIP Folders mostrando las listas de ejemplo: carpetas a la izquierda y tareas con etiquetas y vencimientos](imagenes/captura-wip-folders.png)
@@ -13,7 +15,8 @@ Otras versiones y novedades: [Releases](https://github.com/Atarax-Systems/wip-fo
 ## Instalación
 
 1. Abre `WipFolders-Setup.exe` con doble clic. Se instala solo para tu usuario, sin permisos de administrador.
-2. Deja marcada la casilla **Copiar las listas de ejemplo** (recomendado): quedan en `Documentos\WIP Folders - ejemplo` y se abren al terminar.
+2. Si Windows muestra **«Windows protegió su PC»**, pulsa **Más información** y luego **Ejecutar de todas formas**. El aviso aparece porque el instalador no tiene firma digital de pago; el código está aquí, a la vista.
+3. Deja marcada la casilla **Copiar las listas de ejemplo** (recomendado): quedan en `Documentos\WIP Folders - ejemplo` y se abren al terminar.
 
 Requiere Windows 10 u 11 con [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2), que ya viene con Windows 11.
 
@@ -35,8 +38,8 @@ Para desinstalar: Configuración → Aplicaciones → WIP Folders. Tus archivos 
 
 ## Documentación
 
-- [Manual](manual-wip-folders.html)
-- [Cheat sheet (PDF)](cheat-sheet-wip-folders.pdf)
+- [Manual](manual-wip-folders.html) · [English](manual-wip-folders-en.html)
+- [Cheat sheet (PDF)](cheat-sheet-wip-folders.pdf) · [English](cheat-sheet-wip-folders-en.pdf)
 - [Conectar Google Calendar](GOOGLE-CALENDAR.md)
 
 ## Compilar desde el código
