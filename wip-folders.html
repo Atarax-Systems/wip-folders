@@ -669,6 +669,13 @@ function etiquetasDe(t) {
   return new Set([...t.etiquetas, ...t.etiquetasSeccion]);
 }
 
+/* En los contadores, una tarea con subtareas no se cuenta: cuentan sus subtareas. */
+const seCuenta = t => !t.hijos.length;
+/* Al contar por tag o vencimiento, la madre solo se omite si ya se cuenta alguna de sus subtareas con ese mismo tag. */
+const algunaSubtarea = (t, es) => t.hijos.some(h => es(h) || algunaSubtarea(h, es));
+const seCuentaTag = (t, k) => !algunaSubtarea(t, h => etiquetasDe(h).has(k));
+const seCuentaVence = t => !!t.estadoVence && !algunaSubtarea(t, h => h.estadoVence === t.estadoVence);
+
 function extraerEtiquetas(texto) {
   const s = new Set();
   for (const m of texto.matchAll(RE_TOKEN)) if (m[3]) s.add((m[3] + m[4]).toLowerCase());
@@ -2536,8 +2543,8 @@ function contarTags() {
     x.archivos.add(a.ruta);
   };
   for (const a of S.archivos) for (const t of a.tareas) {
-    for (const k of etiquetasDe(t)) sumar(k, t, a);
-    if (t.estadoVence) sumar(t.estadoVence, t, a);
+    for (const k of etiquetasDe(t)) if (seCuentaTag(t, k)) sumar(k, t, a);
+    if (seCuentaVence(t)) sumar(t.estadoVence, t, a);
   }
   if (S.arbol) for (const c of carpetasDe(S.arbol)) for (const x of c.marcados)      // los archivos «(wip …)» cuentan como pendientes
     for (const k of tagsMarcado(x)) sumar(k, { hecho: false }, x);
@@ -2702,7 +2709,7 @@ function contarComentarios(t) { let n = t.comentarios.length; for (const h of t.
 function contarDescendientes(t) { let n = 0; for (const h of t.hijos) n += 1 + contarDescendientes(h); return n; }
 function pendientesCarpeta(c) {
   let n = 0;
-  for (const a of c.archivos) for (const t of a.tareas) if (!t.hecho) n++;
+  for (const a of c.archivos) for (const t of a.tareas) if (!t.hecho && seCuenta(t)) n++;
   for (const s of c.carpetas) n += pendientesCarpeta(s);
   return n;
 }
@@ -2867,7 +2874,7 @@ function filaTitulo(a, it, profTitulo, kt, conContenido, plegadoT, tareasSeccion
   ft.lastChild.append(pintarTexto(it.texto, false, a.ruta));
   if (plegadoT) {
     let n = 0;
-    for (const t of tareasSeccion) { const cuenta = x => { if (!x.hecho) n++; x.hijos.forEach(cuenta); }; cuenta(t); }
+    for (const t of tareasSeccion) { const cuenta = x => { if (!x.hecho && seCuenta(x)) n++; x.hijos.forEach(cuenta); }; cuenta(t); }
     if (n) ft.append(el('span', 'pill', n + T(' pend.', ' open')));
   }
   ft.title = T('Encabezado ', 'Heading ') + '#'.repeat(it.nivel) + (conContenido ? T(' · doble clic para colapsar o expandir', ' · double-click to collapse or expand') : '');
@@ -2885,7 +2892,8 @@ function renderArchivo(a, prof, f, filas) {
   const alguno = evaluar(a, f);
   if (f.activo && !alguno) return;
   const en = S.entrada;
-  const pend = a.tareas.filter(t => !t.hecho).length, tot = a.tareas.length;
+  const contadas = a.tareas.filter(seCuenta);
+  const pend = contadas.filter(t => !t.hecho).length, tot = contadas.length;
   const k = clave('f', a.ruta);
   const entradaAqui = en && en.ruta === a.ruta;
   const plegado = !f.activo && S.plegados.has(k) && !entradaAqui;
@@ -2926,7 +2934,7 @@ function renderArchivo(a, prof, f, filas) {
     const nota = (clase, texto) => filas.push({ tipo: 'nota', prof: prof + 1, alto: 24, hacer: () => filaNota(clase, prof + 1, texto) });
     if (a.error) nota('f-error', a.error);
     else if (!f.activo && !tot && !(en && en.tipo === 'tarea' && entradaAqui)) nota('f-aviso', T('Sin tareas: usa «+ Tarea».', 'No tasks: use “+ Task”.'));
-    else if (!f.activo && tot && !pend && S.ocultarHechas) nota('f-aviso', T('✓ Todas completadas (', '✓ All completed (') + tot + ').');
+    else if (!f.activo && tot && S.ocultarHechas && a.tareas.every(t => t.hecho)) nota('f-aviso', T('✓ Todas completadas (', '✓ All completed (') + tot + ').');
     if (en && en.tipo === 'tarea' && entradaAqui) {
       const profEntrada = prof + 1 + niveles.length;
       filas.push({ tipo: 'entrada', prof: profEntrada, alto: 24, fija: true, hacer: () => filaEntrada(profEntrada, en, T('Nueva tarea… (Enter guarda, Esc cancela)', 'New task… (Enter saves, Esc cancels)'), (v, inp) => {
@@ -3081,7 +3089,7 @@ function renderStats() {
   st.replaceChildren();
   if (!S.arbol) return;
   let pend = 0, hechas = 0;
-  for (const a of S.archivos) for (const t of a.tareas) t.hecho ? hechas++ : pend++;
+  for (const a of S.archivos) for (const t of a.tareas) if (seCuenta(t)) t.hecho ? hechas++ : pend++;
   const pill = (clase, n, txt) => { const p = el('span', 'pill ' + clase); p.append(el('b', '', String(n)), txt); return p; };
   st.append(pill('pend', pend, T(' pendientes', ' open')), pill('hechas', hechas, T(' completadas', ' completed')), pill('', S.archivos.length, ' .wip'));
 }
@@ -3090,8 +3098,8 @@ function renderChips() {
   const c = $('#chips');
   c.replaceChildren();
   const cuenta = new Map();
-  for (const a of S.archivos) for (const t of a.tareas) for (const k of etiquetasDe(t)) cuenta.set(k, (cuenta.get(k) || 0) + 1);
-  for (const a of S.archivos) for (const t of a.tareas) if (t.estadoVence) cuenta.set(t.estadoVence, (cuenta.get(t.estadoVence) || 0) + 1);
+  for (const a of S.archivos) for (const t of a.tareas) for (const k of etiquetasDe(t)) if (seCuentaTag(t, k)) cuenta.set(k, (cuenta.get(k) || 0) + 1);
+  for (const a of S.archivos) for (const t of a.tareas) if (seCuentaVence(t)) cuenta.set(t.estadoVence, (cuenta.get(t.estadoVence) || 0) + 1);
   for (const k of S.etiquetas) if (!cuenta.has(k)) cuenta.set(k, 0);
   const orden = { 'vence:vencidas': -3, 'vence:hoy': -2, 'vence:semana': -1, '#': 0, '@': 1, '!': 2 };
   const ord = k => orden[k] ?? orden[k[0]];
@@ -3215,7 +3223,7 @@ function renderLateral() {
   if (lat.hidden) return;
   const foco = carpetaFoco();
   const pend = new Map();
-  const contar = c => { let n = 0; for (const a of c.archivos) for (const t of a.tareas) if (!t.hecho) n++;
+  const contar = c => { let n = 0; for (const a of c.archivos) for (const t of a.tareas) if (!t.hecho && seCuenta(t)) n++;
     for (const s of c.carpetas) n += contar(s); pend.set(c, n); return n; };
   contar(S.arbol);
   const visible = c => S.verVacias || c.acceso || c.total || c.totalMarcados || c.totalLogos;
