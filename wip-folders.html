@@ -1300,9 +1300,16 @@ function mutar(a, ref, fn) {
   return p.then(r => { render(); return r; });
 }
 
+/* Al completar la última subtarea pendiente se completa también la tarea que las contiene, y así hacia arriba.
+   Al revés, si una subtarea vuelve a quedar pendiente, también las tareas que la contienen. */
 function alternar(a, t) {
   return mutar(a, { linea: t.linea, esperada: a.lineas[t.linea] }, (L, i) => {
-    L[i] = L[i].replace(RE_MARCA, (_, p, m, s) => p + (m === ' ' ? 'x' : ' ') + s);
+    const x = construirArbol(L).tareas.find(z => z.linea === i);
+    if (!x) return false;
+    const hecho = !x.hecho;
+    const marcar = z => { z.hecho = hecho; L[z.linea] = L[z.linea].replace(RE_MARCA, (_, p, m, s) => p + (hecho ? 'x' : ' ') + s); };
+    marcar(x);
+    for (let p = x.padre; p && (!hecho || p.hijos.every(h => h.hecho)); p = p.padre) if (p.hecho !== hecho) marcar(p);
   });
 }
 
@@ -1648,12 +1655,12 @@ function seleccionarFila(f) {
   const nodo = traerFila(x => x.tipo === 'tarea' && x.ruta === f.ruta && x.linea === f.linea, 'nearest');
   if (nodo) nodo.classList.add('sel');
 }
+const sinCasilla = l => l == null ? l : l.replace(/\[[ xX]\]/, '[ ]');
 function validarSeleccion() {
   const sel = S.seleccion;
   if (!sel) return;
   const a = S.archivos.find(x => x.ruta === sel.ruta);
   if (!a) { S.seleccion = null; return; }
-  const sinCasilla = l => l == null ? l : l.replace(/\[[ xX]\]/, '[ ]');
   if (a.lineas[sel.linea] !== sel.esperada && sinCasilla(a.lineas[sel.linea]) === sinCasilla(sel.esperada)) {
     sel.esperada = a.lineas[sel.linea];         // solo cambió la casilla (Espacio): sigue seleccionada
   } else if (a.lineas[sel.linea] !== sel.esperada) {
@@ -2683,7 +2690,9 @@ function validarEntrada() {
   if (!en) return;
   const a = S.archivos.find(x => x.ruta === en.ruta);
   if (!a) { S.entrada = null; return; }
-  if (en.linea != null && a.lineas[en.linea] !== en.esperada) {
+  if (en.linea != null && a.lineas[en.linea] != null && sinCasilla(a.lineas[en.linea]) === sinCasilla(en.esperada)) {
+    en.esperada = a.lineas[en.linea];           // solo cambió la casilla: se sigue escribiendo
+  } else if (en.linea != null && a.lineas[en.linea] !== en.esperada) {
     const i = buscarUnica(a.lineas, en.esperada);
     if (i < 0) S.entrada = null; else en.linea = i;
   }
