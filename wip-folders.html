@@ -372,9 +372,9 @@ a.enlace.archivo { cursor: pointer; text-decoration: underline; }
 .l-nombre { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .l-num { font-size: 11px; color: var(--muted); }
 .l-fila.activa .l-num { color: var(--accent); }
-#btnLateral, #btnReleer { padding: 0; width: 28px; height: 26px; display: inline-grid; place-items: center; color: var(--muted); }
+#btnLateral, #btnReleer, #btnHtml { padding: 0; width: 28px; height: 26px; display: inline-grid; place-items: center; color: var(--muted); }
 #btnLateral[aria-pressed="true"] { color: var(--accent); }
-#btnLateral svg, #btnReleer svg { width: 16px; height: 16px; }
+#btnLateral svg, #btnReleer svg, #btnHtml svg { width: 16px; height: 16px; }
 .foco-vacio button { margin-left: 8px; }
 
 /* ---------- vista de calendario ---------- */
@@ -407,6 +407,10 @@ main.con-cal { padding: 0; }
 .vc-item.vencida { color: var(--err); background: var(--err-bg); }
 .vc-item.hecha { color: var(--done); background: var(--hover); text-decoration: line-through; }
 .vc-item .ico-fluent { width: 12px; height: 12px; margin: 0 3px 0 0; vertical-align: -2px; color: inherit; }
+.vc-mes { user-select: none; }
+.vc-item.origen-arrastre { opacity: .4; }
+.vc-dia.destino-dentro { background: var(--accent-bg); box-shadow: inset 0 0 0 2px var(--accent); }
+body.arrastrando .vc-nav.destino-dentro { background: var(--accent-bg); color: var(--accent); }
 .vc-mas { font-size: 11px; line-height: 14px; color: var(--muted); padding: 0 5px; }
 .vc-pie { color: var(--muted); font-size: 12px; padding-top: 6px; }
 .vc-panel { flex: none; width: 320px; position: sticky; top: var(--alto-cab, 45px); height: calc(100vh - var(--alto-cab, 45px)); overflow-y: auto;
@@ -448,12 +452,12 @@ main.con-cal { padding: 0; }
       <button type="button" data-vista="calendario" role="radio" title="Calendario: los vencimientos en un mes" data-en-title="Calendar: due dates in a month" aria-label="Calendario" data-en-aria-label="Calendar"></button>
     </div>
     <button id="btnTags" hidden title="Ver todos los tags agrupados por tipo" data-en-title="See all tags grouped by type">Tags</button>
+    <button id="btnHtml" hidden title="Exportar la carpeta actual como página HTML" data-en-title="Export the current folder as an HTML page" aria-label="Exportar como HTML" data-en-aria-label="Export as HTML"></button>
     <button id="btnGoogle" hidden title="Google Calendar">Google</button>
     <div class="stats" id="stats"></div>
     <input id="buscar" type="search" placeholder="Buscar texto, @etiqueta, #proyecto o archivo…   ( / )" data-en-placeholder="Search text, @tag, #project or file…   ( / )" autocomplete="off" role="combobox" aria-autocomplete="list" aria-controls="sugerencias" aria-expanded="false">
     <div id="sugerencias" role="listbox" hidden></div>
     <label class="toggle" data-en="Hide completed"><input type="checkbox" id="ocultarHechas"> Ocultar completadas</label>
-    <label class="toggle" title="Mostrar también las carpetas que no contienen archivos .wip" data-en-title="Also show folders that contain no .wip files" data-en="Folders without .wip"><input type="checkbox" id="verVacias"> Carpetas sin .wip</label>
     <span id="estado" class="estado" data-en="No folder">Sin carpeta</span>
     <div class="tema" id="tema" role="radiogroup" aria-label="Tema" data-en-aria-label="Theme">
       <button type="button" data-tema="claro" role="radio" title="Tema claro" data-en-title="Light theme"></button>
@@ -556,6 +560,7 @@ const ICONOS = {
   subtarea: '<path d="M6 5v6.5A3.5 3.5 0 0 0 9.5 15H18"/><path d="m14.5 11.5 3.5 3.5-3.5 3.5"/>',
   lapiz: '<path d="M16.6 4.4a2.1 2.1 0 0 1 3 3L8.4 18.6 4 20l1.4-4.4z"/><path d="m14.5 6.5 3 3"/>',
   archivoMas: '<path d="M14 3H7.2A2.2 2.2 0 0 0 5 5.2v13.6A2.2 2.2 0 0 0 7.2 21h9.6a2.2 2.2 0 0 0 2.2-2.2V8z"/><path d="M14 3v3.8A1.2 1.2 0 0 0 15.2 8H19"/><path d="M12 11.5v6M9 14.5h6"/>',
+  mundo: '<circle class="relleno" cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.4 2.3 3.6 5.2 3.6 8.5s-1.2 6.2-3.6 8.5c-2.4-2.3-3.6-5.2-3.6-8.5s1.2-6.2 3.6-8.5z"/>',
   lista: '<path d="M9 6.5h11.5M9 12h11.5M9 17.5h11.5M4 6.5h.5M4 12h.5M4 17.5h.5"/>',
   calendario: '<rect class="relleno" x="3.5" y="5" width="17" height="15.5" rx="2.2"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
   copiar: '<rect class="relleno" x="8.5" y="8.5" width="12" height="12" rx="2.2"/><path d="M15.5 8.5V5.7a2.2 2.2 0 0 0-2.2-2.2H5.7a2.2 2.2 0 0 0-2.2 2.2v7.6a2.2 2.2 0 0 0 2.2 2.2h2.8"/>',
@@ -889,7 +894,6 @@ const S = {
   raiz: null, arbol: null, archivos: [], filas: [],
   guardado: null,               // handle recordado en IndexedDB
   ocultarHechas: almacen.getItem(LS + 'ocultarHechas') !== '0',
-  verVacias: almacen.getItem(LS + 'verVacias') === '1',
   consulta: '', etiquetas: new Set(),
   plegados: new Set(JSON.parse(almacen.getItem(LS + 'plegados') || '[]')),
   lateral: almacen.getItem(LS + 'lateral') !== '0',               // panel de carpetas visible
@@ -1394,7 +1398,7 @@ function editarTexto(a, linea, esperada, texto) {
 }
 
 /* ---------- eliminar una tarea (con sus subtareas) y deshacer ---------- */
-const DESHACER = [];                 // { ruta, indice, bloque, antes, despues }
+const DESHACER = [];                 // una tarea eliminada: { ruta, indice, bloque, antes, despues }; una línea cambiada: { ruta, cambio: { linea, antes, despues } }
 
 function eliminarTarea(a, t) {
   /* La selección pasa a la siguiente tarea visible (o a la anterior). */
@@ -1427,11 +1431,19 @@ function eliminarTarea(a, t) {
   });
 }
 
-function deshacer() {
-  const u = DESHACER.pop();
+/* Lo último o, si se indica, ese cambio (el botón de su aviso). */
+function deshacer(cual) {
+  if (cual) {
+    const k = DESHACER.indexOf(cual);
+    if (k < 0) return;                  // ya se deshizo con Ctrl+Z
+    DESHACER.splice(k, 1);
+  }
+  const u = cual || DESHACER.pop();
   if (!u) { aviso(T('No hay nada que deshacer.', 'Nothing to undo.')); return; }
   const a = S.archivos.find(x => x.ruta === u.ruta);
   if (!a) { aviso(T('«' + u.ruta + '» ya no está: no se puede deshacer.', '“' + u.ruta + '” is gone: cannot undo.'), 'error'); return; }
+  if (u.cambio) return mutar(a, { linea: u.cambio.linea, esperada: u.cambio.despues }, (L, i) => { L[i] = u.cambio.antes; })
+    .then(ok => { if (ok) aviso(T('Fecha anterior recuperada', 'Previous date restored'), 'ok'); return ok; });
   return mutar(a, null, L => {
     /* Vuelve a su sitio: entre las mismas líneas vecinas, aunque el archivo haya cambiado. */
     const encaja = k => (k === 0 ? u.antes === null : L[k - 1] === u.antes) && (k === L.length ? u.despues === null : L[k] === u.despues);
@@ -1624,11 +1636,13 @@ function soltarTarea(a, t, y, donde) {
 
 /* El arrastre empieza al mover el mouse unos píxeles con el botón apretado sobre una tarea; Esc lo cancela.
    Arriba o abajo de otra tarea del mismo archivo la pone antes o después; en el centro, como su primera subtarea. */
-const ARR = { inicio: null, activo: false, a: null, t: null, fila: null, destino: null, marca: null, fantasma: null, x: 0, y: 0, rueda: 0 };
+/* En el calendario (ARR.cal) el destino es un día; sobre ‹ o › un momento, pasa de mes. */
+const ARR = { cal: null, esperaMes: 0, inicio: null, activo: false, a: null, t: null, fila: null, destino: null, marca: null, fantasma: null, x: 0, y: 0, rueda: 0 };
 
-function empezarArrastre(e, a, t, fila) {
+function empezarArrastre(e, a, t, fila, enCal) {
   if (e.button !== 0 || e.ctrlKey || e.shiftKey || e.altKey || e.metaKey) return;
-  Object.assign(ARR, { inicio: { x: e.clientX, y: e.clientY }, activo: false, a, t, fila, destino: null });
+  Object.assign(ARR, { inicio: { x: e.clientX, y: e.clientY }, activo: false, a, t, fila, destino: null,
+    cal: enCal ? { esperada: a.lineas[t.linea] } : null });
 }
 
 function terminarArrastre() {
@@ -1636,6 +1650,7 @@ function terminarArrastre() {
   if (!ARR.activo) return;
   ARR.activo = false;
   cancelAnimationFrame(ARR.rueda);
+  clearTimeout(ARR.esperaMes); ARR.esperaMes = 0;
   document.body.classList.remove('arrastrando', 'sin-destino');
   ARR.fila?.classList.remove('origen-arrastre');
   document.querySelectorAll('.destino-dentro').forEach(x => x.classList.remove('destino-dentro'));
@@ -1647,7 +1662,25 @@ function terminarArrastre() {
   setTimeout(() => window.removeEventListener('click', tragar, { capture: true }), 0);
 }
 
+function calcularDia() {
+  const bajo = document.elementFromPoint(ARR.x, ARR.y);
+  const nav = bajo?.closest('.vc-nav');
+  if (!nav) { clearTimeout(ARR.esperaMes); ARR.esperaMes = 0; }
+  else {
+    if (!ARR.esperaMes) ARR.esperaMes = setTimeout(() => {
+      ARR.esperaMes = 0;
+      S.calMes = new Date(S.calMes.getFullYear(), S.calMes.getMonth() + Number(nav.dataset.mes), 1);
+      render();
+      pintarArrastre();                 // si sigue encima, pasa al siguiente
+    }, 700);
+    return { nodo: nav, dentroVisual: true };
+  }
+  const nodo = bajo?.closest('.vc-dia');
+  return nodo && nodo.dataset.dia !== ARR.t.vence ? { nodo, dia: nodo.dataset.dia, dentroVisual: true } : null;
+}
+
 function calcularDestino() {
+  if (ARR.cal) return calcularDia();
   const { a, t } = ARR;
   const nodo = document.elementFromPoint(ARR.x, ARR.y)?.closest('.f-tarea');
   if (!nodo || nodo.dataset.ruta !== a.ruta) return null;
@@ -1700,7 +1733,7 @@ document.addEventListener('mousemove', e => {
     document.body.classList.add('arrastrando');
     ARR.fila.classList.add('origen-arrastre');
     ARR.marca = el('div', 'marca-arrastre');
-    ARR.fantasma = el('div', 'fantasma-arrastre', ARR.t.texto.trim() || T('(sin texto)', '(no text)'));
+    ARR.fantasma = el('div', 'fantasma-arrastre', ARR.cal ? tituloGoogle(ARR.t) : ARR.t.texto.trim() || T('(sin texto)', '(no text)'));
     document.body.append(ARR.marca, ARR.fantasma);
     ARR.rueda = requestAnimationFrame(desplazarArrastre);
   }
@@ -1709,9 +1742,10 @@ document.addEventListener('mousemove', e => {
 });
 document.addEventListener('mouseup', () => {
   if (!ARR.inicio) return;
-  const { activo, destino, a, t } = ARR;
+  const { activo, destino, a, t, cal } = ARR;
   terminarArrastre();
-  if (activo && destino) soltarTarea(a, t, destino.y, destino.donde);
+  if (cal) { if (activo && destino && destino.dia) moverDeDia(a, t, cal.esperada, destino.dia); }
+  else if (activo && destino) soltarTarea(a, t, destino.y, destino.donde);
 });
 document.addEventListener('keydown', e => {
   if (ARR.activo && e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); ARR.destino = null; terminarArrastre(); }
@@ -2011,8 +2045,9 @@ function tokenFecha(texto, token) {          // { m, dd } del token pedido, si e
   return m && (m[2] || m[5]) ? { m, dd: !!m[5], valor: m[2] || m[5] } : null;
 }
 
-function cambiarFecha(a, t, token, nueva) {   // nueva: 'AAAA-MM-DD' (con 'THH:MM' si es un vencimiento con hora) o null (quitar)
-  return mutar(a, { linea: t.linea, esperada: a.lineas[t.linea] }, (L, i) => {
+/* nueva: 'AAAA-MM-DD' (con 'THH:MM' si es un vencimiento con hora) o null (quitar). «cambio» recibe la línea de antes y la de después. */
+function cambiarFecha(a, t, token, nueva, esperada = a.lineas[t.linea], cambio = {}) {
+  return mutar(a, { linea: t.linea, esperada }, (L, i) => {
     const r = RE_TAREA.exec(L[i]);
     if (!r) return false;
     const pre = L[i].slice(0, L[i].length - r[4].length), texto = r[4];
@@ -2028,6 +2063,7 @@ function cambiarFecha(a, t, token, nueva) {   // nueva: 'AAAA-MM-DD' (con 'THH:M
         texto.slice(fin).replace(/^[ \t]+/, '')).trimEnd();
     }
     if (nuevo === texto) return false;
+    Object.assign(cambio, { linea: i, antes: L[i], despues: pre + nuevo });
     L[i] = pre + nuevo;
   });
 }
@@ -3035,7 +3071,7 @@ function renderCarpeta(c, prof, f, filas, cima = !c.padre) {
   const esRaiz = cima;
   const k = clave('d', c.ruta);
   const plegado = !f.activo && S.plegados.has(k);
-  const sinNada = !esRaiz && !c.acceso && !S.verVacias && !c.total && !c.totalMarcados && !c.totalLogos;
+  const sinNada = !esRaiz && !c.acceso && !c.total && !c.totalMarcados && !c.totalLogos;
   if (plegado && sinNada) return false;
   const i = filas.length;
   const logos = !plegado && !f.activo && c.logos.length > 0;
@@ -3310,7 +3346,7 @@ function renderLateral() {
   const contar = c => { let n = 0; for (const a of c.archivos) for (const t of a.tareas) if (!t.hecho && seCuenta(t)) n++;
     for (const s of c.carpetas) n += contar(s); pend.set(c, n); return n; };
   contar(S.arbol);
-  const visible = c => S.verVacias || c.acceso || c.total || c.totalMarcados || c.totalLogos;
+  const visible = c => c.acceso || c.total || c.totalMarcados || c.totalLogos;
   const filas = [];
   const agregar = (c, prof) => {
     const esRaiz = !c.padre, k = clave('l', c.ruta);
@@ -3513,6 +3549,18 @@ function itemGoogle(dia, vista) {
     accion: () => window.open('https://calendar.google.com/calendar/r/' + vista + '/' + a + '/' + m + '/' + d, '_blank', 'noopener') };
 }
 
+/* Una tarea arrastrada a otro día: cambia su vencimiento y conserva la hora. */
+async function moverDeDia(a0, t, esperada, dia) {
+  const a = S.archivos.find(x => x.ruta === a0.ruta);      // la carpeta pudo releerse mientras se arrastraba
+  if (!a) return;
+  const u = { ruta: a.ruta, cambio: {} };
+  if (!(await cambiarFecha(a, t, null, dia + (t.hora ? 'T' + t.hora : ''), esperada, u.cambio))) return;
+  DESHACER.push(u);
+  if (DESHACER.length > 50) DESHACER.shift();
+  aviso(T('«' + tituloGoogle(t) + '» pasa al ' + fechaLarga(dia), '“' + tituloGoogle(t) + '” moved to ' + fechaLarga(dia)), 'ok',
+    { texto: T('Deshacer', 'Undo'), fn: () => deshacer(u) });
+}
+
 function menuItem(e, it) {
   if (it.t) menuTarea(e, it.a, it.t); else menuEnlace(e, it.x.ruta, it.x.nombre, it.x);
 }
@@ -3545,6 +3593,7 @@ function detalleItem(it) {
       sp.addEventListener('dblclick', e => { e.preventDefault(); window.getSelection()?.removeAllRanges();
         abrirEntrada({ tipo: 'editar', ruta: a.ruta, linea: t.linea, esperada: a.lineas[t.linea], valor: t.texto, original: t.texto }); });
       fila.append(sp);
+      fila.addEventListener('mousedown', e => { if (!e.target.closest('button, input, a, .tag')) empezarArrastre(e, a, t, fila, true); });
     }
     fila.addEventListener('contextmenu', e => {
       const f = e.target.closest('[data-token]');
@@ -3575,7 +3624,7 @@ function vistaCalendario(f) {
   if (S.calDia === 'vencidas' && !vencidas.length) S.calDia = isoHoy;
 
   const mes = el('section', 'vc-mes'), cab = el('div', 'vc-cab');
-  const nav = (txt, titulo, n) => { const b = boton(txt, titulo, () => cambiarMes(n)); if (n) b.className = 'vc-nav'; return b; };
+  const nav = (txt, titulo, n) => { const b = boton(txt, titulo, () => cambiarMes(n)); if (n) { b.className = 'vc-nav'; b.dataset.mes = n; } return b; };
   const titulo = el('h2', '', MESES[S.calMes.getMonth()] + ' ' + S.calMes.getFullYear());
   titulo.setAttribute('aria-live', 'polite');
   cab.append(nav('‹', T('Mes anterior (Re Pág)', 'Previous month (PgUp)'), -1), titulo, nav('›', T('Mes siguiente (Av Pág)', 'Next month (PgDn)'), 1),
@@ -3611,6 +3660,7 @@ function vistaCalendario(f) {
       x.append(it.titulo);
       x.title = it.titulo + '\n' + ubicacion(it);
       x.addEventListener('contextmenu', e => { e.stopPropagation(); menuItem(e, it); });
+      if (it.t) x.addEventListener('mousedown', e => empezarArrastre(e, it.a, it.t, x, true));
       c.append(x);
     }
     if (suyos.length > caben) c.append(el('span', 'vc-mas', '+' + (suyos.length - caben)));
@@ -3694,6 +3744,202 @@ function teclaCalendario(e) {
   e.preventDefault();
 }
 
+/* =====================================================================
+   Exportar como HTML: la carpeta elegida, con los filtros activos, en una página que se abre sin WIP Folders.
+   Es una copia de lo que hay ahora: no tiene guiones ni guarda nada. Los enlaces a archivos quedan como texto,
+   porque en otro equipo no funcionarían y mostrarían las rutas de este.
+   ===================================================================== */
+const CSS_EXPORTADO = `
+* { box-sizing: border-box; }
+body { margin: 0 auto; max-width: 900px; padding: 24px 20px 60px; background: var(--bg); color: var(--fg); font: 14px/1.5 var(--font); }
+h1 { font-size: 22px; margin: 0; }
+.datos { color: var(--muted); font-size: 12.5px; margin: 2px 0 18px; }
+details > .dentro { margin-left: 20px; }
+summary { cursor: pointer; padding: 3px 0; }
+summary .num { color: var(--muted); font-size: 12px; font-weight: 400; margin-left: 6px; }
+.carpeta > summary { font-weight: 600; }
+.archivo { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 5px 12px; margin: 6px 0; }
+.archivo > summary { font-weight: 600; }
+.archivo > .dentro { margin-left: 0; padding-bottom: 6px; }
+.titulo { font-weight: 650; margin: 10px 0 3px; }
+ul { list-style: none; margin: 0; padding: 0; }
+ul ul { padding-left: 22px; }
+li { margin: 2px 0; overflow-wrap: anywhere; }
+li input { margin: 0 7px 0 0; vertical-align: -2px; accent-color: var(--accent); }
+.hecha > .texto { color: var(--done); text-decoration: line-through; }
+.nota { color: var(--muted); font-size: 12.5px; border-left: 2px solid var(--line); padding-left: 8px; margin: 2px 0 2px 22px; }
+.nota .autor { color: var(--fg); }
+.archivo-enlazado { text-decoration: underline dotted; }
+.documento { margin: 4px 0; }
+.logos { display: flex; gap: 10px; margin: 4px 0; }
+.logos img { height: 36px; max-width: 240px; object-fit: contain; background: #fff; border-radius: 6px; padding: 2px 6px; }
+.vacio { color: var(--muted); font-style: italic; }
+a { color: var(--accent); }
+.tag, .fecha, .vence { cursor: auto !important; }
+@media print { :root { color-scheme: light !important; } body { max-width: none; padding: 0; } summary { list-style: none; } li, .nota, summary { break-inside: avoid; } }
+`;
+
+/* Los colores y las etiquetas, tal como están en esta página. */
+function cssDeEstaPagina() {
+  const reglas = [];
+  for (const h of document.styleSheets) for (const r of h.cssRules)
+    if (r.selectorText === ':root' || /^\.(tag|fecha|vence|ico-vence|hecha \.(tag|fecha|vence))\b/.test(r.selectorText || '')) reglas.push(r.cssText);
+  return reglas.join('\n');
+}
+
+/* Quita lo que solo sirve dentro del programa: ayudas, marcas de los menús y enlaces a archivos. */
+function textoExportado(texto, hecho, ruta) {
+  const s = el('span', 'texto');
+  s.append(pintarTexto(texto, hecho, ruta));
+  for (const a of s.querySelectorAll('a:not([href])')) {
+    const t = el('span', 'archivo-enlazado');
+    a.querySelector('svg')?.remove();
+    t.textContent = a.textContent;
+    a.replaceWith(t);
+  }
+  for (const x of s.querySelectorAll('*')) { x.removeAttribute('title'); x.removeAttribute('data-token'); x.classList.remove('activa'); }
+  return s;
+}
+
+function notaExportada(n, ruta) {
+  const d = el('div', 'nota');
+  const m = RE_NOTA_FIRMADA.exec(n.texto), s = m ? null : RE_NOTA_AUTOR.exec(n.texto);
+  const autor = m ? m[1] : s && s[1];
+  if (autor) d.append(el('b', 'autor', autor), ' ');
+  if (m) d.append(m[2] + ' · ');
+  d.append(textoExportado(m ? m[3] : s ? s[2] : n.texto, false, ruta));
+  return d;
+}
+
+function tareaExportada(a, t) {
+  const li = el('li', t.hecho ? 'hecha' : ''), cb = el('input');
+  cb.type = 'checkbox';
+  cb.disabled = true;
+  if (t.hecho) cb.setAttribute('checked', '');
+  cb.setAttribute('aria-label', t.hecho ? T('Completada', 'Completed') : T('Pendiente', 'Open'));
+  li.append(cb, textoExportado(t.texto || T('(sin texto)', '(no text)'), t.hecho, a.ruta));
+  for (const n of t.comentarios) li.append(notaExportada(n, a.ruta));
+  const hijos = t.hijos.filter(h => h.vis);
+  if (hijos.length) { const ul = el('ul'); ul.append(...hijos.map(h => tareaExportada(a, h))); li.append(ul); }
+  return li;
+}
+
+function bloqueExportado(clase, nombre, num) {
+  const d = el('details', clase), s = el('summary'), dentro = el('div', 'dentro');
+  d.open = true;
+  s.append(nombre);
+  if (num) s.append(el('span', 'num', num));
+  d.append(s, dentro);
+  return { d, dentro };
+}
+const numPendientes = n => n ? T(plural(n, 'pendiente', 'pendientes'), n + ' open') : '';
+
+function archivoExportado(a, f) {
+  const alguno = evaluar(a, f);
+  if (f.activo && !alguno) return null;
+  const pend = a.tareas.filter(t => t.coincide && !t.hecho && seCuenta(t)).length;
+  const { d, dentro } = bloqueExportado('archivo', a.alias ? textoExportado(a.alias, false, a.ruta) : a.nombre, numPendientes(pend));
+  const items = a.items;
+  let ul = null;
+  for (let i = a.alias ? 1 : 0; i < items.length; i++) {
+    const it = items[i];
+    if (it.tipo === 'tarea') {
+      if (!it.vis) continue;
+      if (!ul) dentro.append(ul = el('ul'));
+      ul.append(tareaExportada(a, it));
+      continue;
+    }
+    if (it.tipo === 'titulo') {
+      let fin = i + 1;                  // un encabezado sin nada a la vista solo se pone si no hay filtros
+      while (fin < items.length && !(items[fin].tipo === 'titulo' && items[fin].nivel <= it.nivel)) fin++;
+      if (f.activo && !items.slice(i + 1, fin).some(x => x.tipo === 'tarea' && x.vis)) continue;
+      const h = el('div', 'titulo');
+      h.setAttribute('role', 'heading');
+      h.setAttribute('aria-level', String(Math.min(6, it.nivel + 1)));
+      h.append(textoExportado(it.texto, false, a.ruta));
+      dentro.append(h);
+    } else if (f.activo) continue;
+    else dentro.append(notaExportada(it, a.ruta));
+    ul = null;
+  }
+  if (a.error) dentro.append(el('div', 'vacio', a.error));
+  else if (!a.tareas.length) dentro.append(el('div', 'vacio', T('Sin tareas.', 'No tasks.')));
+  else if (!alguno) dentro.append(el('div', 'vacio', T('✓ Todas completadas (', '✓ All completed (') + a.tareas.filter(seCuenta).length + ')'));
+  return { nodo: d, pend };
+}
+
+async function carpetaExportada(c, f) {
+  const partes = [];
+  let pend = 0;
+  if (!f.activo && c.logos.length) {
+    const fila = el('div', 'logos');
+    for (const x of c.logos) if (x.src) {
+      const img = el('img');
+      img.alt = x.nombre;
+      img.setAttribute('src', x.src.startsWith('data:') ? x.src : await aDataUrl(x.src));
+      fila.append(img);
+    }
+    if (fila.childElementCount) partes.push(fila);
+  }
+  for (const s of c.carpetas) {
+    const r = await carpetaExportada(s, f);
+    if (!r.partes.length) continue;
+    const { d, dentro } = bloqueExportado('carpeta', s.nombre, numPendientes(r.pend));
+    dentro.append(...r.partes);
+    partes.push(d);
+    pend += r.pend;
+  }
+  for (const a of c.archivos) {
+    const r = archivoExportado(a, f);
+    if (r) { partes.push(r.nodo); pend += r.pend; }
+  }
+  for (const x of c.marcados) if (marcadoVisible(x, f)) {
+    const d = el('div', 'documento', '📄 ' + nombreMarcado(x) + ' ');
+    d.append(textoExportado([...tagsMarcado(x), ...(x.vence ? ['dd:' + x.vence] : [])].join(' '), false, x.ruta));
+    partes.push(d);
+  }
+  return { partes, pend };
+}
+
+async function aDataUrl(url) {
+  const b = await (await fetch(url)).blob();
+  return new Promise((res, rej) => { const l = new FileReader(); l.onload = () => res(l.result); l.onerror = () => rej(l.error); l.readAsDataURL(b); });
+}
+
+async function paginaExportada(c) {
+  const f = filtrosActivos();
+  const { partes, pend } = await carpetaExportada(c, f);
+  const doc = document.implementation.createHTMLDocument(c.nombre);
+  doc.documentElement.lang = IDIOMA;
+  const meta = (k, v, contenido) => { const m = doc.createElement('meta'); m.setAttribute(k, v); if (contenido) m.setAttribute('content', contenido); return m; };
+  const estilo = doc.createElement('style');
+  estilo.textContent = cssDeEstaPagina() + CSS_EXPORTADO;
+  doc.head.prepend(meta('charset', 'utf-8'), meta('name', 'viewport', 'width=device-width, initial-scale=1'));
+  doc.head.append(estilo);
+  const filtro = [S.consulta.trim() && '«' + S.consulta.trim() + '»', ...[...S.etiquetas].map(nombreTag)].filter(Boolean).join(', ');
+  const datos = [numPendientes(pend) || T('0 pendientes', '0 open'), S.ocultarHechas && T('sin las completadas', 'completed tasks not included'), filtro && T('filtro: ', 'filter: ') + filtro,
+    T('exportado el ', 'exported on ') + new Date().toLocaleString(IDIOMA, { dateStyle: 'long', timeStyle: 'short' })].filter(Boolean).join(' · ');
+  doc.body.append(el('h1', '', c.nombre), el('div', 'datos', datos), ...partes);
+  if (!partes.length) doc.body.append(el('div', 'vacio', T('No hay nada que mostrar.', 'Nothing to show.')));
+  return '<!DOCTYPE html>\n' + doc.documentElement.outerHTML + '\n';
+}
+
+async function exportarHtml() {
+  const c = carpetaFoco();
+  if (!c) return;
+  try {
+    const url = URL.createObjectURL(new Blob([await paginaExportada(c)], { type: 'text/html' }));
+    const a = el('a');
+    a.href = url;
+    a.download = (c.nombre.replace(/[\\/:*?"<>|\x00-\x1f]/g, '').trim() || 'WIP Folders') + ' ' + iso(new Date()) + '.html';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+    aviso(T('«' + a.download + '» se guarda en Descargas.', '“' + a.download + '” is being saved to Downloads.'), 'ok');
+    if ([...carpetasDe(c)].some(x => x.acceso === 'leyendo'))
+      aviso(T('Hay accesos directos que aún se están recorriendo: sus tareas no están en la página.', 'Some shortcuts are still being scanned: their tasks are not in the page.'));
+  } catch (e) { aviso(T('No se pudo exportar: ', 'Could not export: ') + e.message, 'error'); }
+}
+
 function render() {
   indiceTags = null;                  // los tags de las tareas pudieron cambiar
   cerrarMenu();                       // sus acciones apuntan a la vista anterior
@@ -3704,7 +3950,7 @@ function render() {
   const cont = $('#arbol');
   const enCalendario = !!S.arbol && S.vista === 'calendario';
   cont.classList.toggle('con-cal', enCalendario);
-  $('#vista').hidden = !S.arbol;
+  $('#vista').hidden = $('#btnHtml').hidden = !S.arbol;
   for (const b of document.querySelectorAll('#vista button')) b.setAttribute('aria-checked', String(b.dataset.vista === S.vista));
   if (!S.arbol) {
     cont.replaceChildren(portada());
@@ -4091,6 +4337,8 @@ new ResizeObserver(() => document.documentElement.style.setProperty('--alto-cab'
 $('#btnTags').prepend(icono('etiqueta', 'ico-boton'));
 $('#btnTags').classList.add('boton-ico');
 $('#btnTags').addEventListener('click', abrirDialogoTags);
+$('#btnHtml').append(icono('mundo', 'ico-boton'));
+$('#btnHtml').addEventListener('click', exportarHtml);
 $('#tagsBuscar').addEventListener('input', renderDialogoTags);
 $('#tagsBuscar').addEventListener('keydown', e => { if (e.key === 'Enter') e.preventDefault(); });
 $('#tagsLimpiar').addEventListener('click', () => { S.etiquetas.clear(); render(); });
@@ -4198,13 +4446,6 @@ chkHechas.addEventListener('change', () => {
   almacen.setItem(LS + 'ocultarHechas', S.ocultarHechas ? '1' : '0');
   render();
 });
-const chkVacias = $('#verVacias');
-chkVacias.checked = S.verVacias;
-chkVacias.addEventListener('change', () => {
-  S.verVacias = chkVacias.checked;
-  almacen.setItem(LS + 'verVacias', S.verVacias ? '1' : '0');
-  render();
-});
 
 document.addEventListener('keydown', e => {
   const t = e.target instanceof Element ? e.target : document.body;
@@ -4302,7 +4543,7 @@ if (!HOST) {
 })();
 
 /* Acceso para depurar desde la consola. */
-window.wipFolders = { estado: S, cargarRaiz, normalizarLinea, clasificar, revisarCambios };
+window.wipFolders = { paginaExportada: () => paginaExportada(carpetaFoco()), estado: S, cargarRaiz, normalizarLinea, clasificar, revisarCambios };
 })();
 </script>
 </body>
