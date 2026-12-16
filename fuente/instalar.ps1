@@ -83,6 +83,10 @@ if ($Quitar) {
     Copy-Item $origen $exe -Force
     Copy-Item (Join-Path $PSScriptRoot 'WipFolders\wip.ico') $icono -Force
     Copy-Item $PSCommandPath (Join-Path $fija 'instalar.ps1') -Force
+    # La skill para asistentes de IA: solo se deja junto al programa; cada uno la copia adonde la lea el suyo.
+    $skill = Join-Path $fija 'skill\wip-folders'
+    New-Item -ItemType Directory -Force $skill | Out-Null
+    Copy-Item (Join-Path (Split-Path $PSScriptRoot -Parent) 'skill\wip-folders\SKILL.md') $skill -Force
 
     $abrir = "`"$exe`" `"%1`""
     # El tipo de archivo de este programa y el programa en "Abrir con".

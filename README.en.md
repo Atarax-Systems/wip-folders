@@ -38,6 +38,13 @@ To uninstall: Settings → Apps → WIP Folders. Your `.wip` files are not delet
 - `dd:2026-12-31`: due date. It can be sent to Google Calendar.
 - A file with `(wip …)` in its name, such as `Report (wip review dd-2026-12-31).docx`, appears in the list with its tags and due date.
 
+## For AI assistants
+
+[`SKILL.md`](skill/wip-folders/SKILL.md) (in Spanish) teaches the `.wip` format to an AI assistant, so it can read your lists, add tasks or tell you what is due. Setup places it in `%LOCALAPPDATA%\Programs\WipFolders\skill\wip-folders`; it does not enable it in any assistant.
+
+- **Claude Code:** copy the `wip-folders` folder into `.claude\skills` in your user folder or your project.
+- **Other assistants:** add the file to their instructions or attach it to the conversation.
+
 ## Documentation
 
 - [Manual](https://atarax-systems.github.io/wip-folders/manual-wip-folders-en.html)

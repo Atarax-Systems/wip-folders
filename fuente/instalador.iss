@@ -1,6 +1,6 @@
 ; Instalador de WIP Folders (Inno Setup 6): un solo .exe que se descarga y se abre con doble clic.
 ; No hace nada por su cuenta: deja en una carpeta temporal lo mismo que hay en el proyecto
-; (WipFolders.exe, fuente\instalar.ps1 y fuente\WipFolders\wip.ico) y ejecuta instalar.ps1, que copia el programa
+; (WipFolders.exe, fuente\instalar.ps1, fuente\WipFolders\wip.ico y skill\wip-folders\SKILL.md) y ejecuta instalar.ps1, que copia el programa
 ; a %LOCALAPPDATA%\Programs\WipFolders, registra los .wip y los menus, y crea su propia entrada en
 ; Configuracion > Aplicaciones (por eso Inno no instala desinstalador).
 ; Compilar:  ISCC.exe fuente\instalador.iss   (antes, fuente\construir.ps1)  ->  instalador\WipFolders-Setup.exe (nombre fijo: el enlace releases/latest/download/WipFolders-Setup.exe del README apunta siempre a la ultima version)
@@ -68,6 +68,7 @@ Name: "ejemplos"; Description: "{cm:TareaEjemplos}"
 Source: "{#Exe}"; DestDir: "{tmp}\wip"; Flags: deleteafterinstall
 Source: "instalar.ps1"; DestDir: "{tmp}\wip\fuente"; Flags: deleteafterinstall
 Source: "WipFolders\wip.ico"; DestDir: "{tmp}\wip\fuente\WipFolders"; Flags: deleteafterinstall
+Source: "..\skill\wip-folders\SKILL.md"; DestDir: "{tmp}\wip\skill\wip-folders"; Flags: deleteafterinstall
 ; Los ejemplos del proyecto, sin tareas.wip (privado, fuera de git). Un archivo que ya existe no se pisa:
 ; si se reinstala, los cambios hechos en los ejemplos se conservan.
 Source: "..\ejemplo_wip\*"; Excludes: "\tareas.wip"; DestDir: "{userdocs}\{#Ejemplos}"; Tasks: ejemplos; Flags: recursesubdirs createallsubdirs onlyifdoesntexist uninsneveruninstall

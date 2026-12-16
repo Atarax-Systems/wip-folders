@@ -38,6 +38,13 @@ Para desinstalar: Configuración → Aplicaciones → WIP Folders. Tus archivos 
 - `dd:2026-12-31`: vencimiento. Se puede enviar a Google Calendar.
 - Un archivo con `(wip …)` en el nombre, como `Informe (wip revisar dd-2026-12-31).docx`, aparece en la lista con sus etiquetas y su fecha.
 
+## Para asistentes de IA
+
+[`SKILL.md`](skill/wip-folders/SKILL.md) enseña el formato `.wip` a un asistente de IA, para que pueda leer tus listas, agregar tareas o decirte qué vence. Al instalar queda en `%LOCALAPPDATA%\Programs\WipFolders\skill\wip-folders`; el instalador no la activa en ningún asistente.
+
+- **Claude Code:** copia la carpeta `wip-folders` en `.claude\skills` de tu usuario o de tu proyecto.
+- **Otros asistentes:** agrega el archivo a sus instrucciones o adjúntalo a la conversación.
+
 ## Documentación
 
 - [Manual](https://atarax-systems.github.io/wip-folders/manual-wip-folders.html) · [English](https://atarax-systems.github.io/wip-folders/manual-wip-folders-en.html)
