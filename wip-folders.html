@@ -4268,7 +4268,7 @@ function actualizarBotonAbrir() {
 
 $('#btnAbrir').addEventListener('click', async () => {
   if (!HOST) return abrirCarpeta();
-  try { if (await anfitrion('cambiarCarpeta')) location.reload(); }
+  try { if (await anfitrion('cambiarCarpeta')) recargar(); }
   catch (e) { aviso(T('No se pudo cambiar de carpeta: ', 'Could not change folder: ') + e.message, 'error'); }
 });
 /* ---------- tema manual ---------- */
@@ -4295,12 +4295,18 @@ for (const b of document.querySelectorAll('#vista button')) b.addEventListener('
 });
 
 /* ---------- idioma ---------- */
+/* En el programa recarga él, cuando ya tiene listas las preferencias nuevas: location.reload() podía adelantarse y volver con las de antes. */
+function recargar() {
+  if (HOST) anfitrion('recargar').catch(() => location.reload());      // un WipFolders.exe anterior
+  else location.reload();
+}
+
 /* Elegir uno lo guarda y recarga la página: en el programa, las preferencias se vuelven a inyectar al recargar. */
 for (const b of document.querySelectorAll('#idioma button')) {
   b.setAttribute('aria-checked', String(b.dataset.idioma === IDIOMA));
   b.addEventListener('click', () => {
     almacen.setItem(LS + 'idioma', b.dataset.idioma);           // el ya activo también se guarda: deja de ser automático
-    if (b.dataset.idioma !== IDIOMA) location.reload();
+    if (b.dataset.idioma !== IDIOMA) recargar();
   });
 }
 

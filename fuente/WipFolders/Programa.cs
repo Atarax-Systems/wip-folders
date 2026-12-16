@@ -722,12 +722,23 @@ namespace WipFolders
             }
         }
 
-        /* Las preferencias llegan al HTML antes de que se cargue (también al recargarlo). */
-        async Task DarPreferencias()
+        /* Las preferencias llegan al HTML antes de que se cargue (también al recargarlo). WebView2 tarda un momento en
+           aceptarlas: las entregas van en fila, y «recargar» espera a la última. */
+        Task entrega = Task.CompletedTask;
+        Task DarPreferencias() => entrega = Entregar(entrega);
+
+        async Task Entregar(Task anterior)
         {
+            try { await anterior; } catch { }       // su error ya lo vio quien la pidió
             var antes = guionPreferencias;
             guionPreferencias = await web.AddScriptToExecuteOnDocumentCreatedAsync("window.wipPreferencias = " + preferencias.Json + ";");
             if (antes != null) web.RemoveScriptToExecuteOnDocumentCreated(antes);
+        }
+
+        async void Recargar()
+        {
+            try { await entrega; } catch { }        // se recarga igual, con las preferencias que haya
+            if (!IsDisposed) web?.Reload();
         }
 
         void Responder(Dictionary<string, object> m)
@@ -776,6 +787,10 @@ namespace WipFolders
                     preferencias.Poner(Texto(m, "clave"), Texto(m, "valor"));
                     if (Texto(m, "clave") == Idioma.Clave) Idioma.Cambio();
                     _ = DarPreferencias();
+                    return null;
+
+                case "recargar":
+                    Recargar();
                     return null;
 
                 case "cambiarCarpeta":
