@@ -121,6 +121,7 @@
     <tr><td>Panel de carpetas (Ctrl+B)</td><td>Muestra u oculta el árbol de carpetas; elegir una deja a la vista solo esa</td></tr>
     <tr><td>Otra carpeta…</td><td>Cambia la carpeta raíz</td></tr>
     <tr><td>Releer</td><td>Vuelve a escanear la carpeta; útil en unidades de red que no avisan de los cambios</td></tr>
+    <tr><td>Lista / Calendario</td><td>Cambia entre las tareas por carpeta y los vencimientos en un mes (ver abajo)</td></tr>
     <tr><td>Tags</td><td>Lista todas las etiquetas agrupadas por tipo, para filtrar por varias a la vez</td></tr>
     <tr><td>Google</td><td>Conecta y sincroniza los vencimientos con Google Calendar</td></tr>
     <tr><td>Buscar ( / )</td><td>Filtra por texto, <code>@persona</code>, <code>#proyecto</code>, <code>!prioridad</code> o nombre de archivo. Al escribir <code>@</code>, <code>#</code> o <code>!</code> se despliegan las etiquetas de ese tipo (ver abajo)</td></tr>
@@ -136,6 +137,18 @@
   <li><strong>Ejemplo:</strong> una tarea con tres subtareas, una de ellas completada, suma 2 pendientes y 1 completada.</li>
   <li><strong>Tags y vencimientos:</strong> la tarea madre se omite solo si alguna de sus subtareas ya cuenta con ese mismo tag o vencimiento (vencidas, vencen hoy o próximos 7 días). Si solo lo tiene la madre, se cuenta ella.</li>
 </ul>
+<h3>Vista de calendario</h3>
+<p>«Calendario» muestra en un mes las tareas con vencimiento y los archivos <code>(wip dd …)</code> de la carpeta elegida. Respeta la búsqueda, las etiquetas y «Ocultar completadas».</p>
+<ul>
+  <li><strong>Detalle del día:</strong> un clic en un día muestra sus tareas completas, con su archivo y su tarea madre. Ahí se marcan, se editan con doble clic y se abre su menú con clic derecho.</li>
+  <li><strong>Próximas:</strong> debajo del día se listan, por fecha, las tareas pendientes que vencen después.</li>
+  <li><strong>Más de tres en un día:</strong> el resto se indica con «+N» y se ve en el detalle.</li>
+  <li><strong>Vencidas:</strong> el botón «⚠ vencidas» reúne las pendientes atrasadas de cualquier mes.</li>
+  <li><strong>Google Calendar:</strong> clic derecho en un día o en una tarea, «Mostrar en Google Calendar», abre esa semana en el navegador; en el título del mes, abre el mes.</li>
+  <li><strong>Ir a la lista:</strong> un clic en la ubicación, debajo de la tarea, la muestra en su archivo.</li>
+  <li><strong>Teclado:</strong> las flechas cambian el día; Re Pág y Av Pág, el mes; Inicio vuelve a hoy.</li>
+</ul>
+<p>Las tareas sin fecha no aparecen; debajo del mes se indica cuántas son.</p>
 <h3>Sugerencias del buscador</h3>
 <p>Al escribir <code>@</code>, <code>#</code> o <code>!</code> en el buscador se despliega una lista con las etiquetas de ese tipo que hay en la carpeta, con sus tareas pendientes (y el total, si hay completadas: <code>6 / 9</code>).</p>
 <ul>

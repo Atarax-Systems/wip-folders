@@ -123,6 +123,7 @@
     <tr><td>Folder panel (Ctrl+B)</td><td>Shows or hides the folder tree; choosing a folder leaves only that one in view</td></tr>
     <tr><td>Other folder…</td><td>Changes the root folder</td></tr>
     <tr><td>Reload</td><td>Rescans the folder; useful on network drives that do not report changes</td></tr>
+    <tr><td>List / Calendar</td><td>Switches between tasks by folder and due dates in a month (see below)</td></tr>
     <tr><td>Tags</td><td>Lists all tags grouped by type, to filter by several at once</td></tr>
     <tr><td>Google</td><td>Connects and syncs due dates with Google Calendar</td></tr>
     <tr><td>Search ( / )</td><td>Filters by text, <code>@person</code>, <code>#project</code>, <code>!priority</code> or file name. Typing <code>@</code>, <code>#</code> or <code>!</code> drops down the tags of that type (see below)</td></tr>
@@ -138,6 +139,18 @@
   <li><strong>Example:</strong> a task with three subtasks, one of them completed, adds 2 open and 1 completed.</li>
   <li><strong>Tags and due dates:</strong> the parent task is left out only if one of its subtasks already counts for that same tag or due date (overdue, due today or next 7 days). If only the parent has it, the parent is counted.</li>
 </ul>
+<h3>Calendar view</h3>
+<p><strong>Calendar</strong> shows, in a month, the tasks with a due date and the <code>(wip dd …)</code> files of the chosen folder. It follows the search, the tags and <strong>Hide completed</strong>.</p>
+<ul>
+  <li><strong>Day details:</strong> clicking a day shows its tasks in full, with their file and parent task. There you can check them, edit them with a double-click and open their menu with a right-click.</li>
+  <li><strong>Upcoming:</strong> below the day, the open tasks due later are listed by date.</li>
+  <li><strong>More than three in a day:</strong> the rest are shown as “+N” and listed in the details.</li>
+  <li><strong>Overdue:</strong> the “⚠ overdue” button gathers the open tasks that are late, from any month.</li>
+  <li><strong>Google Calendar:</strong> right-click a day or a task and choose <strong>Show in Google Calendar</strong> to open that week in the browser; on the month title, it opens the month.</li>
+  <li><strong>Go to the list:</strong> clicking the location below a task shows it in its file.</li>
+  <li><strong>Keyboard:</strong> the arrows change the day; PgUp and PgDn, the month; Home goes back to today.</li>
+</ul>
+<p>Tasks without a date are not shown; the number of them appears below the month.</p>
 <h3>Search suggestions</h3>
 <p>Typing <code>@</code>, <code>#</code> or <code>!</code> in the search box drops down a list of the tags of that type found in the folder, with their pending tasks (and the total, if some are completed: <code>6 / 9</code>).</p>
 <ul>

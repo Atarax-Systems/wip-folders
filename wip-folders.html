@@ -352,7 +352,7 @@ a.enlace.archivo { cursor: pointer; text-decoration: underline; }
 .aviso.error { border-left-color: var(--err); }
 .aviso.ok { border-left-color: var(--ok); }
 .aviso-accion { margin-left: 12px; padding: 1px 9px; font-size: 12px; color: var(--accent); font-weight: 600; }
-.f-archivo.recien { animation: recien 2.5s ease-out; }
+.f-archivo.recien, .f-tarea.recien, .f-marcado.recien { animation: recien 2.5s ease-out; }
 @keyframes recien { from { background: color-mix(in srgb, var(--accent) 30%, transparent); } }
 @keyframes entra { from { transform: translateY(6px); opacity: 0; } }
 
@@ -372,10 +372,67 @@ a.enlace.archivo { cursor: pointer; text-decoration: underline; }
 .l-nombre { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .l-num { font-size: 11px; color: var(--muted); }
 .l-fila.activa .l-num { color: var(--accent); }
-#btnLateral { padding: 0; width: 28px; height: 26px; display: inline-grid; place-items: center; color: var(--muted); }
+#btnLateral, #btnReleer { padding: 0; width: 28px; height: 26px; display: inline-grid; place-items: center; color: var(--muted); }
 #btnLateral[aria-pressed="true"] { color: var(--accent); }
-#btnLateral svg { width: 16px; height: 16px; }
+#btnLateral svg, #btnReleer svg { width: 16px; height: 16px; }
 .foco-vacio button { margin-left: 8px; }
+
+/* ---------- vista de calendario ---------- */
+.vista button { width: 28px; }
+main.con-cal { padding: 0; }
+#cuerpo > main.con-cal { container-type: inline-size; }
+.vc { display: flex; align-items: flex-start; }
+.vc-mes { flex: 1; min-width: 0; display: flex; flex-direction: column; min-height: calc(100vh - var(--alto-cab, 45px)); padding: 8px 12px; }
+.vc-cab { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding-bottom: 8px; }
+.vc-cab h2 { font-size: 15px; margin: 0 6px; min-width: 150px; text-align: center; }
+.vc-cab .vc-nav { padding: 0; width: 28px; height: 26px; font-size: 17px; line-height: 1; }
+.vc-vencidas { margin-left: auto; color: var(--err); border-color: color-mix(in srgb, var(--err) 35%, var(--line)); }
+.vc-vencidas[aria-pressed="true"] { background: var(--err-bg); font-weight: 600; }
+.vc-sem { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.vc-sem span { font-size: 11px; color: var(--muted); padding: 0 6px 4px; }
+.vc-rejilla { flex: 1; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); grid-auto-rows: minmax(98px, 1fr);
+  gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.vc-dia { background: var(--panel); padding: 3px 4px; min-width: 0; display: flex; flex-direction: column; gap: 2px; cursor: pointer; }
+.vc-dia:hover { background: var(--hover); }
+.vc-dia.fuera { background: var(--bg); }
+.vc-dia.fuera > * { opacity: .6; }
+.vc-dia.elegido { box-shadow: inset 0 0 0 2px var(--accent); }
+.vc-dia:focus-visible { outline: 2px solid var(--accent); outline-offset: -4px; }
+.vc-num { align-self: flex-start; font-size: 12px; line-height: 18px; min-width: 18px; text-align: center; padding: 0 4px;
+  border-radius: 999px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.vc-dia.hoy .vc-num { background: var(--accent); color: #fff; font-weight: 600; }
+.vc-item { font-size: 11.5px; line-height: 18px; padding: 0 5px; border-radius: 4px; overflow: hidden; text-overflow: ellipsis;
+  white-space: nowrap; color: var(--cielo); background: var(--cielo-bg); }
+.vc-item b { font-weight: 600; font-variant-numeric: tabular-nums; }
+.vc-item.vencida { color: var(--err); background: var(--err-bg); }
+.vc-item.hecha { color: var(--done); background: var(--hover); text-decoration: line-through; }
+.vc-item .ico-fluent { width: 12px; height: 12px; margin: 0 3px 0 0; vertical-align: -2px; color: inherit; }
+.vc-mas { font-size: 11px; line-height: 14px; color: var(--muted); padding: 0 5px; }
+.vc-pie { color: var(--muted); font-size: 12px; padding-top: 6px; }
+.vc-panel { flex: none; width: 320px; position: sticky; top: var(--alto-cab, 45px); height: calc(100vh - var(--alto-cab, 45px)); overflow-y: auto;
+  background: var(--panel); border-left: 1px solid var(--line); padding: 12px 0 24px; }
+.vc-panel h3 { font-size: 13.5px; margin: 0; padding: 0 14px 8px; }
+.vc-panel :is(h3, h4) small { font-weight: 400; color: var(--muted); margin-left: 6px; }
+.vc-panel :is(h3, h4)::first-letter { text-transform: uppercase; }
+.vc-panel h3.vc-proximas { margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--line); }
+.vc-panel h4 { font-size: 12px; font-weight: 600; margin: 0; padding: 5px 14px; background: var(--bg); border-top: 1px solid var(--line); }
+.vc-panel h4 small { font-size: 11.5px; }
+.vc-ver-mas { margin: 10px 14px 0; }
+.vc-vacio { color: var(--muted); padding: 0 14px; }
+.vc-tarea { padding: 5px 14px 6px; border-top: 1px solid var(--line); }
+.vc-tarea .fila { padding: 0; align-items: flex-start; flex-wrap: wrap; min-height: 0; }
+.vc-tarea .fila:hover { background: none; }
+.vc-tarea .texto { flex: 1; }
+.vc-tarea .fila input[type=checkbox] { margin-top: 2px; }
+.vc-ir { display: block; max-width: 100%; border: 0; background: none; padding: 0; margin: 1px 0 0 20px; font-size: 11.5px; color: var(--muted);
+  text-align: left; white-space: normal; overflow-wrap: anywhere; }
+.vc-ir:hover { background: none; color: var(--accent); text-decoration: underline; }
+/* Sin ancho para los dos, el detalle va debajo del mes. */
+@container (max-width: 760px) {
+  .vc { display: block; }
+  .vc-mes { min-height: 0; }
+  .vc-panel { width: auto; position: static; height: auto; border-left: 0; border-top: 1px solid var(--line); }
+}
 </style>
 </head>
 <body>
@@ -385,7 +442,11 @@ a.enlace.archivo { cursor: pointer; text-decoration: underline; }
     <span class="marca">WIP <span>Folders</span></span>
     <button id="btnLateral" type="button" hidden title="Panel de carpetas (Ctrl+B)" aria-label="Panel de carpetas" data-en-title="Folder panel (Ctrl+B)" data-en-aria-label="Folder panel" aria-controls="lateral"></button>
     <button id="btnAbrir" class="primario" title="Abrir la carpeta donde está este HTML" data-en-title="Open the folder that contains this HTML" data-en="Open its folder">Abrir su carpeta</button>
-    <button id="btnReleer" hidden title="Volver a escanear la carpeta (archivos .wip nuevos o borrados)" data-en-title="Scan the folder again (new or deleted .wip files)" data-en="Reload">Releer</button>
+    <button id="btnReleer" hidden title="Volver a escanear la carpeta (archivos .wip nuevos o borrados)" data-en-title="Scan the folder again (new or deleted .wip files)" aria-label="Releer" data-en-aria-label="Reload"></button>
+    <div class="tema vista" id="vista" role="radiogroup" aria-label="Vista" data-en-aria-label="View" hidden>
+      <button type="button" data-vista="lista" role="radio" title="Lista: las tareas por carpeta y archivo" data-en-title="List: tasks by folder and file" aria-label="Lista" data-en-aria-label="List"></button>
+      <button type="button" data-vista="calendario" role="radio" title="Calendario: los vencimientos en un mes" data-en-title="Calendar: due dates in a month" aria-label="Calendario" data-en-aria-label="Calendar"></button>
+    </div>
     <button id="btnTags" hidden title="Ver todos los tags agrupados por tipo" data-en-title="See all tags grouped by type">Tags</button>
     <button id="btnGoogle" hidden title="Google Calendar">Google</button>
     <div class="stats" id="stats"></div>
@@ -495,6 +556,7 @@ const ICONOS = {
   subtarea: '<path d="M6 5v6.5A3.5 3.5 0 0 0 9.5 15H18"/><path d="m14.5 11.5 3.5 3.5-3.5 3.5"/>',
   lapiz: '<path d="M16.6 4.4a2.1 2.1 0 0 1 3 3L8.4 18.6 4 20l1.4-4.4z"/><path d="m14.5 6.5 3 3"/>',
   archivoMas: '<path d="M14 3H7.2A2.2 2.2 0 0 0 5 5.2v13.6A2.2 2.2 0 0 0 7.2 21h9.6a2.2 2.2 0 0 0 2.2-2.2V8z"/><path d="M14 3v3.8A1.2 1.2 0 0 0 15.2 8H19"/><path d="M12 11.5v6M9 14.5h6"/>',
+  lista: '<path d="M9 6.5h11.5M9 12h11.5M9 17.5h11.5M4 6.5h.5M4 12h.5M4 17.5h.5"/>',
   calendario: '<rect class="relleno" x="3.5" y="5" width="17" height="15.5" rx="2.2"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
   copiar: '<rect class="relleno" x="8.5" y="8.5" width="12" height="12" rx="2.2"/><path d="M15.5 8.5V5.7a2.2 2.2 0 0 0-2.2-2.2H5.7a2.2 2.2 0 0 0-2.2 2.2v7.6a2.2 2.2 0 0 0 2.2 2.2h2.8"/>',
   enlace: '<path d="M10 13.5a4.2 4.2 0 0 0 6 .4l3.2-3.2a4.2 4.2 0 0 0-6-6L11.6 6.3"/><path d="M14 10.5a4.2 4.2 0 0 0-6-.4l-3.2 3.2a4.2 4.2 0 0 0 6 6l1.6-1.6"/>',
@@ -832,6 +894,10 @@ const S = {
   plegados: new Set(JSON.parse(almacen.getItem(LS + 'plegados') || '[]')),
   lateral: almacen.getItem(LS + 'lateral') !== '0',               // panel de carpetas visible
   lateralAbiertas: new Set(JSON.parse(almacen.getItem(LS + 'lateralAbiertas') || '[]')),
+  vista: almacen.getItem(LS + 'vista') === 'calendario' ? 'calendario' : 'lista',
+  calMes: null,                 // primer día (Date) del mes a la vista en el calendario; null: el actual
+  calTodas: false,              // en el detalle, todas las próximas y no solo las primeras
+  calDia: null,                 // día del detalle: 'AAAA-MM-DD', 'vencidas' o null (hoy)
   foco: almacen.getItem(LS + 'foco') || '',                       // clave('d', ruta) de la carpeta elegida en el panel
   entrada: null,                // { tipo: 'tarea'|'sub'|'editar', ruta, linea, esperada, valor, original }
   enfocar: false,
@@ -1766,6 +1832,7 @@ async function crearArchivo(c) {
     estado('ok');
     S.entrada = { tipo: 'tarea', ruta: a.ruta, valor: '' };
     S.enfocar = true;
+    ponerVista('lista');
     render();
     aviso(T('Creado «' + a.ruta + '».', 'Created “' + a.ruta + '”.'), 'ok');
   } catch (e) {
@@ -2394,6 +2461,7 @@ function menuTarea(e, a, t) {
     { texto: T('Link a archivo…', 'Link to file…'), icono: 'enlace', accion: () => enlazarArchivo(a, t.linea, esperada), desactivado: HOST ? null : SOLO_PROGRAMA },
     { texto: T('Link a carpeta…', 'Link to folder…'), icono: 'carpetaAbierta', accion: () => enlazarArchivo(a, t.linea, esperada, true), desactivado: HOST ? null : SOLO_PROGRAMA },
     { texto: T('Copiar texto', 'Copy text'), icono: 'copiar', accion: () => copiar(t.texto, T('Texto copiado', 'Text copied')) },
+    S.vista === 'calendario' && t.vence && fechaLocal(t.vence) && itemGoogle(t.vence, 'week'),
     '-',
     { texto: T('Mostrar archivo en el Explorador', 'Show file in Explorer'), icono: 'carpetaAbierta', accion: () => enExplorador(a.ruta), desactivado: HOST ? null : SOLO_PROGRAMA },
     { texto: T('Abrir archivo en el editor', 'Open file in editor'), icono: 'externo', accion: () => enEditor(a.ruta), desactivado: HOST ? null : SOLO_PROGRAMA },
@@ -2687,6 +2755,17 @@ function filaEntrada(prof, en, ph, alConfirmar) {
 }
 
 function abrirEntrada(en) {
+  /* En el calendario solo se edita el texto, en el detalle del día; lo demás se escribe en la lista. */
+  if (S.vista === 'calendario') {
+    const a = S.archivos.find(x => x.ruta === en.ruta), t = a && a.tareas.find(x => x.linea === en.linea);
+    if (en.tipo === 'editar' && t && t.vence) {
+      S.entrada = en;
+      S.enfocar = true;
+      render();
+      if (!$('.vc-panel .entrada') && fechaLocal(t.vence)) { S.calDia = t.vence; render(); }      // no estaba en el detalle: se pasa a su día
+      return;
+    } else { ponerVista('lista'); if (a) desplegarHasta(a, t); }
+  }
   S.entrada = en;
   S.enfocar = true;
   render();
@@ -2786,6 +2865,18 @@ function filaComentario(a, n, prof, en) {
   return fila;
 }
 
+function entradaTexto(a, en) {
+  return crearEntrada(en, T('Texto de la tarea (vacío y Enter = eliminar)', 'Task text (empty + Enter = delete)'), v => {
+    const texto = v.trim();
+    S.entrada = null;
+    if (!texto) {
+      if (confirm(T('¿Eliminar esta tarea de «' + a.nombre + '»?', 'Delete this task from “' + a.nombre + '”?') + '\n\n' + en.original)) eliminarLinea(a, en.linea, en.esperada);
+      else render();
+    } else if (texto === en.original.trim()) render();
+    else editarTexto(a, en.linea, en.esperada, texto);
+  });
+}
+
 function filaTarea(a, t, prof, k, hijosVis, plegado) {
   const en = S.entrada;
   const fila = crearFila('f-tarea' + (t.hecho ? ' hecha' : '') + (t.coincide ? '' : ' contexto'), prof);
@@ -2808,15 +2899,7 @@ function filaTarea(a, t, prof, k, hijosVis, plegado) {
 
   const editando = en && en.tipo === 'editar' && en.ruta === a.ruta && en.linea === t.linea;
   if (editando) {
-    fila.append(crearEntrada(en, T('Texto de la tarea (vacío y Enter = eliminar)', 'Task text (empty + Enter = delete)'), (v) => {
-      const texto = v.trim();
-      S.entrada = null;
-      if (!texto) {
-        if (confirm(T('¿Eliminar esta tarea de «' + a.nombre + '»?', 'Delete this task from “' + a.nombre + '”?') + '\n\n' + en.original)) eliminarLinea(a, en.linea, en.esperada);
-        else render();
-      } else if (texto === en.original.trim()) render();
-      else editarTexto(a, en.linea, en.esperada, texto);
-    }));
+    fila.append(entradaTexto(a, en));
   } else {
     const sp = el('span', 'texto');
     if (t.texto.trim()) sp.append(pintarTexto(t.texto, t.hecho, a.ruta));
@@ -3063,11 +3146,12 @@ function cajaLogos(c) {
   return fila;
 }
 
+/* Se muestra sin la marca: sus palabras y su fecha ya van al lado. El nombre completo, al pasar el ratón. */
+const nombreMarcado = x => x.nombre.replace(new RegExp('[ _\\-]*' + RE_MARCA_WIP.source, 'gi'), '').trim() || x.nombre;
+
 function filaMarcado(x, prof) {
   const fila = crearFila('f-marcado', prof);
-  /* Se muestra sin la marca: sus palabras y su fecha ya van al lado. El nombre completo, al pasar el ratón. */
-  const visible = x.nombre.replace(new RegExp('[ _\\-]*' + RE_MARCA_WIP.source, 'gi'), '').trim() || x.nombre;
-  const nombre = enlaceArchivo(visible, x.ruta, x.nombre);
+  const nombre = enlaceArchivo(nombreMarcado(x), x.ruta, x.nombre);
   nombre.querySelector('svg').remove();
   nombre.classList.add('nombre');
   fila.append(el('span', 'caret vacio'), iconoArchivo(tipoArchivo(x.nombre)), nombre);
@@ -3336,6 +3420,280 @@ window.addEventListener('resize', () => {
   pedirLlenado();
 });
 
+/* =====================================================================
+   Vista de calendario: los vencimientos del mes (tareas y archivos «(wip dd …)») y el detalle de un día.
+   Sigue la carpeta elegida, la búsqueda, las etiquetas y «Ocultar completadas», como la lista.
+   ===================================================================== */
+const VC_PROXIMAS = 30;               // cuántas próximas se listan bajo el detalle antes de «Ver más»
+const VC_POR_DIA = 3;                 // cuántos se ven en la casilla de un día; el resto, «+N»
+
+function ponerVista(v, guardar) {
+  S.vista = v;
+  if (guardar) almacen.setItem(LS + 'vista', v);
+  if (v === 'calendario') S.seleccion = null;         // allí no se vería
+}
+
+/* Una fecha suma o resta días sin que importe el cambio de hora. */
+const masDias = (f, n) => new Date(f.getFullYear(), f.getMonth(), f.getDate() + n);
+
+/* Los vencimientos que pasan los filtros: { a, t } una tarea, { x } un archivo marcado; con «vence», «hora» y «hecho». */
+function itemsCalendario(f) {
+  const items = [];
+  let sinFecha = 0;
+  const conFecha = t => !!t.vence && !!fechaLocal(t.vence);
+  const enMadre = t => { for (let p = t.padre; p; p = p.padre) if (conFecha(p)) return true; return false; };
+  for (const c of carpetasDe(carpetaFoco())) {
+    for (const a of c.archivos) {
+      evaluar(a, f);
+      for (const t of a.tareas) {
+        if (!t.coincide) continue;
+        if (conFecha(t)) items.push({ a, t, vence: t.vence, hora: t.hora, hecho: t.hecho, titulo: tituloGoogle(t), ruta: a.ruta });
+        else if (!t.hecho && seCuenta(t) && !enMadre(t)) sinFecha++;
+      }
+    }
+    for (const x of c.marcados) if (x.vence && fechaLocal(x.vence) && marcadoVisible(x, f))
+      items.push({ x, vence: x.vence, hora: null, hecho: false, titulo: nombreMarcado(x), ruta: x.ruta });
+  }
+  /* Por día; en cada uno, las pendientes primero y por hora (las sin hora, al final). */
+  items.sort((p, q) => p.vence < q.vence ? -1 : p.vence > q.vence ? 1 : p.hecho - q.hecho
+    || (p.hora || '99').localeCompare(q.hora || '99') || comparar(p.ruta, q.ruta) || (p.t && q.t ? p.t.linea - q.t.linea : 0));
+  return { items, sinFecha };
+}
+
+const atrasado = it => !it.hecho && diasHasta(it.vence) < 0;
+
+function elegirDia(dia, conMes) {
+  S.entrada = null;
+  S.calDia = dia;
+  if (conMes) { const f = fechaLocal(dia); S.calMes = new Date(f.getFullYear(), f.getMonth(), 1); }
+  render();
+  const p = $('.vc-panel');           // debajo del mes, en una ventana angosta: que se vea
+  if (!conMes && p && getComputedStyle(p).position === 'static') p.scrollIntoView({ block: p.offsetHeight > innerHeight / 2 ? 'start' : 'nearest' });
+}
+
+function cambiarMes(n) {              // n: meses que avanza; 0, al actual
+  const hoy = new Date(), m = S.calMes || hoy;
+  S.calMes = n ? new Date(m.getFullYear(), m.getMonth() + n, 1) : new Date(hoy.getFullYear(), hoy.getMonth(), 1);
+  const esActual = S.calMes.getFullYear() === hoy.getFullYear() && S.calMes.getMonth() === hoy.getMonth();
+  if (n === 0 || S.calDia !== 'vencidas') S.calDia = iso(esActual ? hoy : S.calMes);
+  S.entrada = null;
+  render();
+}
+
+/* Abre en la lista todo lo que esconde un archivo o una de sus tareas. */
+function desplegarCarpetas(c) { for (let p = c; p; p = p.padre) S.plegados.delete(clave('d', p.ruta)); }
+function desplegarHasta(a, t) {
+  desplegarCarpetas([...carpetasDe(S.arbol)].find(c => c.archivos.includes(a)));
+  S.plegados.delete(clave('f', a.ruta));
+  if (t) {
+    for (let p = t.padre; p; p = p.padre) S.plegados.delete(clave('t', a.ruta + ':' + p.texto));
+    let nivel = Infinity;             // los encabezados que la contienen, del más cercano al más general
+    for (const it of a.items.filter(x => x.tipo === 'titulo' && x.linea < t.linea).reverse())
+      if (it.nivel < nivel) { nivel = it.nivel; S.plegados.delete(clave('h', a.ruta + ':' + it.nivel + ':' + it.texto)); }
+  }
+  guardarPlegados();
+}
+
+function mostrarEnLista(it) {
+  S.entrada = null;
+  ponerVista('lista', true);
+  if (it.t) desplegarHasta(it.a, it.t);
+  else { desplegarCarpetas([...carpetasDe(S.arbol)].find(c => c.marcados.includes(it.x))); guardarPlegados(); }
+  if (it.t) S.seleccion = { ruta: it.a.ruta, linea: it.t.linea, esperada: it.a.lineas[it.t.linea] };
+  render();
+  const fila = traerFila(it.t ? x => x.tipo === 'tarea' && x.ruta === it.a.ruta && x.linea === it.t.linea
+    : x => x.tipo === 'marcado' && x.ruta === it.x.ruta, 'center');
+  if (fila) fila.classList.add('recien');
+}
+
+/* Google Calendar en el navegador, en la semana o el mes de un día. No necesita la conexión del botón «Google». */
+function itemGoogle(dia, vista) {
+  const [a, m, d] = dia.split('-').map(Number);
+  return { texto: T('Mostrar en Google Calendar', 'Show in Google Calendar'), icono: 'externo',
+    accion: () => window.open('https://calendar.google.com/calendar/r/' + vista + '/' + a + '/' + m + '/' + d, '_blank', 'noopener') };
+}
+
+function menuItem(e, it) {
+  if (it.t) menuTarea(e, it.a, it.t); else menuEnlace(e, it.x.ruta, it.x.nombre, it.x);
+}
+
+/* «carpeta / archivo › tarea madre» */
+function ubicacion(it) {
+  const partes = (it.t ? it.a.ruta.replace(/\.wip$/i, '') : it.x.ruta.split('/').slice(0, -1).join('/') || S.arbol.nombre).split('/');
+  const madres = [];
+  if (it.t) for (let p = it.t.padre; p; p = p.padre) madres.unshift(tituloGoogle({ texto: p.texto }));
+  return [partes.join(' / '), ...madres].join(' › ');
+}
+
+function detalleItem(it) {
+  const d = el('div', 'vc-tarea');
+  if (it.t) {
+    const { a, t } = it, en = S.entrada;
+    const fila = el('div', 'fila f-tarea' + (t.hecho ? ' hecha' : ''));
+    const cb = el('input');
+    cb.type = 'checkbox';
+    cb.checked = t.hecho;
+    cb.title = t.hecho ? T('Marcar como pendiente', 'Mark as open') : T('Marcar como completada', 'Mark as completed');
+    cb.setAttribute('aria-label', it.titulo);
+    cb.addEventListener('click', e => { e.preventDefault(); alternar(a, t); });
+    fila.append(cb);
+    if (en && en.tipo === 'editar' && en.ruta === a.ruta && en.linea === t.linea) fila.append(entradaTexto(a, en));
+    else {
+      const sp = el('span', 'texto');
+      sp.append(pintarTexto(t.texto, t.hecho, a.ruta));
+      sp.title = T('Doble clic para editar', 'Double-click to edit');
+      sp.addEventListener('dblclick', e => { e.preventDefault(); window.getSelection()?.removeAllRanges();
+        abrirEntrada({ tipo: 'editar', ruta: a.ruta, linea: t.linea, esperada: a.lineas[t.linea], valor: t.texto, original: t.texto }); });
+      fila.append(sp);
+    }
+    fila.addEventListener('contextmenu', e => {
+      const f = e.target.closest('[data-token]');
+      if (f) abrirCalendario(e, a, t, Number(f.dataset.token)); else menuItem(e, it);
+    });
+    d.append(fila);
+  } else {
+    const fila = filaMarcado(it.x, 0);
+    fila.querySelector('.caret').remove();
+    d.append(fila);
+  }
+  const ir = el('button', 'vc-ir', ubicacion(it));
+  ir.type = 'button';
+  ir.title = T('Mostrar en la lista', 'Show in the list');
+  ir.addEventListener('click', () => mostrarEnLista(it));
+  d.append(ir);
+  return d;
+}
+
+function vistaCalendario(f) {
+  const hoy = new Date(), isoHoy = iso(hoy);
+  if (!S.calMes) S.calMes = new Date(hoy.getFullYear(), hoy.getMonth(), 1);
+  if (!S.calDia) S.calDia = isoHoy;
+  const { items, sinFecha } = itemsCalendario(f);
+  const porDia = new Map();
+  for (const it of items) { if (!porDia.has(it.vence)) porDia.set(it.vence, []); porDia.get(it.vence).push(it); }
+  const vencidas = items.filter(atrasado);
+  if (S.calDia === 'vencidas' && !vencidas.length) S.calDia = isoHoy;
+
+  const mes = el('section', 'vc-mes'), cab = el('div', 'vc-cab');
+  const nav = (txt, titulo, n) => { const b = boton(txt, titulo, () => cambiarMes(n)); if (n) b.className = 'vc-nav'; return b; };
+  const titulo = el('h2', '', MESES[S.calMes.getMonth()] + ' ' + S.calMes.getFullYear());
+  titulo.setAttribute('aria-live', 'polite');
+  cab.append(nav('‹', T('Mes anterior (Re Pág)', 'Previous month (PgUp)'), -1), titulo, nav('›', T('Mes siguiente (Av Pág)', 'Next month (PgDn)'), 1),
+    nav(T('Hoy', 'Today'), T('Ir a hoy (Inicio)', 'Go to today (Home)'), 0));
+  if (vencidas.length) {
+    const b = boton('⚠ ' + T(plural(vencidas.length, 'vencida', 'vencidas'), vencidas.length + ' overdue'),
+      T('Ver lo vencido, de cualquier mes', 'See everything overdue, from any month'), () => elegirDia('vencidas'));
+    b.classList.add('vc-vencidas');
+    b.setAttribute('aria-pressed', String(S.calDia === 'vencidas'));
+    cab.append(b);
+  }
+  const sem = el('div', 'vc-sem');
+  for (const d of EN ? ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] : ['lun', 'mar', 'mié', 'jue', 'vie', 'sáb', 'dom']) sem.append(el('span', '', d));
+  const rejilla = el('div', 'vc-rejilla');
+  const antes = (S.calMes.getDay() + 6) % 7;          // la semana empieza el lunes
+  const dias = new Date(S.calMes.getFullYear(), S.calMes.getMonth() + 1, 0).getDate();
+  for (let k = 0; k < Math.ceil((antes + dias) / 7) * 7; k++) {
+    const fecha = masDias(S.calMes, k - antes), dia = iso(fecha), suyos = porDia.get(dia) || [];
+    const c = el('div', 'vc-dia' + (fecha.getMonth() !== S.calMes.getMonth() ? ' fuera' : '') + (dia === isoHoy ? ' hoy' : '') + (dia === S.calDia ? ' elegido' : ''));
+    c.dataset.dia = dia;
+    c.setAttribute('role', 'button');
+    c.setAttribute('aria-pressed', String(dia === S.calDia));
+    c.setAttribute('aria-label', fechaLarga(dia) + ', ' + T(plural(suyos.length, 'vencimiento', 'vencimientos'), suyos.length + ' due'));
+    c.tabIndex = dia === S.calDia || (S.calDia === 'vencidas' && k === antes) ? 0 : -1;
+    c.addEventListener('click', () => elegirDia(dia));
+    c.addEventListener('contextmenu', e => { e.stopPropagation(); abrirMenu(e, fechaLarga(dia), [itemGoogle(dia, 'week')]); });
+    c.append(el('span', 'vc-num', String(fecha.getDate())));
+    const caben = suyos.length > VC_POR_DIA ? VC_POR_DIA : suyos.length;
+    for (const it of suyos.slice(0, caben)) {
+      const x = el('span', 'vc-item' + (it.hecho ? ' hecha' : atrasado(it) ? ' vencida' : ''));
+      if (it.x) x.append(iconoArchivo(tipoArchivo(it.x.nombre)));
+      if (it.hora) x.append(el('b', '', it.hora), ' ');
+      x.append(it.titulo);
+      x.title = it.titulo + '\n' + ubicacion(it);
+      x.addEventListener('contextmenu', e => { e.stopPropagation(); menuItem(e, it); });
+      c.append(x);
+    }
+    if (suyos.length > caben) c.append(el('span', 'vc-mas', '+' + (suyos.length - caben)));
+    rejilla.append(c);
+  }
+  mes.append(cab, sem, rejilla);
+  mes.addEventListener('contextmenu', e => abrirMenu(e, titulo.textContent, [itemGoogle(iso(S.calMes), 'month')]));      // fuera de los días
+  if (sinFecha) mes.append(el('div', 'vc-pie', T(sinFecha === 1 ? '1 tarea pendiente sin fecha no aparece aquí.' : sinFecha + ' tareas pendientes sin fecha no aparecen aquí.',
+    sinFecha === 1 ? '1 open task without a date is not shown here.' : sinFecha + ' open tasks without a date are not shown here.')));
+
+  const panel = el('aside', 'vc-panel');
+  const esVencidas = S.calDia === 'vencidas', lista = esVencidas ? vencidas : porDia.get(S.calDia) || [];
+  const h = el('h3', '', esVencidas ? T('Vencidas', 'Overdue') : fechaLarga(S.calDia));
+  h.append(el('small', '', esVencidas ? String(vencidas.length) : textoDia(S.calDia)));
+  panel.append(h, ...lista.map(detalleItem));
+  if (!lista.length) panel.append(el('div', 'vc-vacio', f.activo ? T('Nada vence este día con los filtros elegidos.', 'Nothing due this day with the selected filters.') : T('Nada vence este día.', 'Nothing due this day.')));
+  panel.setAttribute('aria-label', h.textContent);
+  /* Lo que viene: las pendientes posteriores al día elegido (nunca lo ya vencido), por fecha. */
+  const proximas = items.filter(it => !it.hecho && it.vence >= isoHoy && (esVencidas || it.vence > S.calDia));
+  if (proximas.length) {
+    const hp = el('h3', 'vc-proximas', T('Próximas', 'Upcoming'));
+    hp.append(el('small', '', String(proximas.length)));
+    panel.append(hp);
+    const aLaVista = S.calTodas ? proximas : proximas.slice(0, VC_PROXIMAS);
+    let dia = null;
+    for (const it of aLaVista) {
+      if (it.vence !== dia) {
+        dia = it.vence;
+        const hd = el('h4', '', fechaLarga(dia));
+        hd.append(el('small', '', textoDia(dia)));
+        panel.append(hd);
+      }
+      panel.append(detalleItem(it));
+    }
+    const faltan = proximas.length - aLaVista.length;
+    if (faltan) {
+      const b = boton(T('Ver ' + faltan + ' más', 'Show ' + faltan + ' more'), T('Ver todas las próximas', 'Show all upcoming'), () => { S.calTodas = true; render(); });
+      b.classList.add('vc-ver-mas');
+      panel.append(b);
+    }
+  }
+  const v = el('div', 'vc');
+  v.append(mes, panel);
+  return v;
+}
+
+const fechaLarga = dia => fechaLocal(dia).toLocaleDateString(IDIOMA, { weekday: 'long', day: 'numeric', month: 'long',
+  year: dia.slice(0, 4) === iso(new Date()).slice(0, 4) ? undefined : 'numeric' });
+function textoDia(dia) {
+  const n = diasHasta(dia);
+  return n === 0 ? T('hoy', 'today') : n === 1 ? T('mañana', 'tomorrow') : n === -1 ? T('ayer', 'yesterday')
+    : n < 0 ? T('hace ' + -n + ' días', -n + ' days ago') : T('en ' + n + ' días', 'in ' + n + ' days');
+}
+
+/* Al redibujar se conservan el desplazamiento del detalle y el foco del teclado en el día. */
+function montarCalendario(cont, f) {
+  const panel = cont.querySelector('.vc-panel');
+  const alto = panel && panel.dataset.dia === S.calDia ? panel.scrollTop : 0;
+  const conFoco = !!document.activeElement?.closest?.('.vc-dia');
+  cont.replaceChildren(vistaCalendario(f));
+  const nuevo = cont.querySelector('.vc-panel');
+  nuevo.dataset.dia = S.calDia;
+  nuevo.scrollTop = alto;
+  if (conFoco) cont.querySelector('.vc-dia[tabindex="0"]')?.focus({ preventScroll: true });
+}
+
+/* Teclado: flechas, el día; Re Pág y Av Pág, el mes; Inicio, hoy; Enter o Espacio, el día enfocado. */
+function teclaCalendario(e) {
+  if (e.ctrlKey || e.shiftKey) return;
+  const celda = e.target instanceof Element ? e.target.closest('.vc-dia') : null;
+  const pasos = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 };
+  if (pasos[e.key]) {
+    if (!celda && e.target !== document.body) return;       // en el detalle, las flechas desplazan
+    const desde = celda ? celda.dataset.dia : S.calDia === 'vencidas' ? iso(S.calMes) : S.calDia;
+    elegirDia(iso(masDias(fechaLocal(desde), pasos[e.key])), true);
+    $('.vc-dia.elegido')?.focus({ preventScroll: true });
+  } else if (e.key === 'PageUp' || e.key === 'PageDown') cambiarMes(e.key === 'PageUp' ? -1 : 1);
+  else if (e.key === 'Home') cambiarMes(0);
+  else if (celda && (e.key === 'Enter' || e.key === ' ')) elegirDia(celda.dataset.dia);
+  else return;
+  e.preventDefault();
+}
+
 function render() {
   indiceTags = null;                  // los tags de las tareas pudieron cambiar
   cerrarMenu();                       // sus acciones apuntan a la vista anterior
@@ -3344,8 +3702,14 @@ function render() {
   S.filas = [];
   trozos = [];
   const cont = $('#arbol');
+  const enCalendario = !!S.arbol && S.vista === 'calendario';
+  cont.classList.toggle('con-cal', enCalendario);
+  $('#vista').hidden = !S.arbol;
+  for (const b of document.querySelectorAll('#vista button')) b.setAttribute('aria-checked', String(b.dataset.vista === S.vista));
   if (!S.arbol) {
     cont.replaceChildren(portada());
+  } else if (enCalendario) {
+    montarCalendario(cont, filtrosActivos());
   } else {
     const f = filtrosActivos();
     const filas = [];
@@ -3675,6 +4039,15 @@ for (const b of document.querySelectorAll('#tema button')) {
 }
 aplicarTema(almacen.getItem(LS + 'tema') || 'auto');
 
+for (const b of document.querySelectorAll('#vista button')) b.append(icono(b.dataset.vista, 'ico-tema'));
+for (const b of document.querySelectorAll('#vista button')) b.addEventListener('click', () => {
+  if (S.vista === b.dataset.vista) return;
+  S.entrada = null;
+  ponerVista(b.dataset.vista, true);
+  render();
+  window.scrollTo(0, 0);
+});
+
 /* ---------- idioma ---------- */
 /* Elegir uno lo guarda y recarga la página: en el programa, las preferencias se vuelven a inyectar al recargar. */
 for (const b of document.querySelectorAll('#idioma button')) {
@@ -3731,7 +4104,6 @@ $('#btnGoogle').prepend(icono('calendario', 'ico-boton'));
 $('#btnGoogle').classList.add('boton-ico');
 $('#btnGoogle').addEventListener('click', menuGoogle);
 $('#btnReleer').prepend(icono('releer', 'ico-boton'));
-$('#btnReleer').classList.add('boton-ico');
 $('#btnReleer').addEventListener('click', () => { if (S.raiz) cargarRaiz(S.raiz); });
 $('#estado').addEventListener('click', async () => {
   const cls = $('#estado').classList;
@@ -3847,6 +4219,8 @@ document.addEventListener('keydown', e => {
   }
   if (escribiendo || menuAbierto || document.querySelector('dialog[open]') || e.altKey || e.metaKey || !S.arbol) return;
 
+  if (S.vista === 'calendario' && !(e.ctrlKey && !e.shiftKey && (e.key === 'z' || e.key === 'Z'))) { teclaCalendario(e); return; }
+
   /* Ctrl + flechas: mover (↑ ↓), indentar (→) y desindentar (←) la tarea seleccionada. */
   const ACCIONES = { ArrowUp: 'subir', ArrowDown: 'bajar', ArrowRight: 'indentar', ArrowLeft: 'desindentar' };
   const sel = tareaSeleccionada();
@@ -3894,6 +4268,7 @@ if (!HOST) {
       S.soloAlEditar = info.instalado;
       if (info.archivo) {                // abierto con doble clic en un .wip: se ve desplegado
         S.foco = '';
+        ponerVista('lista');
         for (const k of ['d:' + info.nombre + '/', 'f:' + info.nombre + '/' + info.archivo]) S.plegados.delete(k);
       }
       await cargarRaiz(new CarpetaHost(info.nombre, ''));
